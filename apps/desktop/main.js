@@ -95,6 +95,7 @@ async function createWindow() {
       { label: 'FAQ', click: () => mainWindow.webContents.send('navigate', '/faq') },
       { label: 'Contact support', click: () => mainWindow.webContents.send('navigate', '/contact') },
       { type: 'separator' },
+      { label: 'Check for updates…', click: () => triggerUpdateCheck(true) },
       { label: 'About Eventora', click: () => mainWindow.webContents.send('navigate', '/about') },
     ] },
   ]));
@@ -218,15 +219,68 @@ ipcMain.handle('save-print-pdf', async (event, format) => {
   return { ok: true, filePath };
 });
 
+let updaterInstance = null;
+function sendUpdate(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-status', payload);
+  }
+}
+
+function setupAutoUpdater() {
+  if (!app.isPackaged) return;
+  try {
+    const { autoUpdater } = require('electron-updater');
+    autoUpdater.autoDownload = false;
+    autoUpdater.autoInstallOnAppQuit = true;
+
+    autoUpdater.on('update-available', (info) => sendUpdate({ status: 'available', version: info?.version }));
+    autoUpdater.on('download-progress', (p) => sendUpdate({ status: 'progress', percent: p?.percent ?? 0 }));
+    autoUpdater.on('update-downloaded', (info) => sendUpdate({ status: 'downloaded', version: info?.version }));
+    autoUpdater.on('error', (err) => {
+      console.error('autoUpdater error:', err);
+      sendUpdate({ status: 'error', message: 'Could not check for updates right now.' });
+    });
+
+    updaterInstance = autoUpdater;
+  } catch (e) {
+    console.error('autoUpdater init failed', e);
+  }
+}
+
+async function triggerUpdateCheck(manual = false) {
+  if (!updaterInstance) {
+    if (manual && mainWindow) {
+      dialog.showMessageBox(mainWindow, { type: 'info', title: 'Updates', message: 'Auto-updates are active in the installed Windows app.' });
+    }
+    return { ok: false };
+  }
+  try {
+    const res = await updaterInstance.checkForUpdates();
+    if (manual && (!res || !res.updateInfo || res.updateInfo.version === app.getVersion()) && mainWindow) {
+      dialog.showMessageBox(mainWindow, { type: 'info', title: 'Eventora is up to date', message: `You are running the latest version (v${app.getVersion()}).` });
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+ipcMain.handle('update:check', () => triggerUpdateCheck(false));
+ipcMain.handle('update:download', async () => {
+  if (!updaterInstance) return { ok: false };
+  await updaterInstance.downloadUpdate();
+  return { ok: true };
+});
+ipcMain.handle('update:install', () => {
+  if (updaterInstance) updaterInstance.quitAndInstall(false, true);
+  return { ok: true };
+});
+
 app.whenReady().then(async () => {
   await createWindow();
-
-  // Auto-update from GitHub Releases (only in the packaged app).
+  setupAutoUpdater();
   if (app.isPackaged) {
-    try {
-      const { autoUpdater } = require('electron-updater');
-      autoUpdater.checkForUpdatesAndNotify();
-    } catch (e) { console.error('update check failed', e); }
+    setTimeout(() => triggerUpdateCheck(false), 5000);
   }
 });
 

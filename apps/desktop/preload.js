@@ -12,4 +12,12 @@ contextBridge.exposeInMainWorld('eventoraDesktop', {
   printHtml: (html, format) => ipcRenderer.invoke('print-html', { html, format }),
   nativePrint: () => ipcRenderer.invoke('native-print'),
   savePrintPdf: (format) => ipcRenderer.invoke('save-print-pdf', format),
+  onUpdateStatus: (cb) => {
+    const handler = (_e, payload) => cb(payload);
+    ipcRenderer.on('update-status', handler);
+    return () => ipcRenderer.removeListener('update-status', handler);
+  },
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
 });

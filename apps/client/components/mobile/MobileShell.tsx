@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/auth';
 import { colors, shadow } from '../../lib/theme';
 import { Icon, IconName } from '../Icon';
+import { UpdateBanner } from '../UpdateBanner';
 
 /** Screens that are tab roots (the tab bar is only shown on these). */
 const TAB_ROOTS = ['/', '/events', '/account', '/account/tickets'];
@@ -53,6 +54,7 @@ export function MobileShell() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: edgeToEdge ? 0 : insets.top }}>
+      <UpdateBanner />
       <View style={{ flex: 1 }}>
         <Stack
           screenOptions={{

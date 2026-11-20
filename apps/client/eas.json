@@ -4,10 +4,12 @@
     "development": { "developmentClient": true, "distribution": "internal" },
     "preview": {
       "distribution": "internal",
+      "channel": "preview",
       "android": { "buildType": "apk" },
       "env": { "EXPO_PUBLIC_API_URL": "https://eventora-bd.eastasia.cloudapp.azure.com" }
     },
     "production": {
+      "channel": "production",
       "android": { "buildType": "app-bundle" },
       "env": { "EXPO_PUBLIC_API_URL": "https://eventora-bd.eastasia.cloudapp.azure.com" }
     }

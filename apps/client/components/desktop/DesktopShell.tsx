@@ -10,6 +10,7 @@ import { BrandLogo } from '../Brand';
 import { Avatar } from '../ui';
 import { CommandPalette } from './CommandPalette';
 import { ShortcutsModal } from './ShortcutsModal';
+import { UpdateBanner } from '../UpdateBanner';
 import { navFor } from './nav';
 
 const drag = { WebkitAppRegion: 'drag' } as any;
@@ -210,6 +211,7 @@ export function DesktopShell({ children }: { children: React.ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: desk.workspace }}>
       <TitleBar onSearch={() => setPalette(true)} />
+      <UpdateBanner />
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {!authScreen && <Sidebar collapsed={collapsed} onToggle={toggle} />}
         <View style={{ flex: 1, minWidth: 0 }}>{children}</View>

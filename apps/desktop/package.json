@@ -23,13 +23,13 @@
     "productName": "Eventora",
     "directories": { "output": "release" },
     "files": ["main.js", "preload.js", "offline.html", "web-dist/**/*", "build/**/*"],
-    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "win": { "target": "nsis", "icon": "build/icon.png", "verifyUpdateCodeSignature": false },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },
-    "publish": [{ "provider": "github", "owner": "YOUR_GITHUB_USER", "repo": "eventora" }]
+    "publish": [{ "provider": "github", "owner": "raihanuIR", "repo": "Eventora-v1.0" }]
   }
 }
