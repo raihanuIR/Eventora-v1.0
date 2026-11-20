@@ -25,7 +25,7 @@
     "android": {
       "package": "com.eventora.app",
       "adaptiveIcon": {
-        "backgroundColor": "#1E1B4B",
+        "backgroundColor": "#09090B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
