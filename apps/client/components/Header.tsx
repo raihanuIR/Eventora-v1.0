@@ -45,12 +45,13 @@ function AccountMenu() {
   if (!user) return null;
 
   const items: MenuItem[] = [
-    { icon: 'tag', label: 'My tickets', to: '/account/tickets', show: true },
-    { icon: 'shopping-bag', label: 'Orders', to: '/account/orders', show: true },
+    { icon: 'tag', label: 'My tickets', to: '/account/tickets', show: user.role !== 'ADMIN' },
+    { icon: 'shopping-bag', label: 'Orders', to: '/account/orders', show: user.role !== 'ADMIN' },
     { icon: 'user', label: 'Profile & security', to: '/account/profile', show: true },
-    { icon: 'briefcase', label: 'Organizer dashboard', to: '/organizer', show: user.role === 'ORGANIZER' || user.role === 'ADMIN' },
+    { icon: 'briefcase', label: 'Organizer dashboard', to: '/organizer', show: user.role === 'ORGANIZER' },
     { icon: 'bar-chart-2', label: 'Admin dashboard', to: '/admin', show: user.role === 'ADMIN' },
     { icon: 'camera', label: 'Scan tickets', to: '/staff', show: user.role === 'STAFF' || user.role === 'ADMIN' },
+    { icon: 'monitor', label: 'Box office', to: '/staff/box-office', show: user.role === 'STAFF' || user.role === 'ORGANIZER' || user.role === 'ADMIN' },
   ];
   const go = (to: string) => { setOpen(false); router.push(to as any); };
   const right = Math.max(16, (width - 1180) / 2 + 16);
@@ -131,8 +132,10 @@ export function BottomNav() {
   const items: { label: string; icon: IconName; to: string; match: (p: string) => boolean }[] = [
     { label: 'Home', icon: 'home', to: '/', match: (p) => p === '/' },
     { label: 'Events', icon: 'search', to: '/events', match: (p) => p.startsWith('/events') || p.startsWith('/venues') || p.startsWith('/checkout') },
-    { label: 'Tickets', icon: 'tag', to: user ? '/account/tickets' : '/login', match: (p) => p.startsWith('/account/tickets') || p.startsWith('/confirmation') },
-    { label: user ? 'Account' : 'Log in', icon: 'user', to: user ? '/account' : '/login', match: (p) => (p.startsWith('/account') && !p.startsWith('/account/tickets')) || p.startsWith('/login') || p.startsWith('/register') || p.startsWith('/organizer') || p.startsWith('/admin') || p.startsWith('/staff') },
+    user?.role === 'ADMIN'
+      ? { label: 'Admin', icon: 'bar-chart-2', to: '/admin', match: (p) => p.startsWith('/admin') }
+      : { label: 'Tickets', icon: 'tag', to: user ? '/account/tickets' : '/login', match: (p) => p.startsWith('/account/tickets') || p.startsWith('/confirmation') },
+    { label: user ? 'Account' : 'Log in', icon: 'user', to: user ? '/account' : '/login', match: (p) => (p.startsWith('/account') && !p.startsWith('/account/tickets')) || p.startsWith('/login') || p.startsWith('/register') || p.startsWith('/organizer') || (user?.role !== 'ADMIN' && p.startsWith('/admin')) || p.startsWith('/staff') },
   ];
   return (
     <View style={styles.bottom}>

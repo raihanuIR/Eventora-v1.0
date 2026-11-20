@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from .. import db
 from ..auth import AuthUser, require_auth
+from ..config import settings
 from ..services.booking import release_booking
 
 router = APIRouter(
@@ -16,8 +17,20 @@ _user = require_auth("ORGANIZER", "ADMIN")
 
 # ---- venues + seat layouts (FR13) -----------------------------------------
 @router.get("/venues")
-async def venues():
-    return await db.fetch("SELECT * FROM venues ORDER BY name")
+async def venues(user: AuthUser = Depends(_user)):
+    is_admin = user.role == "ADMIN"
+    return await db.fetch(
+        """SELECT v.*,
+                  u.name AS owner_name,
+                  u.role AS owner_role,
+                  ($1::boolean OR v.created_by = $2) AS can_edit
+             FROM venues v
+             LEFT JOIN users u ON u.user_id = v.created_by
+            WHERE ($1::boolean OR v.created_by = $2 OR u.role = 'ADMIN' OR v.created_by IS NULL)
+            ORDER BY (v.created_by = $2) DESC, v.name ASC""",
+        is_admin,
+        user.user_id,
+    )
 
 
 class SectionSpec(BaseModel):
@@ -41,14 +54,14 @@ def row_label(r: int) -> str:
 
 
 @router.post("/venues", status_code=201)
-async def create_venue(body: VenueBody):
+async def create_venue(body: VenueBody, user: AuthUser = Depends(_user)):
     capacity = sum(s.rows * s.seats_per_row for s in body.sections)
     try:
         async with db.get_pool().acquire() as conn:
             async with conn.transaction():
                 v = await conn.fetchrow(
-                    "INSERT INTO venues (name,address,city,capacity,description,image_url) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *",
-                    body.name, body.address, body.city, capacity, body.description, body.image_url,
+                    "INSERT INTO venues (name,address,city,capacity,description,image_url,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+                    body.name, body.address, body.city, capacity, body.description, body.image_url, user.user_id,
                 )
                 seats = [
                     (v["venue_id"], sec.section, row_label(r), n, sec.seat_type)
@@ -65,6 +78,28 @@ async def create_venue(body: VenueBody):
     return dict(v)
 
 
+class VenueEditBody(BaseModel):
+    name: str | None = Field(default=None, min_length=1)
+    address: str | None = None
+    city: str | None = None
+    description: str | None = None
+    image_url: str | None = None
+
+
+@router.patch("/venues/{venue_id}")
+async def update_venue(venue_id: int, body: VenueEditBody, user: AuthUser = Depends(_user)):
+    v = await db.fetchrow("SELECT venue_id, created_by FROM venues WHERE venue_id=$1", venue_id)
+    if not v:
+        raise HTTPException(404, "Venue not found")
+    if user.role != "ADMIN" and v["created_by"] != user.user_id:
+        raise HTTPException(403, "You can only edit venues you created")
+    changes = body.model_dump(exclude_none=True)
+    if not changes:
+        return await db.fetchrow("SELECT * FROM venues WHERE venue_id=$1", venue_id)
+    sets = ", ".join(f"{k}=${i + 2}" for i, k in enumerate(changes))
+    return await db.fetchrow(f"UPDATE venues SET {sets} WHERE venue_id=$1 RETURNING *", venue_id, *changes.values())
+
+
 # ---- events (FR13) ---------------------------------------------------------
 class EventBody(BaseModel):
     venue_id: int
@@ -76,10 +111,16 @@ class EventBody(BaseModel):
     category: str = "Other"
     image_url: str | None = None
     publish: bool = False
+    accept_terms: bool = False
+    terms_version: str | None = None
 
 
 @router.post("/events", status_code=201)
 async def create_event(body: EventBody, user: AuthUser = Depends(_user)):
+    if user.role != "ADMIN" and not body.accept_terms:
+        raise HTTPException(400, "You must accept the Organizer Terms & Commission Agreement before creating an event")
+    if body.event_date < dt.date.today():
+        raise HTTPException(400, "Event date cannot be in the past")
     if any(p < 0 for p in body.prices.values()):
         raise HTTPException(400, "Prices cannot be negative")
     types = [r["seat_type"] for r in await db.fetch("SELECT DISTINCT seat_type FROM seats WHERE venue_id=$1", body.venue_id)]
@@ -89,14 +130,15 @@ async def create_event(body: EventBody, user: AuthUser = Depends(_user)):
     if missing:
         raise HTTPException(400, f"Missing price for: {', '.join(missing)}")
 
+    terms_ver = (body.terms_version or settings.organizer_terms_version) if body.accept_terms else None
     async with db.get_pool().acquire() as conn:
         async with conn.transaction():
             ev = await conn.fetchrow(
-                """INSERT INTO events (organizer_id,venue_id,title,description,event_date,start_time,status,category,image_url)
-                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *""",
+                """INSERT INTO events (organizer_id,venue_id,title,description,event_date,start_time,status,category,image_url,terms_accepted_at,terms_version)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $10::boolean THEN now() ELSE NULL END, $11) RETURNING *""",
                 user.user_id, body.venue_id, body.title, body.description,
                 body.event_date, body.start_time, "PUBLISHED" if body.publish else "DRAFT",
-                body.category, body.image_url,
+                body.category, body.image_url, body.accept_terms, terms_ver,
             )
             for seat_type, price in body.prices.items():
                 await conn.execute(
@@ -142,6 +184,14 @@ class EditBody(BaseModel):
 @router.patch("/events/{event_id}")
 async def edit_event(event_id: int, body: EditBody, user: AuthUser = Depends(_user)):
     e = await _own_event(event_id, user)
+    if e["status"] == "CANCELLED":
+        raise HTTPException(409, "Cannot edit a cancelled event")
+    if body.event_date is not None and body.event_date < dt.date.today():
+        raise HTTPException(400, "Event date cannot be in the past")
+    if body.status == "DRAFT" and e["status"] == "PUBLISHED":
+        has_sales = await db.fetchval("SELECT EXISTS(SELECT 1 FROM event_seats WHERE event_id=$1 AND status='BOOKED')", event_id)
+        if has_sales:
+            raise HTTPException(409, "Cannot unpublish an event that already has sold tickets")
     changes = body.model_dump(exclude_none=True)
     if not changes:
         return e
@@ -205,4 +255,84 @@ async def event_manage(event_id: int, user: AuthUser = Depends(_user)):
             WHERE b.event_id=$1 AND b.status='CONFIRMED' ORDER BY b.created_at DESC LIMIT 10""",
         event_id,
     )
+    e["checked_in"] = await db.fetchval(
+        """SELECT COUNT(*)::int FROM tickets t
+             JOIN booking_items bi USING (booking_item_id)
+             JOIN bookings b USING (booking_id)
+            WHERE b.event_id=$1 AND t.status='USED'""",
+        event_id,
+    ) or 0
+    e["attendees"] = await db.fetch(
+        """SELECT t.ticket_id, b.booking_id, t.status, t.used_at, t.issued_at,
+                  u.name AS customer_name, u.email AS customer_email, u.phone AS customer_phone,
+                  s.section, s.row_label, s.seat_number, s.seat_type, bi.price,
+                  (SELECT p.method FROM payments p WHERE p.booking_id=b.booking_id AND p.status='SUCCESS' ORDER BY p.paid_at DESC LIMIT 1) AS payment_method
+             FROM tickets t
+             JOIN booking_items bi USING (booking_item_id)
+             JOIN bookings b USING (booking_id)
+             JOIN users u ON u.user_id = b.user_id
+             JOIN event_seats es ON es.event_seat_id = bi.event_seat_id
+             JOIN seats s ON s.seat_id = es.seat_id
+            WHERE b.event_id=$1
+            ORDER BY t.issued_at DESC""",
+        event_id,
+    )
     return e
+
+
+@router.get("/payouts")
+async def organizer_payouts(user: AuthUser = Depends(_user)):
+    summary = await db.fetchrow(
+        """SELECT
+             COALESCE((
+               SELECT SUM(p.amount)::float FROM payments p
+                 JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                WHERE e.organizer_id=$1 AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                  AND COALESCE(p.method,'') NOT LIKE 'BOX_OFFICE_%'
+             ), 0) AS online_gross,
+             COALESCE((
+               SELECT SUM(p.platform_fee)::float FROM payments p
+                 JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                WHERE e.organizer_id=$1 AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                  AND COALESCE(p.method,'') NOT LIKE 'BOX_OFFICE_%'
+             ), 0) AS online_commission,
+             COALESCE((
+               SELECT SUM(p.amount)::float FROM payments p
+                 JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                WHERE e.organizer_id=$1 AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                  AND COALESCE(p.method,'') LIKE 'BOX_OFFICE_%'
+             ), 0) AS box_office_gross,
+             COALESCE((
+               SELECT SUM(p.platform_fee)::float FROM payments p
+                 JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                WHERE e.organizer_id=$1 AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                  AND COALESCE(p.method,'') LIKE 'BOX_OFFICE_%'
+             ), 0) AS box_office_commission,
+             COALESCE((SELECT SUM(amount)::float FROM payouts WHERE organizer_id=$1), 0) AS paid_out""",
+        user.user_id,
+    )
+    s = dict(summary)
+    total_commission = round(s["online_commission"] + s["box_office_commission"], 2)
+    balance_due = round(s["online_gross"] - total_commission - s["paid_out"], 2)
+    history = await db.fetch(
+        """SELECT p.payout_id, p.amount::float, p.method, p.reference, p.note, p.created_at,
+                  u.name AS recorded_by_name
+             FROM payouts p
+             LEFT JOIN users u ON u.user_id = p.recorded_by
+            WHERE p.organizer_id=$1
+            ORDER BY p.created_at DESC LIMIT 100""",
+        user.user_id,
+    )
+    return {
+        "rates": {
+            "online": settings.online_commission_rate,
+            "box_office": settings.box_office_commission_rate,
+            "terms_version": settings.organizer_terms_version,
+        },
+        "summary": {
+            **s,
+            "total_commission": total_commission,
+            "balance_due": balance_due,
+        },
+        "payouts": history,
+    }

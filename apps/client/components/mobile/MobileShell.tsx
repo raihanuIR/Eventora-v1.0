@@ -20,7 +20,9 @@ function TabBar() {
   const tabs: Tab[] = [
     { key: 'home', label: 'Home', icon: 'home', to: '/', match: (p) => p === '/' },
     { key: 'explore', label: 'Explore', icon: 'compass', to: '/events', match: (p) => p === '/events' },
-    { key: 'tickets', label: 'Tickets', icon: 'tag', to: user ? '/account/tickets' : '/login', match: (p) => p === '/account/tickets' },
+    user?.role === 'ADMIN'
+      ? { key: 'admin', label: 'Admin', icon: 'bar-chart-2', to: '/admin', match: (p) => p.startsWith('/admin') }
+      : { key: 'tickets', label: 'Tickets', icon: 'tag', to: user ? '/account/tickets' : '/login', match: (p) => p === '/account/tickets' },
     { key: 'me', label: user ? 'Profile' : 'Sign in', icon: 'user', to: user ? '/account' : '/login', match: (p) => p === '/account' },
   ];
 

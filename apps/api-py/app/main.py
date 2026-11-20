@@ -17,6 +17,34 @@ from .sockets import sio
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await db.init()
+    await db.execute("ALTER TABLE venues ADD COLUMN IF NOT EXISTS created_by INT REFERENCES users(user_id) ON DELETE SET NULL")
+    await db.execute(
+        """UPDATE venues
+              SET created_by = (SELECT user_id FROM users WHERE role='ADMIN' ORDER BY user_id ASC LIMIT 1)
+            WHERE created_by IS NULL"""
+    )
+    await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ")
+    await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_version TEXT")
+    await db.execute("ALTER TABLE payments ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2) NOT NULL DEFAULT 0")
+    await db.execute(
+        """UPDATE payments
+              SET platform_fee = ROUND(amount * CASE WHEN COALESCE(method,'') LIKE 'BOX_OFFICE_%' THEN $1::numeric ELSE $2::numeric END, 2)
+            WHERE status='SUCCESS' AND platform_fee = 0 AND amount > 0""",
+        settings.box_office_commission_rate,
+        settings.online_commission_rate,
+    )
+    await db.execute(
+        """CREATE TABLE IF NOT EXISTS payouts (
+             payout_id SERIAL PRIMARY KEY,
+             organizer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+             amount NUMERIC(10,2) NOT NULL CHECK (amount > 0),
+             method TEXT NOT NULL DEFAULT 'BANK',
+             reference TEXT NOT NULL DEFAULT '',
+             note TEXT NOT NULL DEFAULT '',
+             recorded_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+             created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+           )"""
+    )
     task = asyncio.create_task(expire_holds_loop())
     print(f"API ready (payments: {settings.payment_provider})")
     try:

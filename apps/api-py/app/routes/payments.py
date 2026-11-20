@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/payments", tags=["payments"])
 async def _own_pending_booking(booking_id: int, user_id: int):
     return await db.fetchrow(
         """SELECT b.*, e.title FROM bookings b JOIN events e USING (event_id)
-            WHERE b.booking_id=$1 AND b.user_id=$2 AND b.status='PENDING' AND b.expires_at > now()""",
+            WHERE b.booking_id=$1 AND b.user_id=$2 AND b.status='PENDING' AND b.expires_at > now() AND e.status='PUBLISHED'""",
         booking_id, user_id,
     )
 

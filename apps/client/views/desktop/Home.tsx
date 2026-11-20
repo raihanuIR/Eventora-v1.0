@@ -34,7 +34,7 @@ export default function DesktopHome() {
   }, []);
 
   useEffect(() => {
-    if (!user) { setPending(null); setNextTicket(null); return; }
+    if (!user || user.role === 'ADMIN') { setPending(null); setNextTicket(null); return; }
     api.myBookings()
       .then((list) => setPending(list.find((b) => b.status === 'PENDING' && new Date(b.expires_at) > new Date()) ?? null))
       .catch(() => {});
@@ -84,14 +84,20 @@ export default function DesktopHome() {
             {user ? `${greeting()}, ${user.name.split(' ')[0]}.` : 'Welcome to Eventora.'}
           </Text>
           <Text style={styles.heroSub}>
-            {user
-              ? 'Pick exact seats on live maps, manage your tickets and receipts, or jump anywhere with Ctrl+K.'
-              : 'Discover concerts, talks, matches, and shows. Choose your exact seat on an interactive map and lock it while you pay.'}
+            {user?.role === 'ADMIN'
+              ? 'Monitor platform revenue, review organizer requests, manage users and venues, or jump anywhere with Ctrl+K.'
+              : user
+                ? 'Pick exact seats on live maps, manage your tickets and receipts, or jump anywhere with Ctrl+K.'
+                : 'Discover concerts, talks, matches, and shows. Choose your exact seat on an interactive map and lock it while you pay.'}
           </Text>
           <View style={styles.heroActions}>
             <Button title="Browse events" icon="calendar" variant="light" onPress={() => router.navigate('/events')} />
             {user ? (
-              <Button title="My tickets" icon="tag" variant="dark" onPress={() => router.navigate('/account/tickets')} />
+              user.role === 'ADMIN' ? (
+                <Button title="Admin overview" icon="bar-chart-2" variant="dark" onPress={() => router.navigate('/admin')} />
+              ) : (
+                <Button title="My tickets" icon="tag" variant="dark" onPress={() => router.navigate('/account/tickets')} />
+              )
             ) : (
               <>
                 <Button title="Sign in" variant="dark" onPress={() => router.navigate('/login')} />

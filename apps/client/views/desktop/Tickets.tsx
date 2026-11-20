@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import type { Ticket } from '@eventora/shared';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { formatDate, formatTime, isPast, seatLabel } from '../../lib/format';
 import { printTicket } from '../../lib/print';
 import { colors, desk, radius } from '../../lib/theme';
@@ -13,12 +14,17 @@ import { Badge, Button, EmptyState, Segmented } from '../../components/ui';
 
 function Workspace() {
   const router = useRouter();
+  const { user } = useAuth();
+  const isCounterRole = user?.role === 'STAFF' || user?.role === 'ORGANIZER' || user?.role === 'ADMIN';
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [selected, setSelected] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => { api.myTickets().then(setTickets).catch(() => setTickets([])); }, []);
+  const load = useCallback(() => {
+    api.myTickets().then(setTickets).catch(() => setTickets([]));
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const list = useMemo(() => (tickets ?? []).filter((t) => {
     const past = (t.event_date ? isPast(t.event_date) : false) || t.status !== 'VALID';
@@ -28,11 +34,10 @@ function Workspace() {
   useEffect(() => { setSelected(list[0]?.ticket_id ?? null); }, [tab, tickets]);
   const current = list.find((t) => t.ticket_id === selected) ?? null;
 
-  const handlePrint = useCallback(() => {
+  const handlePrint = useCallback((format: 'a4' | 'counter' = isCounterRole ? 'counter' : 'a4') => {
     if (!current) return;
-    const qrSvg = typeof document !== 'undefined' ? document.querySelector('#desk-ticket-qr svg')?.outerHTML : undefined;
-    printTicket(current, qrSvg);
-  }, [current]);
+    printTicket(current, format);
+  }, [current, isCounterRole]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -56,7 +61,10 @@ function Workspace() {
     <View style={{ flex: 1, flexDirection: 'row' }}>
       <View style={styles.list}>
         <View style={styles.head}>
-          <Text style={styles.title}>My tickets</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={styles.title}>My tickets</Text>
+            <Pressable onPress={load} hitSlop={8}><Icon name="refresh-cw" size={14} color={colors.muted} /></Pressable>
+          </View>
           <Segmented value={tab} onChange={setTab} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past & used' }]} />
         </View>
         <ScrollView style={{ flex: 1 }}>
@@ -88,7 +96,15 @@ function Workspace() {
                   <Text style={styles.dMeta}>{current.seat_type} · Ticket #{current.ticket_id}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-                  <Button title="Print ticket (Ctrl+P)" icon="printer" size="sm" onPress={handlePrint} />
+                  <Button
+                    title={isCounterRole ? 'Print counter pass (80mm)' : 'Print A4 ticket (Ctrl+P)'}
+                    icon="printer"
+                    size="sm"
+                    onPress={() => handlePrint(isCounterRole ? 'counter' : 'a4')}
+                  />
+                  {isCounterRole && (
+                    <Button title="Print A4" icon="file-text" size="sm" variant="secondary" onPress={() => handlePrint('a4')} />
+                  )}
                   <Button title={copied ? 'Copied!' : 'Copy code'} icon={copied ? 'check' : 'copy'} size="sm" variant="ghost" onPress={copyCode} />
                 </View>
               </View>

@@ -1,6 +1,7 @@
-const { app, BrowserWindow, Menu, shell, screen } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 const http = require('node:http');
 
 const DEV_URL = process.env.EVENTORA_DEV_URL; // e.g. http://localhost:8081
@@ -129,6 +130,81 @@ app.on('second-instance', () => {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
+});
+
+// ---- native print preview + exact 80mm / A4 PDF export ----------------------
+ipcMain.handle('print-html', async (_event, { html, format }) => {
+  const isCounter = format === 'counter';
+  const toolbar = `
+    <div class="ev-toolbar">
+      <span style="font-weight:800;font-size:13px;color:#fff;">Eventora · ${isCounter ? '80mm Counter Ticket' : 'A4 E-Ticket'}</span>
+      <div style="display:flex;gap:8px;">
+        <button onclick="window.eventoraDesktop.nativePrint()" style="background:#e11d48;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-weight:700;font-size:12px;cursor:pointer;">Print</button>
+        <button id="savePdfBtn" onclick="savePdf()" style="background:#27272a;color:#fff;border:1px solid #3f3f46;border-radius:7px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;">Save ${isCounter ? '80mm' : 'A4'} PDF</button>
+      </div>
+    </div>
+    <style>
+      .ev-toolbar { position:sticky; top:0; z-index:99; display:flex; align-items:center; justify-content:space-between; background:#0f0f12; padding:10px 14px; border-bottom:1px solid #27272a; font-family:Inter,system-ui,sans-serif; }
+      .ev-stage { padding: 16px; background: #f4f4f6; min-height: calc(100vh - 50px); }
+      @media print { .ev-toolbar { display:none !important; } .ev-stage { padding:0 !important; background:#fff !important; min-height:auto !important; } }
+    </style>
+    <script>
+      async function savePdf() {
+        const b = document.getElementById('savePdfBtn');
+        b.textContent = 'Saving…';
+        try { await window.eventoraDesktop.savePrintPdf('${isCounter ? 'counter' : 'a4'}'); } finally { b.textContent = 'Save ${isCounter ? '80mm' : 'A4'} PDF'; }
+      }
+    </script>
+  `;
+  const wrapped = html.replace('<body>', `<body>${toolbar}<div class="ev-stage">`).replace('</body>', '</div></body>');
+  const tmpFile = path.join(os.tmpdir(), `eventora-ticket-${Date.now()}.html`);
+  fs.writeFileSync(tmpFile, wrapped, 'utf8');
+
+  const printWin = new BrowserWindow({
+    parent: mainWindow || undefined,
+    width: isCounter ? 390 : 880,
+    height: isCounter ? 720 : 940,
+    title: isCounter ? 'Eventora — Print Counter Ticket (80mm)' : 'Eventora — Print A4 Ticket',
+    backgroundColor: '#f4f4f6',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  printWin.on('closed', () => { try { fs.unlinkSync(tmpFile); } catch {} });
+  await printWin.loadFile(tmpFile);
+  return { ok: true };
+});
+
+ipcMain.handle('native-print', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) return { ok: false };
+  return new Promise((resolve) => {
+    win.webContents.print({ silent: false, printBackground: true }, (ok, err) => resolve({ ok, error: err || null }));
+  });
+});
+
+ipcMain.handle('save-print-pdf', async (event, format) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) return { ok: false };
+  const isCounter = format === 'counter';
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Save Eventora Ticket PDF',
+    defaultPath: path.join(app.getPath('downloads'), isCounter ? 'eventora-counter-ticket.pdf' : 'eventora-ticket-a4.pdf'),
+    filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
+  });
+  if (canceled || !filePath) return { ok: false };
+  const pdf = await win.webContents.printToPDF({
+    printBackground: true,
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    pageSize: isCounter ? { width: 3.15, height: 6.3 } : 'A4',
+  });
+  fs.writeFileSync(filePath, pdf);
+  shell.openPath(filePath);
+  return { ok: true, filePath };
 });
 
 app.whenReady().then(async () => {

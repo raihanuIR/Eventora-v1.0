@@ -42,9 +42,20 @@ export default function MobileProfile() {
   }
 
   const manage: Row[] = [
-    ...(user.role === 'ORGANIZER' || user.role === 'ADMIN' ? [{ icon: 'briefcase', label: 'Organizer dashboard', to: '/organizer' } as Row] : []),
+    ...(user.role === 'ORGANIZER' ? [{ icon: 'briefcase', label: 'Organizer dashboard', to: '/organizer' } as Row] : []),
     ...(user.role === 'ADMIN' ? [{ icon: 'bar-chart-2', label: 'Admin dashboard', to: '/admin' } as Row] : []),
     ...(user.role === 'STAFF' || user.role === 'ADMIN' ? [{ icon: 'camera', label: 'Scan tickets', to: '/staff' } as Row] : []),
+    ...(user.role === 'STAFF' || user.role === 'ORGANIZER' || user.role === 'ADMIN' ? [{ icon: 'monitor', label: 'Box office', to: '/staff/box-office' } as Row] : []),
+  ];
+
+  const accountRows: Row[] = [
+    ...(user.role !== 'ADMIN'
+      ? [
+          { icon: 'shopping-bag', label: 'Orders', to: '/account/orders' } as Row,
+          { icon: 'user-check', label: 'Roles & invitations', to: '/account/roles' } as Row,
+        ]
+      : []),
+    { icon: 'user', label: 'Profile & security', to: '/account/profile' },
   ];
 
   return (
@@ -60,11 +71,7 @@ export default function MobileProfile() {
           </View>
         </View>
 
-        <Group title="Account" rows={[
-          { icon: 'shopping-bag', label: 'Orders', to: '/account/orders' },
-          { icon: 'user-check', label: 'Roles & invitations', to: '/account/roles' },
-          { icon: 'user', label: 'Profile & security', to: '/account/profile' },
-        ]} />
+        <Group title="Account" rows={accountRows} />
         {manage.length > 0 && <Group title="Manage" rows={manage} />}
         <Group title="Help" rows={[
           { icon: 'help-circle', label: 'How it works', to: '/how-it-works' },

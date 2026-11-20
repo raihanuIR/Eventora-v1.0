@@ -52,6 +52,23 @@ export const api = {
   seats: (eventId: number) => request<EventSeat[]>(`/events/${eventId}/seats`),
   hold: (event_id: number, event_seat_ids: number[]) =>
     request<Booking>('/bookings', json({ event_id, event_seat_ids })),
+  boxOfficeSummary: () =>
+    request<{
+      events: EventSummary[];
+      shift: { cash_total: number; card_total: number; orders_count: number; tickets_sold: number };
+    }>('/bookings/box-office/summary'),
+  boxOfficeSell: (data: {
+    event_id: number;
+    event_seat_ids: number[];
+    customer_name: string;
+    customer_email: string;
+    customer_phone?: string;
+    payment_method: 'CASH' | 'CARD';
+  }) =>
+    request<{ booking: Booking; customer: { name: string; email: string; phone: string }; tickets: Ticket[] }>(
+      '/bookings/box-office',
+      json(data),
+    ),
   cancelBooking: (id: number) => request<{ ok: boolean }>(`/bookings/${id}/cancel`, { method: 'POST' }),
   checkout: (bookingId: number) =>
     request<{ mode: 'sandbox' | 'redirect'; checkout_url?: string }>(`/payments/${bookingId}/checkout`, { method: 'POST' }),
@@ -61,11 +78,20 @@ export const api = {
   booking: (id: number) => request<Booking>(`/bookings/${id}`),
   myBookings: () => request<Booking[]>('/bookings/mine'),
   myTickets: () => request<Ticket[]>('/tickets/mine'),
+  lookupTickets: (q = '', eventId?: number) =>
+    request<(Ticket & { customer_name?: string; customer_email?: string; customer_phone?: string })[]>(
+      `/tickets/lookup?q=${encodeURIComponent(q)}${eventId ? `&event_id=${eventId}` : ''}`,
+    ),
   validateTicket: (qr_code: string) =>
-    request<{ valid: boolean }>('/tickets/validate', json({ qr_code })),
+    request<{ valid: boolean; event?: string; seat?: string; seat_type?: string; customer_name?: string; ticket_id?: number; used_at?: string }>(
+      '/tickets/validate',
+      json({ qr_code }),
+    ),
   // organizer (FR13)
   organizerVenues: () => request<any[]>('/organizer/venues'),
   createVenue: (data: unknown) => request<any>('/organizer/venues', json(data)),
+  updateVenue: (id: number, data: unknown) =>
+    request<any>(`/organizer/venues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   myEvents: () => request<any[]>('/organizer/events'),
   createEvent: (data: unknown) => request<any>('/organizer/events', json(data)),
   updateEvent: (id: number, data: unknown) =>
@@ -86,11 +112,12 @@ export const api = {
   myInvitations: () => request<any[]>('/roles/invitations'),
   acceptInvitation: (id: number) => request<{ user: User; token: string }>(`/roles/invitations/${id}/accept`, { method: 'POST' }),
   declineInvitation: (id: number) => request<{ ok: boolean }>(`/roles/invitations/${id}/decline`, { method: 'POST' }),
-  // organizer: staff team
+  // organizer: staff team & payouts
   staffTeam: () => request<{ staff: any[]; invitations: any[] }>('/organizer/staff'),
   inviteStaff: (email: string, message: string) => request<any>('/organizer/staff/invitations', json({ email, message })),
   cancelStaffInvite: (id: number) => request<{ ok: boolean }>(`/organizer/staff/invitations/${id}/cancel`, { method: 'POST' }),
   removeStaff: (id: number) => request<{ ok: boolean }>(`/organizer/staff/${id}`, { method: 'DELETE' }),
+  organizerPayouts: () => request<any>('/organizer/payouts'),
   // admin: role requests
   roleRequests: (status?: string) => request<any[]>(`/admin/role-requests${status ? `?status=${status}` : ''}`),
   approveRoleRequest: (id: number, note: string) => request<any>(`/admin/role-requests/${id}/approve`, json({ note })),
@@ -103,4 +130,7 @@ export const api = {
   adminBookings: () => request<any[]>('/admin/bookings'),
   adminCancelBooking: (id: number) => request<{ ok: boolean }>(`/admin/bookings/${id}/cancel`, { method: 'POST' }),
   salesReport: () => request<any[]>('/admin/reports/sales'),
+  adminPayouts: () => request<any>('/admin/payouts'),
+  recordPayout: (data: { organizer_id: number; amount: number; method: string; reference?: string; note?: string }) =>
+    request<any>('/admin/payouts', json(data)),
 };

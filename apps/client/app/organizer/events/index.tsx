@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../../../lib/api';
@@ -6,22 +6,69 @@ import { formatDate, formatTime } from '../../../lib/format';
 import { colors, radius } from '../../../lib/theme';
 import { Cover } from '../../../components/Cover';
 import { DashHeader } from '../../../components/Dashboard';
-import { Badge, Button, EmptyState, ErrorText, Skeleton } from '../../../components/ui';
+import { Badge, Button, EmptyState, ErrorText, Input, Segmented, Skeleton } from '../../../components/ui';
+
+type Filter = 'ALL' | 'PUBLISHED' | 'DRAFT' | 'CANCELLED';
 
 export default function OrganizerEvents() {
   const router = useRouter();
   const [events, setEvents] = useState<any[] | null>(null);
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<Filter>('ALL');
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api.myEvents().then(setEvents).catch((e) => { setError(e.message); setEvents([]); }); }, []);
+
+  const load = useCallback(() => {
+    setError(null);
+    api.myEvents().then(setEvents).catch((e) => { setError(e.message); setEvents([]); });
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return (events ?? []).filter((e) => {
+      if (filter !== 'ALL' && e.status !== filter) return false;
+      if (needle && !`${e.title} ${e.venue_name ?? ''}`.toLowerCase().includes(needle)) return false;
+      return true;
+    });
+  }, [events, q, filter]);
 
   return (
     <>
-      <DashHeader title="Events" subtitle="Create, publish and manage your events." action={<Button title="New event" icon="plus" onPress={() => router.push('/organizer/events/new')} />} />
+      <DashHeader
+        title="Events"
+        subtitle="Create, publish and manage your events."
+        action={
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
+            <Button title="New event" icon="plus" onPress={() => router.push('/organizer/events/new')} />
+          </View>
+        }
+      />
+      <View style={{ gap: 10 }}>
+        <Input icon="search" placeholder="Search by event title or venue" value={q} onChangeText={setQ} />
+        <Segmented<Filter>
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'PUBLISHED', label: 'Published' },
+            { value: 'DRAFT', label: 'Draft' },
+            { value: 'CANCELLED', label: 'Cancelled' },
+          ]}
+        />
+      </View>
       <ErrorText>{error}</ErrorText>
       {events == null && <View style={{ gap: 12 }}><Skeleton height={96} /><Skeleton height={96} /></View>}
-      {events?.length === 0 && !error && <EmptyState icon="calendar" title="No events yet" text="Create a venue, then your first event." action={<Button title="Create event" onPress={() => router.push('/organizer/events/new')} />} />}
+      {events && shown.length === 0 && !error && (
+        <EmptyState
+          icon="calendar"
+          title={filter === 'ALL' ? 'No events yet' : `No ${filter.toLowerCase()} events`}
+          text={filter === 'ALL' ? 'Create a venue, then your first event.' : 'Switch the status tab above to view other events.'}
+          action={filter === 'ALL' ? <Button title="Create event" onPress={() => router.push('/organizer/events/new')} /> : <Button title="Show all" variant="secondary" onPress={() => setFilter('ALL')} />}
+        />
+      )}
       <View style={{ gap: 12 }}>
-        {events?.map((e) => {
+        {shown.map((e) => {
           const pct = e.total_seats ? Math.round((e.booked / e.total_seats) * 100) : 0;
           return (
             <Pressable key={e.event_id} onPress={() => router.push(`/organizer/events/${e.event_id}`)} style={({ hovered }: any) => [styles.row, hovered && { borderColor: colors.primary }]}>

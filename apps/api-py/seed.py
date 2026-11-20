@@ -84,7 +84,7 @@ async def main() -> None:
             name, email, pw, role,
         )
 
-    await user("Admin User", "admin@eventora.test", "ADMIN")
+    admin = await user("Admin User", "admin@eventora.test", "ADMIN")
     organizer = await user("Olivia Organizer", "organizer@eventora.test", "ORGANIZER")
     sam = await user("Sam Staff", "staff@eventora.test", "STAFF")
     await conn.execute("INSERT INTO staff_assignments (staff_id, organizer_id) VALUES ($1,$2)", sam, organizer)
@@ -94,9 +94,9 @@ async def main() -> None:
     for name, (city, address, description, image, sections) in VENUES.items():
         capacity = sum(r * n for _, r, n, _ in sections)
         vid = await conn.fetchval(
-            """INSERT INTO venues (name,address,city,capacity,description,image_url)
-               VALUES ($1,$2,$3,$4,$5,$6) RETURNING venue_id""",
-            name, address, city, capacity, description, image,
+            """INSERT INTO venues (name,address,city,capacity,description,image_url,created_by)
+               VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING venue_id""",
+            name, address, city, capacity, description, image, admin,
         )
         venue_ids[name] = vid
         seats = [

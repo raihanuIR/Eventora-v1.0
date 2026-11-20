@@ -25,7 +25,7 @@ export interface Venue {
 }
 
 export interface VenueDetail extends Venue {
-  sections: { section: string; seat_type: string; seats: number }[];
+  sections: { section: string; seat_type: string; seats: number; rows?: number; seats_per_row?: number }[];
   events: EventSummary[];
 }
 

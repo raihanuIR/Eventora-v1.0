@@ -9,4 +9,7 @@ contextBridge.exposeInMainWorld('eventoraDesktop', {
     ipcRenderer.on('navigate', handler);
     return () => ipcRenderer.removeListener('navigate', handler);
   },
+  printHtml: (html, format) => ipcRenderer.invoke('print-html', { html, format }),
+  nativePrint: () => ipcRenderer.invoke('native-print'),
+  savePrintPdf: (format) => ipcRenderer.invoke('save-print-pdf', format),
 });

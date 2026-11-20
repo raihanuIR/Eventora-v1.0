@@ -16,7 +16,7 @@ export function navFor(role: Role | null): DeskNavSection[] {
       ],
     },
   ];
-  if (role) {
+  if (role && role !== 'ADMIN') {
     sections.push({
       title: 'My account',
       items: [
@@ -26,18 +26,7 @@ export function navFor(role: Role | null): DeskNavSection[] {
       ],
     });
   }
-  if (role === 'STAFF' || role === 'ORGANIZER' || role === 'ADMIN') {
-    sections.push({
-      title: 'Entry gate',
-      items: [
-        ...(role === 'STAFF' || role === 'ADMIN'
-          ? [{ label: 'Scan tickets', to: '/staff', icon: 'camera' as const, hint: 'Validate QR codes at the door' }]
-          : []),
-        { label: 'Box office', to: '/staff/box-office', icon: 'monitor', hint: 'Walk-up seat quote & door check-in' },
-      ],
-    });
-  }
-  if (role === 'ORGANIZER' || role === 'ADMIN') {
+  if (role === 'ORGANIZER') {
     sections.push({
       title: 'Organize',
       items: [
@@ -45,6 +34,7 @@ export function navFor(role: Role | null): DeskNavSection[] {
         { label: 'My events', to: '/organizer/events', icon: 'layers' },
         { label: 'Manage venues', to: '/organizer/venues', icon: 'map' },
         { label: 'Staff team', to: '/organizer/staff', icon: 'users' },
+        { label: 'Payouts', to: '/organizer/payouts', icon: 'dollar-sign' },
       ],
     });
   }
@@ -56,8 +46,21 @@ export function navFor(role: Role | null): DeskNavSection[] {
         { label: 'Users', to: '/admin/users', icon: 'users' },
         { label: 'Role requests', to: '/admin/requests', icon: 'user-check' },
         { label: 'All events', to: '/admin/events', icon: 'calendar' },
+        { label: 'Manage venues', to: '/organizer/venues', icon: 'map' },
         { label: 'Bookings', to: '/admin/bookings', icon: 'shopping-bag' },
+        { label: 'Payouts', to: '/admin/payouts', icon: 'dollar-sign' },
         { label: 'Sales report', to: '/admin/reports', icon: 'trending-up' },
+      ],
+    });
+  }
+  if (role === 'STAFF' || role === 'ORGANIZER' || role === 'ADMIN') {
+    sections.push({
+      title: role === 'ADMIN' ? 'Support & gate' : 'Entry gate',
+      items: [
+        { label: 'Box office', to: '/staff/box-office', icon: 'monitor', hint: 'Counter sales, lookup & reprint' },
+        ...(role === 'STAFF' || role === 'ADMIN'
+          ? [{ label: 'Scan tickets', to: '/staff', icon: 'camera' as const, hint: 'Validate QR codes at the door' }]
+          : []),
       ],
     });
   }

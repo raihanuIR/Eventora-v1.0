@@ -32,7 +32,7 @@ export default function MobileHome() {
   const load = useCallback(async () => {
     const [e, v] = await Promise.all([api.events().catch(() => []), api.venues().catch(() => [])]);
     setEvents(e); setVenues(v);
-    if (user) {
+    if (user && user.role !== 'ADMIN') {
       const [b, t] = await Promise.all([api.myBookings().catch(() => []), api.myTickets().catch(() => [])]);
       setPending(b.find((x) => x.status === 'PENDING' && new Date(x.expires_at) > new Date()) ?? null);
       setNextTicket(t.find((x) => x.status === 'VALID' && (!x.event_date || !isPast(x.event_date))) ?? null);

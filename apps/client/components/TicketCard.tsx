@@ -25,8 +25,7 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
   };
 
   const handlePrint = () => {
-    const svg = typeof document !== 'undefined' ? document.querySelector(`#${qrId} svg`)?.outerHTML : undefined;
-    printTicket(ticket, svg);
+    printTicket(ticket, 'a4');
   };
 
   return (

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api } from '../../lib/api';
+import { formatMoney } from '../../lib/format';
 import { colors, radius } from '../../lib/theme';
 import { DashHeader, Panel } from '../../components/Dashboard';
 import { Avatar, Badge, Button, ErrorText, Input, SuccessText } from '../../components/ui';
@@ -30,7 +31,11 @@ export default function StaffTeam() {
 
   return (
     <>
-      <DashHeader title="Staff team" subtitle="People who can scan tickets for your events." />
+      <DashHeader
+        title="Staff team"
+        subtitle="People who can sell counter tickets and scan QR codes for your events."
+        action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />}
+      />
       <ErrorText>{error}</ErrorText>
       <SuccessText>{ok}</SuccessText>
 
@@ -51,6 +56,9 @@ export default function StaffTeam() {
             <View style={{ flex: 1, minWidth: 160 }}>
               <Text style={styles.name}>{s.name}</Text>
               <Text style={styles.muted}>{s.email} · since {when(s.created_at)}</Text>
+              <Text style={styles.sales}>
+                Box office: Cash {formatMoney(s.cash_total ?? 0)} · Card {formatMoney(s.card_total ?? 0)} · {s.tickets_sold ?? 0} {s.tickets_sold === 1 ? 'ticket' : 'tickets'}
+              </Text>
             </View>
             {confirm === s.user_id ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -99,6 +107,7 @@ export default function StaffTeam() {
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   name: { fontWeight: '800', color: colors.text, fontSize: 14 },
+  sales: { fontSize: 12, fontWeight: '700', color: colors.textSoft, marginTop: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, flexWrap: 'wrap' },
   border: { borderTopWidth: 1, borderTopColor: colors.border },
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { Ticket } from '@eventora/shared';
@@ -16,7 +16,11 @@ function WebTickets() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
 
-  useEffect(() => { api.myTickets().then(setTickets).catch((e) => setError(e.message)); }, []);
+  const load = useCallback(() => {
+    setError(null);
+    api.myTickets().then(setTickets).catch((e) => setError(e.message));
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const groups = useMemo(() => {
     const list = (tickets ?? []).filter((t) => {
@@ -30,7 +34,7 @@ function WebTickets() {
 
   return (
     <>
-      <DashHeader title="My tickets" subtitle="Show the QR code at the entrance. Each code works once." />
+      <DashHeader title="My tickets" subtitle="Show the QR code at the entrance. Each code works once." action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
       <Segmented value={tab} onChange={setTab} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past & used' }]} />
       <ErrorText>{error}</ErrorText>
       {tickets == null && !error && <View style={{ gap: 12 }}><Skeleton height={150} /><Skeleton height={150} /></View>}

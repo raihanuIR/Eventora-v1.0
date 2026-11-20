@@ -19,6 +19,11 @@ class Settings:
     currency = os.getenv("CURRENCY", "bdt")
     public_web_url = os.getenv("PUBLIC_WEB_URL", "http://localhost:8081")
 
+    # Platform commission rates (deducted from organizer settlement)
+    online_commission_rate = float(os.getenv("ONLINE_COMMISSION_RATE", "0.05"))
+    box_office_commission_rate = float(os.getenv("BOX_OFFICE_COMMISSION_RATE", "0.02"))
+    organizer_terms_version = "v1.0"
+
     # Email (FR16). If SMTP_HOST is empty, emails are printed to the console.
     smtp_host = os.getenv("SMTP_HOST", "")
     smtp_port = int(os.getenv("SMTP_PORT", "587"))

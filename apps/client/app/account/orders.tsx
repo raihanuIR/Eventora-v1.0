@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { Booking } from '@eventora/shared';
@@ -19,7 +19,11 @@ function WebOrders() {
   const [filter, setFilter] = useState<Filter>('ALL');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { api.myBookings().then(setOrders).catch((e) => setError(e.message)); }, []);
+  const load = useCallback(() => {
+    setError(null);
+    api.myBookings().then(setOrders).catch((e) => setError(e.message));
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const shown = useMemo(() => (orders ?? []).filter((o) => {
     if (filter === 'CONFIRMED') return o.status === 'CONFIRMED';
@@ -37,7 +41,7 @@ function WebOrders() {
 
   return (
     <>
-      <DashHeader title="Orders" subtitle="Everything you have booked." />
+      <DashHeader title="Orders" subtitle="Everything you have booked." action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
       <Segmented<Filter>
         value={filter}
         onChange={setFilter}

@@ -13,7 +13,9 @@ export default function AdminLayout() {
         { label: 'Users', to: '/admin/users', icon: 'users' },
         { label: 'Role requests', to: '/admin/requests', icon: 'user-check' },
         { label: 'Events', to: '/admin/events', icon: 'calendar' },
+        { label: 'Venues', to: '/organizer/venues', icon: 'map' },
         { label: 'Bookings', to: '/admin/bookings', icon: 'shopping-bag' },
+        { label: 'Payouts', to: '/admin/payouts', icon: 'dollar-sign' },
         { label: 'Reports', to: '/admin/reports', icon: 'bar-chart-2' },
       ]}
     >

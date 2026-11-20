@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
-import { colors } from '../../lib/theme';
+import { colors, radius } from '../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
+import { Icon } from '../../components/Icon';
+import { Button } from '../../components/ui';
 
 /** Bar chart of confirmed revenue for the last 14 days (plain flex layout, so it always fits its panel). */
 function RevenueChart({ data }: { data: { day: string; revenue: number; orders: number }[] }) {
@@ -33,14 +36,32 @@ function RevenueChart({ data }: { data: { day: string; revenue: number; orders: 
 }
 
 export default function AdminHome() {
+  const router = useRouter();
   const [s, setS] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api.adminStats().then(setS).catch((e) => setError(e.message)); }, []);
+  const load = useCallback(() => {
+    setError(null);
+    api.adminStats().then(setS).catch((e) => setError(e.message));
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   return (
     <>
-      <DashHeader title="Overview" subtitle="Platform activity at a glance." />
+      <DashHeader
+        title="Overview"
+        subtitle="Platform activity at a glance."
+        action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />}
+      />
       {error && <Text style={{ color: colors.danger }}>{error}</Text>}
+      {(s?.pending_requests ?? 0) > 0 && (
+        <Pressable onPress={() => router.push('/admin/requests')} style={styles.alert}>
+          <Icon name="user-check" size={18} color={colors.primary} />
+          <Text style={styles.alertText}>
+            <Text style={{ fontWeight: '800' }}>{s.pending_requests} organizer {s.pending_requests === 1 ? 'request' : 'requests'}</Text> waiting for review.
+          </Text>
+          <Icon name="arrow-right" size={16} color={colors.primary} />
+        </Pressable>
+      )}
       <StatRow>
         <StatCard icon="dollar-sign" label="Total revenue" value={formatMoney(s?.revenue ?? 0)} tone="success" />
         <StatCard icon="shopping-bag" label="Confirmed orders" value={String(s?.orders ?? 0)} />
@@ -63,4 +84,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted },
   val: { fontSize: 10, color: colors.muted, marginBottom: 3 },
   day: { fontSize: 10, color: colors.muted, textAlign: 'center' },
+  alert: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primarySoft, paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.md },
+  alertText: { flex: 1, color: colors.primaryDark, fontSize: 14 },
 });

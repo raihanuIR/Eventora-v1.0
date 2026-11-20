@@ -27,8 +27,13 @@ async def venue_detail(venue_id: int):
     if not v:
         raise HTTPException(404, "Venue not found")
     v["sections"] = await db.fetch(
-        """SELECT section, seat_type, COUNT(*)::int AS seats FROM seats WHERE venue_id=$1
-            GROUP BY section, seat_type ORDER BY section""",
+        """SELECT section, seat_type,
+                  COUNT(*)::int AS seats,
+                  COUNT(DISTINCT row_label)::int AS rows,
+                  COALESCE(MAX(seat_number), 0)::int AS seats_per_row
+             FROM seats WHERE venue_id=$1
+            GROUP BY section, seat_type
+            ORDER BY CASE seat_type WHEN 'VIP' THEN 0 WHEN 'PREMIUM' THEN 1 ELSE 2 END, section""",
         venue_id,
     )
     v["events"] = await db.fetch(

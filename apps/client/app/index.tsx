@@ -33,7 +33,7 @@ function WebHome() {
   }, []);
 
   useEffect(() => {
-    if (!user) { setPending(null); setNextTicket(null); return; }
+    if (!user || user.role === 'ADMIN') { setPending(null); setNextTicket(null); return; }
     api.myBookings()
       .then((list) => setPending(list.find((b) => b.status === 'PENDING' && new Date(b.expires_at) > new Date()) ?? null))
       .catch(() => {});

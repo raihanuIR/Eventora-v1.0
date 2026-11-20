@@ -79,7 +79,7 @@ export default function MobileCheckout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <AppBar title="Checkout" onBack={cancel} />
+      <AppBar title="Checkout" onBack={() => (router.canGoBack() ? router.back() : router.replace('/events'))} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.timer, urgent && { backgroundColor: colors.dangerSoft }]}>
           <Icon name={urgent ? 'alert-triangle' : 'clock'} size={20} color={urgent ? colors.danger : colors.warning} />

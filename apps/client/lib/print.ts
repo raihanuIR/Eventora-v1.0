@@ -1,9 +1,17 @@
 import { Platform } from 'react-native';
-import type { Booking, Ticket } from '@eventora/shared';
+import type { Booking, EventSeat, EventSummary, Ticket } from '@eventora/shared';
 import { formatDate, formatMoney, formatTime, seatLabel } from './format';
+import { categoryLook, tierColorFor } from './theme';
+
+// `qrcode` is already a dependency of `react-native-qrcode-svg`.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const QRCodeLib: { create: (text: string, opts?: any) => { modules: { size: number; get: (r: number, c: number) => number } } } = require('qrcode');
 
 const STYLE_ID = 'eventora-print-style';
 const SHEET_ID = 'eventora-print-sheet';
+
+export type TicketPrintFormat = 'a4' | 'counter';
+export interface TicketCustomerInfo { name?: string; email?: string; phone?: string }
 
 function esc(s: unknown): string {
   return String(s ?? '')
@@ -13,20 +21,68 @@ function esc(s: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
-function ensurePrintSupport() {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
-  if (!document.getElementById(STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
-      @media screen { #${SHEET_ID} { display: none !important; } }
-      @media print {
-        body > *:not(#${SHEET_ID}) { display: none !important; }
-        #${SHEET_ID} { display: block !important; font-family: Inter, system-ui, -apple-system, sans-serif; color: #0f172a; padding: 24px; }
+/** Generate a crisp, self-contained inline SVG QR code for printing. */
+function makeQrSvg(value: string, size = 180): string {
+  try {
+    const qr = QRCodeLib.create(value, { errorCorrectionLevel: 'M' });
+    const count = qr.modules.size;
+    const quiet = 2;
+    const total = count + quiet * 2;
+    let d = '';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.modules.get(r, c)) {
+          d += `M${c + quiet},${r + quiet}h1v1h-1z`;
+        }
       }
-    `;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" style="display:block;">
+      <rect width="${total}" height="${total}" fill="#ffffff"/>
+      <path d="${d}" fill="#09090b"/>
+    </svg>`;
+  } catch {
+    return '';
+  }
+}
+
+const brandSvg = (size = 34) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" style="display:block;">
+  <defs>
+    <linearGradient id="evPrintGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#f43f5e"/>
+    </linearGradient>
+  </defs>
+  <rect width="36" height="36" rx="10" fill="url(#evPrintGrad)"/>
+  <path d="M9 12.5C9 11.12 10.12 10 11.5 10H24.5C25.88 10 27 11.12 27 12.5V15.2C25.62 15.2 24.5 16.32 24.5 17.7C24.5 19.08 25.62 20.2 27 20.2V23.5C27 24.88 25.88 26 24.5 26H11.5C10.12 26 9 24.88 9 23.5V20.2C10.38 20.2 11.5 19.08 11.5 17.7C11.5 16.32 10.38 15.2 9 15.2V12.5Z" fill="#ffffff"/>
+  <path d="M18 13.4L19.15 16.55L22.3 17.7L19.15 18.85L18 22L16.85 18.85L13.7 17.7L16.85 16.55L18 13.4Z" fill="#e11d48"/>
+</svg>`;
+
+function ensurePrintSupport(pageRule: string) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  let style = document.getElementById(STYLE_ID);
+  if (!style) {
+    style = document.createElement('style');
+    style.id = STYLE_ID;
     document.head.appendChild(style);
   }
+  style.textContent = `
+    @media screen { #${SHEET_ID} { display: none !important; } }
+    @media print {
+      @page { ${pageRule} }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box;
+      }
+      html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; height: auto !important; }
+      body > *:not(#${SHEET_ID}) { display: none !important; }
+      #${SHEET_ID} {
+        display: block !important;
+        font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #09090b;
+      }
+    }
+  `;
   let sheet = document.getElementById(SHEET_ID);
   if (!sheet) {
     sheet = document.createElement('div');
@@ -36,8 +92,33 @@ function ensurePrintSupport() {
   return sheet;
 }
 
-function triggerPrint(html: string) {
-  const sheet = ensurePrintSupport();
+function buildStandaloneHtml(bodyHtml: string, pageRule: string): string {
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @page { ${pageRule} }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: #ffffff;
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #09090b;
+  }
+</style>
+</head>
+<body>${bodyHtml}</body>
+</html>`;
+}
+
+function triggerPrint(html: string, pageRule: string, format: TicketPrintFormat) {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  const bridge = (window as any).eventoraDesktop;
+  if (bridge?.printHtml) {
+    bridge.printHtml(buildStandaloneHtml(html, pageRule), format).catch(() => {});
+    return;
+  }
+  const sheet = ensurePrintSupport(pageRule);
   if (!sheet) return;
   sheet.innerHTML = html;
   const cleanup = () => {
@@ -48,50 +129,287 @@ function triggerPrint(html: string) {
   window.print();
 }
 
-/** Print a single ticket with its QR code SVG. */
-export function printTicket(ticket: Ticket, qrSvgHtml?: string) {
-  const seat = seatLabel({
-    section: ticket.section ?? '',
-    row_label: ticket.row_label ?? '',
-    seat_number: ticket.seat_number ?? 0,
-  });
-  const when = ticket.event_date ? `${formatDate(ticket.event_date)} · ${formatTime(ticket.start_time)}` : '';
+/**
+ * Print a full A4-page customer E-Ticket (fills an A4 portrait sheet cleanly).
+ */
+export function printCustomerTicket(ticket: Ticket) {
+  const look = categoryLook(ticket.category);
+  const [c1, c2] = look.colors;
+  const tierColor = tierColorFor(ticket.seat_type ?? 'REGULAR');
+  const qrSvg = makeQrSvg(ticket.qr_code, 224);
+  const dateStr = ticket.event_date ? formatDate(ticket.event_date) : 'Date TBA';
+  const timeStr = ticket.start_time ? formatTime(ticket.start_time) : '';
+  const isValid = ticket.status === 'VALID';
+  const statusBg = isValid ? '#10b981' : ticket.status === 'USED' ? '#64748b' : '#dc2626';
 
   triggerPrint(`
-    <div style="max-width: 680px; margin: 0 auto; border: 2px solid #0f172a; border-radius: 16px; overflow: hidden;">
-      <div style="background: #0f172a; color: #fff; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <div style="font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.75;">Eventora E-Ticket</div>
-          <div style="font-size: 22px; font-weight: 800; margin-top: 4px;">${esc(ticket.event_title)}</div>
-        </div>
-        <div style="font-size: 12px; font-weight: 700; padding: 4px 10px; border: 1px solid rgba(255,255,255,0.4); border-radius: 999px;">
-          ${esc(ticket.status)}
-        </div>
-      </div>
-      <div style="padding: 24px; display: flex; gap: 24px; align-items: center; justify-content: space-between;">
-        <div style="flex: 1;">
-          <div style="font-size: 13px; color: #475569; margin-bottom: 6px;"><strong>When:</strong> ${esc(when)}</div>
-          <div style="font-size: 13px; color: #475569; margin-bottom: 16px;"><strong>Venue:</strong> ${esc(ticket.venue_name)}</div>
-          <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px;">
-            <div style="font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #64748b;">ASSIGNED SEAT</div>
-            <div style="font-size: 20px; font-weight: 800; margin-top: 2px;">${esc(seat)}</div>
-            <div style="font-size: 12px; color: #475569; margin-top: 2px;">${esc(ticket.seat_type)} · Ticket #${esc(ticket.ticket_id)}</div>
+    <div style="width: 100%; min-height: 268mm; display: flex; flex-direction: column; justify-content: space-between; border-radius: 20px; overflow: hidden; border: 1.5px solid #e4e4e7; background: #ffffff;">
+      <div>
+        <!-- Full-Width Graphite & Crimson Hero Header -->
+        <div style="background: linear-gradient(135deg, #0f0f12 0%, #2b121b 52%, #881337 100%); padding: 28px 34px 32px; color: #ffffff;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              ${brandSvg(38)}
+              <div>
+                <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.6px; line-height: 1;">
+                  Event<span style="color: #fda4af;">ora</span>
+                </div>
+                <div style="font-size: 10px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: rgba(255,255,255,0.72); margin-top: 4px;">
+                  Official E-Ticket · Admit One
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="background: linear-gradient(135deg, ${c1}, ${c2}); color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase; padding: 6px 14px; border-radius: 999px;">
+                ${esc(ticket.category ?? 'Event')}
+              </span>
+              <span style="background: ${statusBg}; color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; padding: 6px 14px; border-radius: 999px;">
+                ${esc(ticket.status)}
+              </span>
+            </div>
+          </div>
+
+          <div style="font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #fda4af; margin-bottom: 8px;">
+            Live Event Pass
+          </div>
+          <div style="font-size: 34px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15;">
+            ${esc(ticket.event_title)}
           </div>
         </div>
-        <div style="text-align: center; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff;">
-          ${qrSvgHtml ? qrSvgHtml : `<div style="font-family: monospace; font-size: 12px; padding: 24px;">${esc(ticket.qr_code)}</div>`}
-          <div style="font-size: 10px; color: #64748b; margin-top: 6px; font-family: monospace;">${esc(ticket.qr_code)}</div>
+
+        <!-- Category Color Accent Ribbon -->
+        <div style="height: 6px; background: linear-gradient(90deg, #e11d48, ${c1}, ${c2});"></div>
+
+        <!-- Main A4 Body -->
+        <div style="padding: 30px 34px; display: flex; flex-direction: column; gap: 24px;">
+          <!-- Date & Venue Cards -->
+          <div style="display: flex; gap: 16px;">
+            <div style="flex: 1; background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 14px; padding: 16px 18px;">
+              <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #71717a;">Date &amp; Time</div>
+              <div style="font-size: 18px; font-weight: 800; color: #09090b; margin-top: 6px;">${esc(dateStr)}</div>
+              ${timeStr ? `<div style="font-size: 14px; font-weight: 600; color: #52525b; margin-top: 3px;">Doors / Start · ${esc(timeStr)}</div>` : ''}
+            </div>
+            <div style="flex: 1; background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 14px; padding: 16px 18px;">
+              <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #71717a;">Venue</div>
+              <div style="font-size: 18px; font-weight: 800; color: #09090b; margin-top: 6px;">${esc(ticket.venue_name ?? 'Venue')}</div>
+              <div style="font-size: 14px; font-weight: 600; color: #52525b; margin-top: 3px;">Present QR code at main gate</div>
+            </div>
+          </div>
+
+          <!-- Assigned Seat Dark Strip -->
+          <div style="background: #0f0f12; color: #ffffff; border-radius: 16px; padding: 20px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+            <div>
+              <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #a1a1aa;">Section</div>
+              <div style="font-size: 24px; font-weight: 800; margin-top: 4px;">${esc(ticket.section ?? 'GA')}</div>
+            </div>
+            <div style="width: 1px; height: 40px; background: #27272a;"></div>
+            <div>
+              <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #a1a1aa;">Row</div>
+              <div style="font-size: 24px; font-weight: 800; margin-top: 4px;">${esc(ticket.row_label ?? '—')}</div>
+            </div>
+            <div style="width: 1px; height: 40px; background: #27272a;"></div>
+            <div>
+              <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #a1a1aa;">Seat</div>
+              <div style="font-size: 24px; font-weight: 800; margin-top: 4px;">${esc(ticket.seat_number ?? '—')}</div>
+            </div>
+            <div style="width: 1px; height: 40px; background: #27272a;"></div>
+            <div>
+              <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #a1a1aa;">Ticket Tier</div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                <span style="width: 11px; height: 11px; border-radius: 4px; background: ${tierColor}; display: inline-block;"></span>
+                <span style="font-size: 18px; font-weight: 800;">${esc(ticket.seat_type ?? 'Standard')}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Horizontal Perforated Cut Line -->
+          <div style="border-top: 2px dashed #d4d4d8; margin: 4px 0;"></div>
+
+          <!-- Centerpiece QR Entry Block -->
+          <div style="background: #fafafa; border: 1.5px solid #e4e4e7; border-radius: 18px; padding: 28px; display: flex; align-items: center; justify-content: space-between; gap: 28px;">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 12px;">
+              <div style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #e11d48;">
+                Gate Verification Pass
+              </div>
+              <div style="font-size: 20px; font-weight: 800; color: #09090b;">
+                Scan this QR code at the entrance
+              </div>
+              <div style="font-size: 13px; line-height: 1.6; color: #52525b;">
+                Bring this printed A4 ticket or show it on your phone. Each QR code is cryptographically unique and admits one guest.
+              </div>
+              <div style="margin-top: 4px;">
+                <div style="font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #71717a; margin-bottom: 4px;">Manual Entry Code</div>
+                <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: #09090b; background: #ffffff; border: 1px solid #d4d4d8; border-radius: 8px; padding: 8px 12px; display: inline-block;">
+                  ${esc(ticket.qr_code)}
+                </div>
+              </div>
+              <div style="font-size: 12px; font-weight: 700; color: #71717a;">
+                Ticket #${esc(ticket.ticket_id)} &nbsp;·&nbsp; Booking #${esc(ticket.booking_id)}
+              </div>
+            </div>
+
+            <div style="padding: 14px; background: #ffffff; border-radius: 16px; border: 2.5px solid #e11d48; box-shadow: 0 8px 20px rgba(225,29,72,0.12);">
+              ${qrSvg}
+            </div>
+          </div>
+
+          <!-- Entry Instructions Grid (Fills A4 Professionally) -->
+          <div style="display: flex; gap: 14px;">
+            <div style="flex: 1; background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px;">
+              <div style="font-size: 11px; font-weight: 800; color: #e11d48;">01 · ARRIVE EARLY</div>
+              <div style="font-size: 12px; color: #52525b; margin-top: 4px; line-height: 1.5;">Gates open 30 minutes before showtime for smooth check-in.</div>
+            </div>
+            <div style="flex: 1; background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px;">
+              <div style="font-size: 11px; font-weight: 800; color: #e11d48;">02 · SINGLE ENTRY</div>
+              <div style="font-size: 12px; color: #52525b; margin-top: 4px; line-height: 1.5;">This pass is validated once. Keep your QR code private.</div>
+            </div>
+            <div style="flex: 1; background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px;">
+              <div style="font-size: 11px; font-weight: 800; color: #e11d48;">03 · SUPPORT</div>
+              <div style="font-size: 12px; color: #52525b; margin-top: 4px; line-height: 1.5;">If a scanner cannot read the QR, staff can verify the manual code above.</div>
+            </div>
+          </div>
         </div>
       </div>
-      <div style="border-top: 1px dashed #cbd5e1; padding: 12px 24px; font-size: 11px; color: #64748b; display: flex; justify-content: space-between;">
-        <span>Present this QR code at the entrance. Valid for one admission.</span>
-        <span>Booking #${esc(ticket.booking_id)}</span>
+
+      <!-- Bottom A4 Footer -->
+      <div style="background: #0f0f12; color: #a1a1aa; padding: 14px 34px; display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+        <span>Eventora Ticketing Platform · Verified Digital Pass</span>
+        <span style="color: #ffffff; font-weight: 700;">Ticket #${esc(ticket.ticket_id)} · Order #${esc(ticket.booking_id)}</span>
       </div>
     </div>
-  `);
+  `, 'size: A4 portrait; margin: 12mm;', 'a4');
 }
 
-/** Print an order confirmation receipt. */
+function renderCounterTicketCard(ticket: Ticket, customer?: TicketCustomerInfo): string {
+  const look = categoryLook(ticket.category);
+  const [c1, c2] = look.colors;
+  const tierColor = tierColorFor(ticket.seat_type ?? 'REGULAR');
+  const qrSvg = makeQrSvg(ticket.qr_code, 150);
+  const dateStr = ticket.event_date ? formatDate(ticket.event_date) : 'Date TBA';
+  const timeStr = ticket.start_time ? formatTime(ticket.start_time) : '';
+
+  return `
+    <div style="width: 74mm; margin: 2mm auto; border-radius: 14px; overflow: hidden; border: 1.5px solid #e4e4e7; background: #ffffff; page-break-after: always;">
+      <!-- Vibrant Graphite & Crimson Brand Header -->
+      <div style="background: linear-gradient(135deg, #0f0f12 0%, #2b121b 55%, #881337 100%); color: #ffffff; padding: 12px 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 7px;">
+            ${brandSvg(22)}
+            <span style="font-size: 14px; font-weight: 800; letter-spacing: -0.4px;">Event<span style="color: #fda4af;">ora</span></span>
+          </div>
+          <span style="font-size: 9px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase; background: linear-gradient(135deg, ${c1}, ${c2}); padding: 3px 8px; border-radius: 999px;">${esc(ticket.category ?? 'ADMIT 1')}</span>
+        </div>
+        <div style="font-size: 15px; font-weight: 800; line-height: 1.22;">${esc(ticket.event_title)}</div>
+        <div style="font-size: 10.5px; color: rgba(255,255,255,0.82); margin-top: 4px;">
+          ${esc(dateStr)}${timeStr ? ` · ${esc(timeStr)}` : ''}
+        </div>
+        <div style="font-size: 10.5px; color: rgba(255,255,255,0.75);">${esc(ticket.venue_name ?? '')}</div>
+      </div>
+
+      <!-- Category Color Ribbon -->
+      <div style="height: 4px; background: linear-gradient(90deg, #e11d48, ${c1}, ${c2});"></div>
+
+      <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+        ${customer?.name ? `
+          <div style="background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 9px; padding: 8px 10px;">
+            <div style="font-size: 8.5px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: #71717a;">Ticket Holder</div>
+            <div style="font-size: 12.5px; font-weight: 800; color: #09090b; margin-top: 2px;">${esc(customer.name)}</div>
+            <div style="font-size: 10px; color: #52525b;">${esc([customer.phone, customer.email].filter(Boolean).join(' · '))}</div>
+          </div>
+        ` : ''}
+
+        <!-- Assigned Seat Dark Strip -->
+        <div style="background: #0f0f12; color: #ffffff; border-radius: 10px; padding: 9px 10px; display: flex; justify-content: space-between; text-align: center;">
+          <div>
+            <div style="font-size: 8px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.7px;">Sec</div>
+            <div style="font-size: 13px; font-weight: 800; margin-top: 1px;">${esc(ticket.section ?? 'GA')}</div>
+          </div>
+          <div>
+            <div style="font-size: 8px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.7px;">Row</div>
+            <div style="font-size: 13px; font-weight: 800; margin-top: 1px;">${esc(ticket.row_label ?? '—')}</div>
+          </div>
+          <div>
+            <div style="font-size: 8px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.7px;">Seat</div>
+            <div style="font-size: 13px; font-weight: 800; margin-top: 1px;">${esc(ticket.seat_number ?? '—')}</div>
+          </div>
+          <div>
+            <div style="font-size: 8px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.7px;">Tier</div>
+            <div style="font-size: 12px; font-weight: 800; color: ${tierColor}; margin-top: 1px;">${esc(ticket.seat_type ?? 'STD')}</div>
+          </div>
+        </div>
+
+        <div style="border-top: 1.5px dashed #d4d4d8;"></div>
+
+        <!-- QR Code Block -->
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <div style="padding: 7px; border: 2px solid #e11d48; border-radius: 11px; background: #ffffff;">
+            ${qrSvg}
+          </div>
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9px; color: #3f3f46; background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 5px; padding: 3px 7px; word-break: break-all; text-align: center;">
+            ${esc(ticket.qr_code)}
+          </div>
+          <div style="font-size: 10px; font-weight: 700; color: #71717a;">
+            Ticket #${esc(ticket.ticket_id)} · Order #${esc(ticket.booking_id)}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/** Print one or more compact 80mm box-office counter tickets (uses Electron native 80mm pageSize when available). */
+export function printCounterTicket(ticket: Ticket, customer?: TicketCustomerInfo) {
+  triggerPrint(renderCounterTicketCard(ticket, customer), 'size: 80mm 155mm; margin: 2mm;', 'counter');
+}
+
+export function printCounterTickets(tickets: Ticket[], customer?: TicketCustomerInfo) {
+  if (!tickets.length) return;
+  const html = tickets.map((t) => renderCounterTicketCard(t, customer)).join('');
+  triggerPrint(html, 'size: 80mm 155mm; margin: 2mm;', 'counter');
+}
+
+/** Print a compact 80mm Box Office counter slip for walk-up seat quotes. */
+export function printBoxOfficeSlip(event: EventSummary, seats: EventSeat[]) {
+  const total = seats.reduce((sum, s) => sum + Number(s.price), 0);
+  const rows = seats
+    .map((s) => `<div style="display:flex; justify-content:space-between; font-size:11px; padding:4px 0; border-bottom:1px dashed #e4e4e7;">
+      <span><strong>${esc(s.section)} ${esc(s.row_label)}${esc(s.seat_number)}</strong> (${esc(s.seat_type)})</span>
+      <span style="font-weight:700;">${esc(formatMoney(s.price))}</span>
+    </div>`)
+    .join('');
+
+  triggerPrint(`
+    <div style="width: 74mm; margin: 0 auto; border: 1.5px solid #09090b; border-radius: 10px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f0f12; color: #ffffff; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 7px;">
+          ${brandSvg(20)}
+          <span style="font-size: 13px; font-weight: 800;">Event<span style="color: #fda4af;">ora</span></span>
+        </div>
+        <span style="font-size: 9px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; background: #e11d48; padding: 2px 7px; border-radius: 999px;">BOX OFFICE</span>
+      </div>
+      <div style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 14px; font-weight: 800; line-height: 1.2;">${esc(event.title)}</div>
+        <div style="font-size: 11px; color: #52525b;">${esc(formatDate(event.event_date))} · ${esc(formatTime(event.start_time))}<br/>${esc(event.venue.name)}</div>
+        <div style="border-top: 1.5px solid #09090b; padding-top: 6px;">${rows}</div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; padding-top: 4px;">
+          <span>TOTAL (${seats.length})</span>
+          <span>${esc(formatMoney(total))}</span>
+        </div>
+        <div style="font-size: 9px; color: #71717a; text-align: center; padding-top: 4px; border-top: 1px dashed #d4d4d8;">
+          Counter Slip · Printed ${esc(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}
+        </div>
+      </div>
+    </div>
+  `, 'size: 80mm 155mm; margin: 2mm;', 'counter');
+}
+
+/** Unified entry point: defaults to full A4 for customers, or compact 80mm for counter printing. */
+export function printTicket(ticket: Ticket, format: TicketPrintFormat = 'a4') {
+  if (format === 'counter') return printCounterTicket(ticket);
+  return printCustomerTicket(ticket);
+}
+
+/** Print a full A4 order confirmation receipt with mini vector QR codes for each ticket. */
 export function printReceipt(booking: Booking, tickets: Ticket[]) {
   const when = booking.event_date ? `${formatDate(booking.event_date)} · ${formatTime(booking.start_time)}` : '';
   const rows = tickets
@@ -101,41 +419,63 @@ export function printReceipt(booking: Booking, tickets: Ticket[]) {
         row_label: t.row_label ?? '',
         seat_number: t.seat_number ?? 0,
       });
+      const miniQr = makeQrSvg(t.qr_code, 54);
       return `<tr>
-        <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">#${esc(t.ticket_id)}</td>
-        <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">${esc(seat)}</td>
-        <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">${esc(t.seat_type)}</td>
-        <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace;">${esc(t.qr_code.slice(0, 12))}…</td>
+        <td style="padding: 10px 8px; border-bottom: 1px solid #e4e4e7; font-weight: 700;">#${esc(t.ticket_id)}</td>
+        <td style="padding: 10px 8px; border-bottom: 1px solid #e4e4e7; font-weight: 700;">${esc(seat)}</td>
+        <td style="padding: 10px 8px; border-bottom: 1px solid #e4e4e7;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;">
+            <span style="width: 8px; height: 8px; border-radius: 3px; background: ${tierColorFor(t.seat_type ?? 'REGULAR')}; display: inline-block;"></span>
+            ${esc(t.seat_type)}
+          </span>
+        </td>
+        <td style="padding: 10px 8px; border-bottom: 1px solid #e4e4e7; font-family: monospace; font-size: 11px; color: #52525b;">${esc(t.qr_code)}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #e4e4e7; text-align: right;">${miniQr}</td>
       </tr>`;
     })
     .join('');
 
   triggerPrint(`
-    <div style="max-width: 680px; margin: 0 auto;">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px;">
-        <div>
-          <div style="font-size: 22px; font-weight: 800;">Eventora Receipt</div>
-          <div style="font-size: 13px; color: #475569;">Order #${esc(booking.booking_id)} · ${esc(booking.status)}</div>
+    <div style="width: 100%; border-radius: 18px; overflow: hidden; border: 1.5px solid #e4e4e7; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #0f0f12, #2b121b, #881337); color: #ffffff; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          ${brandSvg(34)}
+          <div>
+            <div style="font-size: 22px; font-weight: 800;">Event<span style="color: #fda4af;">ora</span> Receipt</div>
+            <div style="font-size: 12px; color: rgba(255,255,255,0.75);">Order #${esc(booking.booking_id)} · ${esc(booking.status)}</div>
+          </div>
         </div>
-        <div style="font-size: 18px; font-weight: 800;">${esc(formatMoney(booking.total_amount))}</div>
+        <div style="text-align: right;">
+          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.7);">Total Paid</div>
+          <div style="font-size: 24px; font-weight: 800;">${esc(formatMoney(booking.total_amount))}</div>
+        </div>
       </div>
-      <div style="margin-bottom: 20px; font-size: 14px; line-height: 1.6;">
-        <div><strong>Event:</strong> ${esc(booking.event_title)}</div>
-        ${when ? `<div><strong>Date:</strong> ${esc(when)}</div>` : ''}
-        ${booking.venue_name ? `<div><strong>Venue:</strong> ${esc(booking.venue_name)}</div>` : ''}
+
+      <div style="padding: 26px 28px;">
+        <div style="background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; line-height: 1.7;">
+          <div style="font-size: 18px; font-weight: 800; color: #09090b;">${esc(booking.event_title)}</div>
+          ${when ? `<div style="color: #52525b;"><strong>When:</strong> ${esc(when)}</div>` : ''}
+          ${booking.venue_name ? `<div style="color: #52525b;"><strong>Venue:</strong> ${esc(booking.venue_name)}</div>` : ''}
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+          <thead>
+            <tr style="text-align: left; color: #71717a; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px;">
+              <th style="padding: 8px; border-bottom: 2px solid #e4e4e7;">Ticket</th>
+              <th style="padding: 8px; border-bottom: 2px solid #e4e4e7;">Seat</th>
+              <th style="padding: 8px; border-bottom: 2px solid #e4e4e7;">Tier</th>
+              <th style="padding: 8px; border-bottom: 2px solid #e4e4e7;">Code</th>
+              <th style="padding: 8px; border-bottom: 2px solid #e4e4e7; text-align: right;">QR</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 2px solid #09090b;">
+          <span style="font-size: 12px; color: #71717a;">Thank you for booking with Eventora.</span>
+          <span style="font-size: 18px; font-weight: 800;">Total Paid: ${esc(formatMoney(booking.total_amount))}</span>
+        </div>
       </div>
-      <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
-        <thead>
-          <tr style="text-align: left; color: #64748b; font-size: 11px; text-transform: uppercase;">
-            <th style="padding-bottom: 8px; border-bottom: 1px solid #cbd5e1;">Ticket</th>
-            <th style="padding-bottom: 8px; border-bottom: 1px solid #cbd5e1;">Seat</th>
-            <th style="padding-bottom: 8px; border-bottom: 1px solid #cbd5e1;">Tier</th>
-            <th style="padding-bottom: 8px; border-bottom: 1px solid #cbd5e1; text-align: right;">Code</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div style="text-align: right; font-size: 16px; font-weight: 800;">Total Paid: ${esc(formatMoney(booking.total_amount))}</div>
     </div>
-  `);
+  `, 'size: A4 portrait; margin: 12mm;', 'a4');
 }

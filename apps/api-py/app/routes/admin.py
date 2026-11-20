@@ -1,10 +1,11 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import db
 from ..auth import AuthUser, require_auth
+from ..config import settings
 from ..services.booking import release_booking
 from .roles import notify
 
@@ -42,13 +43,24 @@ async def set_role(user_id: int, body: RoleBody, me: AuthUser = Depends(_admin))
                 )
             else:
                 await conn.execute("DELETE FROM staff_assignments WHERE staff_id=$1", user_id)
+            if body.role != "CUSTOMER":
+                await conn.execute(
+                    """UPDATE role_requests
+                          SET status=$2, decided_at=now(), decided_by=$3
+                        WHERE user_id=$1 AND status='PENDING'""",
+                    user_id,
+                    "APPROVED" if body.role == "ORGANIZER" else "CANCELLED",
+                    me.user_id,
+                )
     return u
 
 
 @router.get("/bookings")
 async def bookings(_: AuthUser = Depends(_admin)):
     return await db.fetch(
-        """SELECT b.booking_id, b.status, b.total_amount, b.created_at, u.email, e.title
+        """SELECT b.booking_id, b.status, b.total_amount, b.created_at,
+                  u.name AS customer_name, u.email, e.title,
+                  (SELECT p.method FROM payments p WHERE p.booking_id=b.booking_id AND p.status='SUCCESS' ORDER BY p.paid_at DESC LIMIT 1) AS payment_method
              FROM bookings b JOIN users u USING (user_id) JOIN events e USING (event_id)
             ORDER BY b.created_at DESC LIMIT 200"""
     )
@@ -60,15 +72,32 @@ async def cancel_booking(booking_id: int, _: AuthUser = Depends(_admin)):
     return {"ok": True}
 
 
-# Reports: simple sales summary per event.
+# Reports: sales summary per non-cancelled event, with Online vs Box Office Cash/Card breakdown.
 @router.get("/reports/sales")
 async def sales(_: AuthUser = Depends(_admin)):
     return await db.fetch(
-        """SELECT e.event_id, e.title,
+        """SELECT e.event_id, e.title, e.event_date, e.status,
                   COUNT(es.event_seat_id) FILTER (WHERE es.status='BOOKED')::int AS seats_sold,
                   COUNT(es.event_seat_id)::int AS seats_total,
-                  COALESCE(SUM(es.price) FILTER (WHERE es.status='BOOKED'),0) AS revenue
+                  COALESCE(SUM(es.price) FILTER (WHERE es.status='BOOKED'),0)::float AS revenue,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p JOIN bookings b USING (booking_id)
+                     WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS' AND p.method='BOX_OFFICE_CASH'
+                  ), 0) AS box_cash_revenue,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p JOIN bookings b USING (booking_id)
+                     WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS' AND p.method='BOX_OFFICE_CARD'
+                  ), 0) AS box_card_revenue,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p JOIN bookings b USING (booking_id)
+                     WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS' AND COALESCE(p.method,'') NOT LIKE 'BOX_OFFICE_%'
+                  ), 0) AS online_revenue,
+                  COALESCE((
+                    SELECT SUM(p.platform_fee)::float FROM payments p JOIN bookings b USING (booking_id)
+                     WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                  ), 0) AS platform_commission
              FROM events e LEFT JOIN event_seats es USING (event_id)
+            WHERE e.status <> 'CANCELLED'
             GROUP BY e.event_id ORDER BY e.event_date DESC"""
     )
 
@@ -141,3 +170,96 @@ async def approve_request(request_id: int, body: DecisionBody, me: AuthUser = De
 @router.post("/role-requests/{request_id}/reject")
 async def reject_request(request_id: int, body: DecisionBody, me: AuthUser = Depends(_admin)):
     return await _decide(request_id, me.user_id, "REJECTED", body.note)
+
+
+# ---- organizer payouts & commission settlement -------------------------------
+@router.get("/payouts")
+async def admin_payouts(_: AuthUser = Depends(_admin)):
+    rows = await db.fetch(
+        """SELECT u.user_id AS organizer_id, u.name, u.email,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p
+                      JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                     WHERE e.organizer_id=u.user_id AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                       AND COALESCE(p.method,'') NOT LIKE 'BOX_OFFICE_%'
+                  ), 0) AS online_gross,
+                  COALESCE((
+                    SELECT SUM(p.platform_fee)::float FROM payments p
+                      JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                     WHERE e.organizer_id=u.user_id AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                       AND COALESCE(p.method,'') NOT LIKE 'BOX_OFFICE_%'
+                  ), 0) AS online_commission,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p
+                      JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                     WHERE e.organizer_id=u.user_id AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                       AND COALESCE(p.method,'') LIKE 'BOX_OFFICE_%'
+                  ), 0) AS box_office_gross,
+                  COALESCE((
+                    SELECT SUM(p.platform_fee)::float FROM payments p
+                      JOIN bookings b USING (booking_id) JOIN events e USING (event_id)
+                     WHERE e.organizer_id=u.user_id AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                       AND COALESCE(p.method,'') LIKE 'BOX_OFFICE_%'
+                  ), 0) AS box_office_commission,
+                  COALESCE((SELECT SUM(amount)::float FROM payouts WHERE organizer_id=u.user_id), 0) AS paid_out
+             FROM users u
+            WHERE u.role='ORGANIZER' OR EXISTS (SELECT 1 FROM events e WHERE e.organizer_id=u.user_id)
+            ORDER BY u.name ASC"""
+    )
+    organizers = []
+    for r in rows:
+        total_comm = round(r["online_commission"] + r["box_office_commission"], 2)
+        balance_due = round(r["online_gross"] - total_comm - r["paid_out"], 2)
+        organizers.append({**r, "total_commission": total_comm, "balance_due": balance_due})
+
+    history = await db.fetch(
+        """SELECT p.payout_id, p.organizer_id, p.amount::float, p.method, p.reference, p.note, p.created_at,
+                  o.name AS organizer_name, o.email AS organizer_email,
+                  a.name AS recorded_by_name
+             FROM payouts p
+             JOIN users o ON o.user_id = p.organizer_id
+             LEFT JOIN users a ON a.user_id = p.recorded_by
+            ORDER BY p.created_at DESC LIMIT 100"""
+    )
+    return {
+        "rates": {
+            "online": settings.online_commission_rate,
+            "box_office": settings.box_office_commission_rate,
+            "terms_version": settings.organizer_terms_version,
+        },
+        "organizers": organizers,
+        "payouts": history,
+    }
+
+
+class PayoutBody(BaseModel):
+    organizer_id: int
+    amount: float = Field(gt=0)
+    method: Literal["BANK", "BKASH", "NAGAD", "CASH"] = "BANK"
+    reference: str = Field(default="", max_length=120)
+    note: str = Field(default="", max_length=300)
+
+
+@router.post("/payouts", status_code=201)
+async def record_payout(body: PayoutBody, me: AuthUser = Depends(_admin)):
+    org = await db.fetchrow("SELECT user_id, name, email FROM users WHERE user_id=$1", body.organizer_id)
+    if not org:
+        raise HTTPException(404, "Organizer not found")
+    p = await db.fetchrow(
+        """INSERT INTO payouts (organizer_id, amount, method, reference, note, recorded_by)
+           VALUES ($1,$2,$3,$4,$5,$6) RETURNING *""",
+        body.organizer_id,
+        round(body.amount, 2),
+        body.method,
+        body.reference.strip(),
+        body.note.strip(),
+        me.user_id,
+    )
+    notify(
+        org["email"],
+        f"Eventora payout recorded: ৳{round(body.amount, 2):,.2f}",
+        f"Hi {org['name']},\n\nA payout of ৳{round(body.amount, 2):,.2f} via {body.method} was recorded."
+        + (f"\nReference: {body.reference.strip()}" if body.reference.strip() else "")
+        + (f"\nNote: {body.note.strip()}" if body.note.strip() else ""),
+    )
+    return p

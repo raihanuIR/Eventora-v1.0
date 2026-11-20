@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
@@ -21,7 +21,10 @@ function Wallet() {
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList>(null);
 
-  useEffect(() => { api.myTickets().then(setTickets).catch(() => setTickets([])); }, []);
+  const load = useCallback(() => {
+    api.myTickets().then(setTickets).catch(() => setTickets([]));
+  }, []);
+  useEffect(() => { load(); }, [load]);
   useEffect(() => { setIndex(0); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [tab]);
 
   const list = useMemo(() => (tickets ?? []).filter((t) => {
@@ -33,7 +36,11 @@ function Wallet() {
 
   return (
     <View style={{ flex: 1 }}>
-      <LargeTitle title="Tickets" subtitle="Swipe to see all your tickets" />
+      <LargeTitle
+        title="Tickets"
+        subtitle="Swipe to see all your tickets"
+        right={<Pressable onPress={load} hitSlop={10}><Icon name="refresh-cw" size={20} color={colors.textSoft} /></Pressable>}
+      />
       <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
         <Segmented value={tab} onChange={setTab} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past & used' }]} />
       </View>

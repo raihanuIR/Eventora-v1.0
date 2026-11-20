@@ -5,6 +5,7 @@ import { api } from '../../../lib/api';
 import { colors, radius, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel } from '../../../components/Dashboard';
 import { Icon } from '../../../components/Icon';
+import { Venue3DPreview } from '../../../components/Venue3DPreview';
 import { Button, Chip, ErrorText, Input } from '../../../components/ui';
 
 type Sec = { section: string; rows: string; seats_per_row: string; seat_type: string };
@@ -76,6 +77,17 @@ export default function NewVenue() {
         <View style={{ alignSelf: 'flex-start' }}>
           <Button title="Add section" icon="plus" variant="ghost" onPress={() => setSections((p) => [...p, { section: String.fromCharCode(65 + p.length), rows: '5', seats_per_row: '10', seat_type: 'REGULAR' }])} />
         </View>
+        <Venue3DPreview
+          compact
+          venueName={name.trim() || undefined}
+          sections={sections.map((s) => ({
+            section: s.section.trim() || '?',
+            seat_type: s.seat_type,
+            rows: Math.max(0, Number(s.rows) || 0),
+            seats_per_row: Math.max(0, Number(s.seats_per_row) || 0),
+            seats: (Math.max(0, Number(s.rows) || 0)) * (Math.max(0, Number(s.seats_per_row) || 0)),
+          }))}
+        />
       </Panel>
 
       <Panel>

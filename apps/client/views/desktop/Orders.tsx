@@ -20,10 +20,12 @@ function OrderDetailPane({ bookingId, onChanged }: { bookingId: number; onChange
   const router = useRouter();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [confirmRelease, setConfirmRelease] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setBooking(null);
+    setConfirmRelease(false);
     api.booking(bookingId).then(setBooking).catch(() => {});
     api.myTickets().then((all) => setTickets(all.filter((t) => t.booking_id === bookingId))).catch(() => {});
   }, [bookingId]);
@@ -90,7 +92,14 @@ function OrderDetailPane({ bookingId, onChanged }: { bookingId: number; onChange
         {live && (
           <>
             <Button title="Complete payment" icon="credit-card" onPress={() => router.push(`/checkout/${booking.booking_id}`)} />
-            <Button title="Release hold" variant="danger" loading={busy} onPress={cancelHold} />
+            {confirmRelease ? (
+              <>
+                <Button title="Confirm release" variant="danger" loading={busy} onPress={cancelHold} />
+                <Button title="Keep hold" variant="ghost" onPress={() => setConfirmRelease(false)} />
+              </>
+            ) : (
+              <Button title="Release hold" variant="danger" onPress={() => setConfirmRelease(true)} />
+            )}
           </>
         )}
         <Button title="Open event" variant="ghost" icon="external-link" onPress={() => router.push(`/events/${booking.event_id}`)} />
@@ -122,12 +131,19 @@ function Workspace() {
     return true;
   }), [orders, filter]);
 
+  useEffect(() => {
+    setSelectedId((prev) => (prev != null && shown.some((o) => o.booking_id === prev) ? prev : shown[0]?.booking_id ?? null));
+  }, [shown]);
+
   return (
     <View style={{ flex: 1, flexDirection: 'row' }}>
       <View style={styles.list}>
         <View style={styles.listHead}>
           <Text style={styles.listTitle}>Orders</Text>
-          <Text style={styles.count}>{orders ? shown.length : '…'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={styles.count}>{orders ? shown.length : '…'}</Text>
+            <Pressable onPress={load} hitSlop={8}><Icon name="refresh-cw" size={14} color={colors.muted} /></Pressable>
+          </View>
         </View>
         <View style={styles.filters}>
           {(['ALL', 'CONFIRMED', 'PENDING', 'OTHER'] as Filter[]).map((f) => (

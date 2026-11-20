@@ -1,15 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../../lib/api';
-import { formatDate, formatMoney, formatTime } from '../../../lib/format';
-import { colors, tierColorFor } from '../../../lib/theme';
+import { useAuth } from '../../../lib/auth';
+import { formatDate, formatMoney, formatTime, seatLabel } from '../../../lib/format';
+import { CATEGORIES, colors, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../../components/Dashboard';
-import { Badge, Button, EmptyState, ErrorText, Input, SuccessText } from '../../../components/ui';
+import { Badge, Button, Chip, EmptyState, ErrorText, Input, SuccessText } from '../../../components/ui';
 
 export default function ManageEvent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const [e, setE] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -17,11 +19,20 @@ export default function ManageEvent() {
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  const [category, setCategory] = useState('Other');
+  const [imageUrl, setImageUrl] = useState('');
+  const [attendeeQ, setAttendeeQ] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const load = useCallback(() => {
     api.manageEvent(Number(id)).then((d) => {
-      setE(d); setTitle(d.title); setDescription(d.description ?? ''); setDate(String(d.event_date).slice(0, 10)); setTime(String(d.start_time).slice(0, 5));
+      setE(d);
+      setTitle(d.title);
+      setDescription(d.description ?? '');
+      setDate(String(d.event_date).slice(0, 10));
+      setTime(String(d.start_time).slice(0, 5));
+      setCategory(d.category ?? 'Other');
+      setImageUrl(d.image_url ?? '');
     }).catch((err) => setError(err.message));
   }, [id]);
   useEffect(load, [load]);
@@ -31,13 +42,46 @@ export default function ManageEvent() {
     try { await fn(); if (msg) setSaved(msg); load(); } catch (err) { setError((err as Error).message); }
   };
 
-  if (error && !e) return <EmptyState icon="calendar" title="Event not found" text={error} action={<Button title="Back to events" onPress={() => router.replace('/organizer/events')} />} />;
+  const attendees = useMemo(() => {
+    const list: any[] = e?.attendees ?? [];
+    const needle = attendeeQ.trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter((a) =>
+      `${a.customer_name} ${a.customer_email} ${a.customer_phone ?? ''} ${a.section} ${a.row_label}${a.seat_number} #${a.ticket_id} #${a.booking_id}`
+        .toLowerCase()
+        .includes(needle),
+    );
+  }, [e, attendeeQ]);
+
+  const exportCsv = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !e) return;
+    const header = ['Ticket ID', 'Order ID', 'Customer', 'Email', 'Phone', 'Section', 'Row', 'Seat', 'Tier', 'Price', 'Payment', 'Status'];
+    const escCsv = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = (e.attendees ?? []).map((a: any) =>
+      [a.ticket_id, a.booking_id, a.customer_name, a.customer_email, a.customer_phone ?? '', a.section, a.row_label, a.seat_number, a.seat_type, a.price, a.payment_method ?? '', a.status]
+        .map(escCsv)
+        .join(','),
+    );
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `eventora-attendees-${e.event_id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  if (error && !e) return <EmptyState icon="calendar" title="Event not found" text={error} action={<Button title="Back to events" onPress={() => router.replace(user?.role === 'ADMIN' ? '/admin/events' : '/organizer/events')} />} />;
   if (!e) return <Text style={{ color: colors.muted }}>Loading…</Text>;
 
   const sold = e.tiers.reduce((s: number, t: any) => s + t.sold, 0);
   const total = e.tiers.reduce((s: number, t: any) => s + t.total, 0);
   const held = e.tiers.reduce((s: number, t: any) => s + t.held, 0);
   const revenue = e.tiers.reduce((s: number, t: any) => s + Number(t.revenue), 0);
+  const checkedIn = Number(e.checked_in ?? 0);
   const cancelled = e.status === 'CANCELLED';
 
   return (
@@ -45,8 +89,9 @@ export default function ManageEvent() {
       <DashHeader
         title={e.title}
         subtitle={`${formatDate(String(e.event_date))} · ${formatTime(e.start_time)} · ${e.venue?.name}`}
-        action={<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        action={<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Badge label={e.status} tone={e.status === 'PUBLISHED' ? 'success' : cancelled ? 'danger' : 'neutral'} />
+          <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
           <Button title="View public page" size="sm" variant="ghost" icon="external-link" onPress={() => router.push(`/events/${e.event_id}`)} />
         </View>}
       />
@@ -56,6 +101,7 @@ export default function ManageEvent() {
       <StatRow>
         <StatCard icon="dollar-sign" label="Revenue" value={formatMoney(revenue)} tone="success" />
         <StatCard icon="tag" label="Sold" value={`${sold} / ${total}`} hint={`${total ? Math.round((sold / total) * 100) : 0}% of seats`} />
+        <StatCard icon="check-circle" label="Checked in" value={`${checkedIn} / ${sold}`} tone="accent" hint={`${sold ? Math.round((checkedIn / sold) * 100) : 0}% arrived`} />
         <StatCard icon="clock" label="Held right now" value={String(held)} tone="warning" hint="In checkout" />
       </StatRow>
 
@@ -71,28 +117,60 @@ export default function ManageEvent() {
         ))}
       </Panel>
 
-      <Panel title="Recent orders" pad={false}>
-        {e.recent_orders.length === 0 ? <Text style={styles.empty}>No orders yet.</Text> : e.recent_orders.map((o: any) => (
-          <View key={o.booking_id} style={styles.trow}>
-            <Text style={[styles.name, { flex: 1 }]}>#{o.booking_id} · {o.customer}</Text>
-            <Text style={styles.cell}>{o.seats} {o.seats === 1 ? 'seat' : 'seats'}</Text>
-            <Text style={[styles.cell, { fontWeight: '800', color: colors.text }]}>{formatMoney(o.total_amount)}</Text>
+      <Panel
+        title={`Attendees (${(e.attendees ?? []).length})`}
+        action={Platform.OS === 'web' && (e.attendees ?? []).length > 0 ? <Button title="Export CSV" size="sm" variant="secondary" icon="download" onPress={exportCsv} /> : undefined}
+        pad={false}
+      >
+        {(e.attendees ?? []).length > 0 && (
+          <View style={{ padding: 14, borderTopWidth: 1, borderTopColor: colors.border }}>
+            <Input icon="search" placeholder="Search attendee by name, email, phone, seat, or #id" value={attendeeQ} onChangeText={setAttendeeQ} />
           </View>
-        ))}
+        )}
+        {attendees.length === 0 ? (
+          <Text style={styles.empty}>{(e.attendees ?? []).length === 0 ? 'No attendees yet.' : 'No attendees match your search.'}</Text>
+        ) : (
+          attendees.slice(0, 50).map((a: any) => (
+            <View key={a.ticket_id} style={styles.trow}>
+              <View style={{ flex: 1, minWidth: 180 }}>
+                <Text style={styles.name}>{a.customer_name}</Text>
+                <Text style={styles.cell}>{[a.customer_phone, a.customer_email].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <View style={{ minWidth: 130 }}>
+                <Text style={styles.name}>{seatLabel(a)}</Text>
+                <Text style={styles.cell}>{a.seat_type} · {a.payment_method ? String(a.payment_method).replace('BOX_OFFICE_', 'Box ') : 'Online'}</Text>
+              </View>
+              <Badge
+                label={a.status === 'USED' ? 'Checked in' : a.status === 'VALID' ? 'Valid' : 'Cancelled'}
+                tone={a.status === 'USED' ? 'success' : a.status === 'VALID' ? 'primary' : 'danger'}
+              />
+            </View>
+          ))
+        )}
       </Panel>
 
       {!cancelled && (
         <Panel title="Edit details">
           <Input label="Title" value={title} onChangeText={setTitle} />
           <Input label="Description" value={description} onChangeText={setDescription} multiline style={{ minHeight: 90, textAlignVertical: 'top' }} />
+          <View style={{ gap: 6 }}>
+            <Text style={styles.cell}>Category</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {CATEGORIES.map((c) => <Chip key={c} label={c} active={category === c} onPress={() => setCategory(c)} />)}
+            </View>
+          </View>
+          <Input label="Cover image URL (optional)" value={imageUrl} onChangeText={setImageUrl} placeholder="https://…" autoCapitalize="none" />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Input label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" /></View>
             <View style={{ flex: 1 }}><Input label="Start time" value={time} onChangeText={setTime} placeholder="HH:MM" /></View>
           </View>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            <Button title="Save changes" onPress={() => run(() => api.updateEvent(e.event_id, { title, description, event_date: date, start_time: time }), 'Saved.')} />
+            <Button
+              title="Save changes"
+              onPress={() => run(() => api.updateEvent(e.event_id, { title, description, category, image_url: imageUrl.trim() || null, event_date: date, start_time: time }), 'Saved.')}
+            />
             {e.status === 'DRAFT' && <Button title="Publish" variant="dark" onPress={() => run(() => api.updateEvent(e.event_id, { status: 'PUBLISHED' }), 'Event is live.')} />}
-            {e.status === 'PUBLISHED' && <Button title="Unpublish" variant="ghost" onPress={() => run(() => api.updateEvent(e.event_id, { status: 'DRAFT' }), 'Event is now a draft.')} />}
+            {e.status === 'PUBLISHED' && sold === 0 && <Button title="Unpublish" variant="ghost" onPress={() => run(() => api.updateEvent(e.event_id, { status: 'DRAFT' }), 'Event is now a draft.')} />}
           </View>
         </Panel>
       )}

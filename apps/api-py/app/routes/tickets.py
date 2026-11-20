@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -6,6 +6,60 @@ from .. import db
 from ..auth import AuthUser, require_auth
 
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
+
+
+# Staff / Organizer / Admin ticket lookup & reprint (search by name, email, phone, order #, ticket #, or QR)
+@router.get("/lookup")
+async def lookup_tickets(
+    q: str = Query(default=""),
+    event_id: int | None = Query(default=None),
+    user: AuthUser = Depends(require_auth("STAFF", "ORGANIZER", "ADMIN")),
+):
+    params: list = []
+    where: list[str] = []
+
+    if user.role == "ORGANIZER":
+        params.append(user.user_id)
+        where.append(f"e.organizer_id = ${len(params)}")
+    elif user.role == "STAFF":
+        params.append(user.user_id)
+        where.append(
+            f"EXISTS(SELECT 1 FROM staff_assignments sa WHERE sa.staff_id = ${len(params)} "
+            f"AND (sa.organizer_id IS NULL OR sa.organizer_id = e.organizer_id))"
+        )
+
+    if event_id is not None:
+        params.append(event_id)
+        where.append(f"e.event_id = ${len(params)}")
+
+    needle = q.strip()
+    if needle:
+        params.append(f"%{needle}%")
+        idx = len(params)
+        where.append(
+            f"(u.name ILIKE ${idx} OR u.email ILIKE ${idx} OR COALESCE(u.phone, '') ILIKE ${idx} "
+            f"OR t.ticket_id::text = ${idx + 1} OR b.booking_id::text = ${idx + 1} OR t.qr_code ILIKE ${idx} OR e.title ILIKE ${idx})"
+        )
+        params.append(needle)
+
+    clause = ("WHERE " + " AND ".join(where)) if where else ""
+    return await db.fetch(
+        f"""SELECT t.*, s.section, s.row_label, s.seat_number, s.seat_type, b.booking_id,
+                   e.event_id, e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name,
+                   u.name AS customer_name, u.email AS customer_email, u.phone AS customer_phone
+              FROM tickets t
+              JOIN booking_items bi USING (booking_item_id)
+              JOIN bookings b USING (booking_id)
+              JOIN users u ON u.user_id = b.user_id
+              JOIN event_seats es ON es.event_seat_id = bi.event_seat_id
+              JOIN seats s ON s.seat_id = es.seat_id
+              JOIN events e ON e.event_id = b.event_id
+              JOIN venues v ON v.venue_id = e.venue_id
+             {clause}
+             ORDER BY t.issued_at DESC
+             LIMIT 40""",
+        *params,
+    )
 
 
 # FR12: my tickets
@@ -34,16 +88,24 @@ class ValidateBody(BaseModel):
 @router.post("/validate")
 async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("STAFF", "ADMIN"))):
     info = await db.fetchrow(
-        """SELECT e.organizer_id, e.title
+        """SELECT t.status AS ticket_status, t.used_at,
+                  e.organizer_id, e.title, e.status AS event_status,
+                  u.name AS customer_name,
+                  s.section, s.row_label, s.seat_number, s.seat_type
              FROM tickets t
              JOIN booking_items bi USING (booking_item_id)
              JOIN bookings b USING (booking_id)
+             JOIN users u ON u.user_id = b.user_id
+             JOIN event_seats es ON es.event_seat_id = bi.event_seat_id
+             JOIN seats s ON s.seat_id = es.seat_id
              JOIN events e ON e.event_id = b.event_id
             WHERE t.qr_code=$1""",
         body.qr_code,
     )
     if not info:
-        return JSONResponse(status_code=409, content={"valid": False, "error": "Invalid or already used ticket"})
+        return JSONResponse(status_code=409, content={"valid": False, "error": "Invalid ticket code"})
+    if info["event_status"] == "CANCELLED":
+        return JSONResponse(status_code=409, content={"valid": False, "error": "This event was cancelled"})
     if user.role != "ADMIN":
         allowed = await db.fetchval(
             "SELECT EXISTS(SELECT 1 FROM staff_assignments WHERE staff_id=$1 AND (organizer_id IS NULL OR organizer_id=$2))",
@@ -51,11 +113,25 @@ async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("ST
         )
         if not allowed:
             return JSONResponse(status_code=403, content={"valid": False, "error": "This ticket is for an event you are not assigned to"})
+    if info["ticket_status"] == "CANCELLED":
+        return JSONResponse(status_code=409, content={"valid": False, "error": "This ticket was cancelled"})
+    if info["ticket_status"] == "USED":
+        at = info["used_at"].strftime("%H:%M") if info["used_at"] else None
+        msg = f"Already checked in at {at}" if at else "Ticket was already used"
+        return JSONResponse(status_code=409, content={"valid": False, "error": msg})
     t = await db.fetchrow(
         """UPDATE tickets SET status='USED', used_at=now(), validated_by=$2
             WHERE qr_code=$1 AND status='VALID' RETURNING ticket_id, used_at""",
         body.qr_code, user.user_id,
     )
     if not t:
-        return JSONResponse(status_code=409, content={"valid": False, "error": "Invalid or already used ticket"})
-    return {"valid": True, "event": info["title"], **t}
+        return JSONResponse(status_code=409, content={"valid": False, "error": "Ticket was already used"})
+    seat = f"{info['section']} · Row {info['row_label']} · Seat {info['seat_number']}"
+    return {
+        "valid": True,
+        "event": info["title"],
+        "seat": seat,
+        "seat_type": info["seat_type"],
+        "customer_name": info["customer_name"],
+        **t,
+    }

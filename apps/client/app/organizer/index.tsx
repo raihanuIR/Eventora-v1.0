@@ -1,27 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { colors, radius } from '../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
-import { Badge, Button, EmptyState } from '../../components/ui';
+import { Badge, Button, EmptyState, ErrorText } from '../../components/ui';
 
 export default function OrganizerHome() {
   const router = useRouter();
   const [stats, setStats] = useState<any>(null);
   const [events, setEvents] = useState<any[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    api.organizerStats().then(setStats).catch(() => {});
-    api.myEvents().then(setEvents).catch(() => setEvents([]));
+  const load = useCallback(() => {
+    setError(null);
+    api.organizerStats().then(setStats).catch((e) => setError((e as Error).message));
+    api.myEvents().then(setEvents).catch((e) => { setError((e as Error).message); setEvents([]); });
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   const fill = stats && stats.tickets_total ? Math.round((stats.tickets_sold / stats.tickets_total) * 100) : 0;
 
   return (
     <>
-      <DashHeader title="Overview" subtitle="How your events are doing." action={<Button title="New event" icon="plus" onPress={() => router.push('/organizer/events/new')} />} />
+      <DashHeader
+        title="Overview"
+        subtitle="How your events are doing."
+        action={
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
+            <Button title="New event" icon="plus" onPress={() => router.push('/organizer/events/new')} />
+          </View>
+        }
+      />
+      <ErrorText>{error}</ErrorText>
       <StatRow>
         <StatCard icon="dollar-sign" label="Revenue" value={formatMoney(stats?.revenue ?? 0)} tone="success" />
         <StatCard icon="tag" label="Tickets sold" value={String(stats?.tickets_sold ?? 0)} hint={`${fill}% of ${stats?.tickets_total ?? 0} seats`} />

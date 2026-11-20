@@ -8,7 +8,7 @@ import { Guard } from '../components/Guard';
 import { Icon } from '../components/Icon';
 import { Button, Card, Input } from '../components/ui';
 
-type Result = { ok: boolean; message: string } | null;
+type Result = { ok: boolean; message: string; detail?: string } | null;
 
 // FR15: staff validate tickets. Camera scanning on Android; typing or a USB barcode scanner works everywhere.
 function WebStaff() {
@@ -26,8 +26,9 @@ function Scanner() {
     if (!qr || busy) return;
     setBusy(true);
     try {
-      await api.validateTicket(qr);
-      setResult({ ok: true, message: 'Valid ticket. Entry allowed.' });
+      const res = await api.validateTicket(qr);
+      const detail = [res.customer_name, res.seat_type, res.seat].filter(Boolean).join(' · ');
+      setResult({ ok: true, message: res.event ? `Valid — ${res.event}` : 'Valid ticket. Entry allowed.', detail: detail || undefined });
     } catch (e) {
       setResult({ ok: false, message: (e as Error).message });
     } finally {
@@ -62,6 +63,7 @@ function Scanner() {
           <View style={[styles.result, { backgroundColor: result.ok ? colors.successSoft : colors.dangerSoft }]}>
             <Icon name={result.ok ? 'check-circle' : 'x-circle'} size={28} color={result.ok ? colors.success : colors.danger} />
             <Text style={[styles.resultText, { color: result.ok ? colors.success : colors.danger }]}>{result.message}</Text>
+            {result.detail ? <Text style={[styles.muted, { textAlign: 'center', fontWeight: '700' }]}>{result.detail}</Text> : null}
           </View>
         )}
         {!scanning && <Button title="Scan next ticket" variant="dark" onPress={() => { setResult(null); setScanning(true); }} />}

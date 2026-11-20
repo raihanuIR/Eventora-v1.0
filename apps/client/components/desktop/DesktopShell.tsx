@@ -79,7 +79,10 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
   const path = usePathname();
   const { user, signOut } = useAuth();
   const sections = navFor(user?.role ?? null);
-  const isActive = (to: string, exact?: boolean) => (exact ? path === to : path === to || path.startsWith(to + '/'));
+  const isActive = (to: string, exact?: boolean) =>
+    exact
+      ? path === to
+      : path === to || path.startsWith(to + '/') || (to === '/admin/events' && path.startsWith('/organizer/events/'));
 
   return (
     <View style={[styles.side, { width: collapsed ? desk.sidebarCollapsed : desk.sidebarWidth }]}>
@@ -160,6 +163,7 @@ function StatusBar({ onShortcuts }: { onShortcuts: () => void }) {
 /** The Windows software window: title bar, sidebar, workspace and status bar. */
 export function DesktopShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const { user } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
@@ -178,7 +182,10 @@ export function DesktopShell({ children }: { children: React.ReactNode }) {
   // keyboard shortcuts: Ctrl+K palette, Ctrl+B sidebar, Ctrl+P print, Ctrl+/ help, Ctrl+1..4 nav
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const quick: Record<string, string> = { '1': '/events', '2': '/venues', '3': '/account/tickets', '4': '/account/orders' };
+    const quick: Record<string, string> =
+      user?.role === 'ADMIN'
+        ? { '1': '/events', '2': '/venues', '3': '/admin', '4': '/admin/bookings' }
+        : { '1': '/events', '2': '/venues', '3': '/account/tickets', '4': '/account/orders' };
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
@@ -196,7 +203,7 @@ export function DesktopShell({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggle, router]);
+  }, [toggle, router, user?.role]);
 
   const authScreen = path === '/login' || path === '/register';
 

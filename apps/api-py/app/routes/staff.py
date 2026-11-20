@@ -14,7 +14,32 @@ router = APIRouter(prefix="/api/organizer/staff", tags=["staff"], dependencies=[
 @router.get("")
 async def team(user: AuthUser = Depends(_user)):
     staff = await db.fetch(
-        """SELECT u.user_id, u.name, u.email, u.phone, a.created_at
+        """SELECT u.user_id, u.name, u.email, u.phone, a.created_at,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p
+                      JOIN bookings b USING (booking_id)
+                      JOIN events e USING (event_id)
+                     WHERE p.status='SUCCESS' AND b.status='CONFIRMED' AND p.method='BOX_OFFICE_CASH'
+                       AND p.transaction_ref LIKE ('BOX-U' || u.user_id || '-%')
+                       AND e.organizer_id=$1
+                  ), 0) AS cash_total,
+                  COALESCE((
+                    SELECT SUM(p.amount)::float FROM payments p
+                      JOIN bookings b USING (booking_id)
+                      JOIN events e USING (event_id)
+                     WHERE p.status='SUCCESS' AND b.status='CONFIRMED' AND p.method='BOX_OFFICE_CARD'
+                       AND p.transaction_ref LIKE ('BOX-U' || u.user_id || '-%')
+                       AND e.organizer_id=$1
+                  ), 0) AS card_total,
+                  COALESCE((
+                    SELECT COUNT(*)::int FROM booking_items bi
+                      JOIN bookings b USING (booking_id)
+                      JOIN events e USING (event_id)
+                      JOIN payments p ON p.booking_id=b.booking_id AND p.status='SUCCESS'
+                     WHERE b.status='CONFIRMED'
+                       AND p.transaction_ref LIKE ('BOX-U' || u.user_id || '-%')
+                       AND e.organizer_id=$1
+                  ), 0) AS tickets_sold
              FROM staff_assignments a JOIN users u ON u.user_id = a.staff_id
             WHERE a.organizer_id=$1 ORDER BY a.created_at DESC""",
         user.user_id,

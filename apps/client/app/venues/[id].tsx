@@ -9,6 +9,7 @@ import { Container, Grid, Page, SectionTitle } from '../../components/Layout';
 import { Cover } from '../../components/Cover';
 import { EventCard } from '../../components/EventCard';
 import { Icon } from '../../components/Icon';
+import { Venue3DPreview } from '../../components/Venue3DPreview';
 import { Button, Card, EmptyState, Skeleton } from '../../components/ui';
 
 export default function VenuePage() {
@@ -56,6 +57,10 @@ export default function VenuePage() {
               ))}
             </Card>
           </View>
+        </View>
+
+        <View style={{ marginTop: 24 }}>
+          <Venue3DPreview sections={venue.sections} venueName={venue.name} />
         </View>
 
         <View style={{ marginTop: 40 }}>

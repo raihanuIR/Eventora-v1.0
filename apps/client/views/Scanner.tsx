@@ -8,7 +8,14 @@ import { Icon } from '../components/Icon';
 import { AppBar } from '../components/mobile/AppBar';
 import { Button } from '../components/ui';
 
-type Scan = { id: number; code: string; ok: boolean; message: string; at: Date };
+type Scan = {
+  id: number;
+  code: string;
+  ok: boolean;
+  message: string;
+  detail?: string;
+  at: Date;
+};
 
 /** Shared scanning logic: validates a code, keeps a history, and ignores repeat reads of the same code for a moment. */
 function useScanner() {
@@ -26,8 +33,16 @@ function useScanner() {
     setBusy(true);
     let scan: Scan;
     try {
-      await api.validateTicket(code);
-      scan = { id: ++seq.current, code, ok: true, message: 'Valid ticket. Entry allowed.', at: new Date() };
+      const res = await api.validateTicket(code);
+      const summary = [res.customer_name, res.seat_type, res.seat].filter(Boolean).join(' · ');
+      scan = {
+        id: ++seq.current,
+        code,
+        ok: true,
+        message: res.event || 'Valid ticket. Entry allowed.',
+        detail: summary || 'Ticket checked in.',
+        at: new Date(),
+      };
     } catch (e) {
       scan = { id: ++seq.current, code, ok: false, message: (e as Error).message, at: new Date() };
     } finally { setBusy(false); }
@@ -89,7 +104,7 @@ function MobileScannerBody() {
             <Icon name={current.ok ? 'check-circle' : 'x-circle'} size={40} color="#fff" />
             <View style={{ flex: 1 }}>
               <Text style={styles.resultTitle}>{current.ok ? 'Entry allowed' : 'Not valid'}</Text>
-              <Text style={styles.resultText}>{current.ok ? 'Ticket checked in.' : current.message}</Text>
+              <Text style={styles.resultText}>{current.ok ? `${current.message}${current.detail ? ` — ${current.detail}` : ''}` : current.message}</Text>
             </View>
           </View>
         )}
@@ -130,12 +145,12 @@ function DesktopScannerBody() {
       <View style={styles.deskMain}>
         <View>
           <Text style={styles.deskTitle}>Entry gate</Text>
-          <Text style={styles.deskSub}>Scan with a USB barcode reader, or type the code and press Enter. The box always keeps focus.</Text>
+          <Text style={styles.deskSub}>Scan with a USB barcode reader, or type the code and press Enter.</Text>
         </View>
 
         <View style={styles.deskInputRow}>
           <Icon name="hash" size={20} color={colors.muted} />
-          <TextInput ref={input} value={code} onChangeText={setCode} autoFocus autoCapitalize="none" autoCorrect={false} placeholder="Scan or type ticket code…" placeholderTextColor={colors.muted} onSubmitEditing={submit} onBlur={() => setTimeout(() => input.current?.focus(), 150)} style={[styles.deskInput, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]} />
+          <TextInput ref={input} value={code} onChangeText={setCode} autoFocus autoCapitalize="none" autoCorrect={false} placeholder="Scan or type ticket code…" placeholderTextColor={colors.muted} onSubmitEditing={submit} style={[styles.deskInput, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]} />
           <Button title="Validate" onPress={submit} loading={busy} disabled={!code.trim()} />
         </View>
 
@@ -144,7 +159,8 @@ function DesktopScannerBody() {
             <>
               <Icon name={latest.ok ? 'check-circle' : 'x-circle'} size={72} color={latest.ok ? colors.success : colors.danger} />
               <Text style={[styles.deskResultTitle, { color: latest.ok ? colors.success : colors.danger }]}>{latest.ok ? 'ENTRY ALLOWED' : 'NOT VALID'}</Text>
-              <Text style={styles.deskResultText}>{latest.ok ? 'Ticket checked in.' : latest.message}</Text>
+              <Text style={styles.deskResultText}>{latest.message}</Text>
+              {latest.detail ? <Text style={[styles.deskResultText, { fontWeight: '700', color: colors.text }]}>{latest.detail}</Text> : null}
               <Text style={styles.deskCode}>{short(latest.code)} · {clock(latest.at)}</Text>
             </>
           ) : (
@@ -169,7 +185,7 @@ function DesktopScannerBody() {
               <Icon name={h.ok ? 'check-circle' : 'x-circle'} size={18} color={h.ok ? colors.success : colors.danger} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.logCode}>{short(h.code)}</Text>
-                <Text style={styles.logMsg} numberOfLines={1}>{h.ok ? 'Admitted' : h.message}</Text>
+                <Text style={styles.logMsg} numberOfLines={1}>{h.ok ? (h.detail || h.message) : h.message}</Text>
               </View>
               <Text style={styles.logTime}>{clock(h.at)}</Text>
             </View>

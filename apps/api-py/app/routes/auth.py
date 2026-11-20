@@ -37,12 +37,13 @@ def _check(password: str, hashed: str) -> bool:
 # FR1: customers self-register; other roles are assigned by an admin.
 @router.post("/register", status_code=201)
 async def register(body: RegisterBody):
+    email = body.email.strip().lower()
     hashed = await asyncio.to_thread(_hash, body.password)  # bcrypt is CPU-bound
     try:
         user = await db.fetchrow(
             """INSERT INTO users (name,email,password_hash,phone) VALUES ($1,$2,$3,$4)
                RETURNING user_id,name,email,phone,role""",
-            body.name, body.email, hashed, body.phone,
+            body.name.strip(), email, hashed, body.phone,
         )
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Email already registered")
@@ -51,7 +52,7 @@ async def register(body: RegisterBody):
 
 @router.post("/login")
 async def login(body: LoginBody):
-    row = await db.fetchrow("SELECT * FROM users WHERE email=$1", body.email)
+    row = await db.fetchrow("SELECT * FROM users WHERE lower(email)=lower($1)", body.email.strip())
     if not row or not await asyncio.to_thread(_check, body.password, row["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
     user = {k: v for k, v in row.items() if k != "password_hash"}

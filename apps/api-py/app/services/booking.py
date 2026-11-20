@@ -2,6 +2,7 @@ import asyncio
 import secrets
 
 from .. import db
+from ..config import settings
 from ..constants import SEAT_HOLD_SECONDS
 from ..sockets import emit_seat_update
 from .mailer import send_booking_confirmation
@@ -75,12 +76,19 @@ async def confirm_booking(booking_id: int, transaction_ref: str, method: str = "
             )
             if not booking:
                 raise RuntimeError("Booking is not pending (expired or already confirmed)")
+            fee_rate = (
+                settings.box_office_commission_rate
+                if method.startswith("BOX_OFFICE_")
+                else settings.online_commission_rate
+            )
+            platform_fee = round(float(booking["total_amount"]) * fee_rate, 2)
             await conn.execute(
-                """INSERT INTO payments (booking_id, transaction_ref, amount, method, status, paid_at)
-                   VALUES ($1,$2,$3,$4,'SUCCESS', now())""",
+                """INSERT INTO payments (booking_id, transaction_ref, amount, platform_fee, method, status, paid_at)
+                   VALUES ($1,$2,$3,$4,$5,'SUCCESS', now())""",
                 booking_id,
                 transaction_ref,
                 booking["total_amount"],
+                platform_fee,
                 method,
             )
             items = await conn.fetch(

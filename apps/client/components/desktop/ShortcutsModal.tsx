@@ -1,30 +1,32 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../../lib/auth';
 import { colors, desk, radius, shadow } from '../../lib/theme';
 import { Icon } from '../Icon';
 
-const GROUPS = [
-  {
-    title: 'Global',
-    items: [
-      { keys: 'Ctrl + K', label: 'Open Command Palette' },
-      { keys: 'Ctrl + B', label: 'Collapse / expand sidebar' },
-      { keys: 'Ctrl + P', label: 'Print current ticket or page' },
-      { keys: 'Ctrl + /', label: 'Show keyboard shortcuts' },
-    ],
-  },
-  {
-    title: 'Quick navigation',
-    items: [
-      { keys: 'Ctrl + 1', label: 'Browse events' },
-      { keys: 'Ctrl + 2', label: 'Venues' },
-      { keys: 'Ctrl + 3', label: 'My tickets' },
-      { keys: 'Ctrl + 4', label: 'Orders' },
-    ],
-  },
-];
-
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+  const groups = [
+    {
+      title: 'Global',
+      items: [
+        { keys: 'Ctrl + K', label: 'Open Command Palette' },
+        { keys: 'Ctrl + B', label: 'Collapse / expand sidebar' },
+        { keys: 'Ctrl + P', label: 'Print current ticket or page' },
+        { keys: 'Ctrl + /', label: 'Show keyboard shortcuts' },
+      ],
+    },
+    {
+      title: 'Quick navigation',
+      items: [
+        { keys: 'Ctrl + 1', label: 'Browse events' },
+        { keys: 'Ctrl + 2', label: 'Venues' },
+        { keys: 'Ctrl + 3', label: isAdmin ? 'Admin overview' : 'My tickets' },
+        { keys: 'Ctrl + 4', label: isAdmin ? 'Bookings' : 'Orders' },
+      ],
+    },
+  ];
   return (
     <Modal transparent visible={open} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -39,7 +41,7 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
             </Pressable>
           </View>
           <View style={styles.body}>
-            {GROUPS.map((g) => (
+            {groups.map((g) => (
               <View key={g.title} style={{ gap: 8 }}>
                 <Text style={styles.group}>{g.title}</Text>
                 {g.items.map((i) => (
