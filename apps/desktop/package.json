@@ -1,0 +1,35 @@
+{
+  "name": "@eventora/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Eventora desktop app (Electron wrapper around the Expo web build)",
+  "author": "Eventora Team",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node run.js --dev",
+    "start": "node run.js",
+    "dist": "node ../../scripts/package-desktop.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.eventora.desktop",
+    
+    "productName": "Eventora",
+    "directories": { "output": "release" },
+    "files": ["main.js", "preload.js", "offline.html", "web-dist/**/*", "build/**/*"],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "publish": [{ "provider": "github", "owner": "YOUR_GITHUB_USER", "repo": "eventora" }]
+  }
+}

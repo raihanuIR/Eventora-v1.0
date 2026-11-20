@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Eventora - No connection</title>
+  <style>
+    html,body{height:100%;margin:0;background:#0f172a;color:#e2e8f0;font-family:Segoe UI,system-ui,sans-serif}
+    .box{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+    h1{font-size:28px;margin:0} p{margin:0;color:#94a3b8}
+    button{margin-top:12px;padding:10px 22px;border:0;border-radius:8px;background:#6366f1;color:#fff;font-size:15px;cursor:pointer}
+    button:hover{background:#4f46e5}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>No connection</h1>
+    <p>Eventora needs an internet connection to show live seats.</p>
+    <button onclick="history.length > 1 ? history.back() : location.reload()">Try again</button>
+  </div>
+</body>
+</html>
