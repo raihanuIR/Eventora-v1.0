@@ -61,7 +61,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'Eventora',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: path.join(__dirname, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     backgroundColor: '#0f0f12',
     // Software-style window: our own title bar is drawn by the app, Windows adds the min/max/close buttons on top of it.
     titleBarStyle: 'hidden',
