@@ -1,0 +1,31 @@
+name: Deploy to Azure VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+      VM_USER: ${{ secrets.AZURE_VM_USER }}
+      VM_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+      VM_PATH: ${{ secrets.AZURE_VM_PATH }}
+    steps:
+      - name: Check Azure VM secrets & deploy
+        run: |
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$VM_KEY" ]; then
+            echo "Skipping auto-deploy: AZURE_VM_HOST, AZURE_VM_USER, or AZURE_VM_SSH_KEY secret is not configured yet."
+            echo "Once your Azure VM is running, add those 3 secrets under GitHub Repo -> Settings -> Secrets and variables -> Actions."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          echo "$VM_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+
+          TARGET_DIR="${VM_PATH:-~/Eventora-v1.0}"
+          ssh "${VM_USER}@${VM_HOST}" "cd ${TARGET_DIR} && git pull origin main && chmod +x deploy-azure.sh && ./deploy-azure.sh"

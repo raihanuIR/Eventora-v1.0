@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Eventora — One-Command Azure Ubuntu VM Setup & Update Script
+#
+# First-time setup (with free automatic HTTPS via Caddy):
+#   chmod +x deploy-azure.sh
+#   ./deploy-azure.sh your-name.southeastasia.cloudapp.azure.com
+#
+# Future updates (preserves all database data):
+#   ./deploy-azure.sh
+# ==============================================================================
+set -euo pipefail
+
+DOMAIN="${1:-}"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$REPO_DIR"
+
+echo "==> [1/5] Checking Docker installation..."
+if ! command -v docker >/dev/null 2>&1; then
+  echo "Installing Docker..."
+  curl -fsSL https://get.docker.com | sudo sh
+  sudo usermod -aG docker "$USER" || true
+fi
+
+echo "==> [2/5] Preparing environment (.env)..."
+if [ ! -f .env ]; then
+  SECRET="$(openssl rand -hex 32)"
+  cat > .env <<EOF
+JWT_SECRET=${SECRET}
+ADMIN_EMAIL=eastwest1822@gmail.com
+GOOGLE_CLIENT_ID=868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com
+PAYMENT_PROVIDER=sandbox
+EOF
+  echo "Created .env with generated JWT_SECRET and ADMIN_EMAIL=eastwest1822@gmail.com"
+fi
+
+echo "==> [3/5] Pulling latest code & building containers..."
+if [ -d .git ]; then
+  git pull --ff-only origin main || true
+fi
+sudo docker compose up --build -d
+
+echo "==> [4/5] Ensuring database schema is initialized (existing data is preserved)..."
+for _ in $(seq 1 20); do
+  if sudo docker compose exec -T db pg_isready -U eventora >/dev/null 2>&1; then
+    break
+  fi
+  sleep 2
+done
+
+sudo docker compose exec -T db psql -U eventora -d eventora < apps/api-py/schema.sql >/dev/null
+
+VENUE_COUNT="$(sudo docker compose exec -T db psql -U eventora -d eventora -tAc "SELECT COUNT(*) FROM venues;" | tr -d '[:space:]')"
+if [ "${VENUE_COUNT:-0}" = "0" ]; then
+  echo "First run detected (0 venues) — seeding initial demo venues and events..."
+  sudo docker compose exec -T api python seed.py
+fi
+
+if [ -n "$DOMAIN" ]; then
+  echo "==> [5/5] Configuring Caddy automatic HTTPS for https://${DOMAIN} ..."
+  if ! command -v caddy >/dev/null 2>&1; then
+    sudo apt-get update -y
+    sudo apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl
+    sudo apt-get install -y caddy
+  fi
+  sudo tee /etc/caddy/Caddyfile >/dev/null <<EOF
+${DOMAIN} {
+  reverse_proxy localhost:8080
+}
+EOF
+  sudo systemctl enable caddy
+  sudo systemctl reload caddy || sudo systemctl restart caddy
+  echo ""
+  echo "=================================================================="
+  echo "Eventora is LIVE at: https://${DOMAIN}"
+  echo "Admin Google login:  eastwest1822@gmail.com"
+  echo "=================================================================="
+else
+  echo "==> [5/5] Containers updated and running on port 8080 (Web) and 4000 (API)."
+fi
