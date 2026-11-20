@@ -1,0 +1,130 @@
+-- Eventora schema (matches Database_Design_with_ER_Diagram.pdf)
+CREATE TABLE IF NOT EXISTS users (
+  user_id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  phone TEXT,
+  role TEXT NOT NULL DEFAULT 'CUSTOMER' CHECK (role IN ('CUSTOMER','ORGANIZER','ADMIN','STAFF')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS venues (
+  venue_id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  address TEXT,
+  city TEXT,
+  capacity INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  event_id SERIAL PRIMARY KEY,
+  organizer_id INT NOT NULL REFERENCES users(user_id),
+  venue_id INT NOT NULL REFERENCES venues(venue_id),
+  title TEXT NOT NULL,
+  description TEXT,
+  event_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','PUBLISHED','CANCELLED','COMPLETED'))
+);
+
+CREATE TABLE IF NOT EXISTS seats (
+  seat_id SERIAL PRIMARY KEY,
+  venue_id INT NOT NULL REFERENCES venues(venue_id),
+  section TEXT NOT NULL,
+  row_label TEXT NOT NULL,
+  seat_number INT NOT NULL,
+  seat_type TEXT NOT NULL DEFAULT 'REGULAR',
+  UNIQUE (venue_id, section, row_label, seat_number)
+);
+
+CREATE TABLE IF NOT EXISTS event_seats (
+  event_seat_id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(event_id),
+  seat_id INT NOT NULL REFERENCES seats(seat_id),
+  price NUMERIC(10,2) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE','HELD','BOOKED')),
+  UNIQUE (event_id, seat_id)
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  booking_id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(user_id),
+  event_id INT NOT NULL REFERENCES events(event_id),
+  total_amount NUMERIC(10,2) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','CONFIRMED','EXPIRED','CANCELLED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS booking_items (
+  booking_item_id SERIAL PRIMARY KEY,
+  booking_id INT NOT NULL REFERENCES bookings(booking_id),
+  event_seat_id INT NOT NULL REFERENCES event_seats(event_seat_id),
+  price NUMERIC(10,2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  payment_id SERIAL PRIMARY KEY,
+  booking_id INT NOT NULL REFERENCES bookings(booking_id),
+  transaction_ref TEXT UNIQUE,
+  amount NUMERIC(10,2) NOT NULL,
+  method TEXT,
+  status TEXT NOT NULL DEFAULT 'INITIATED' CHECK (status IN ('INITIATED','SUCCESS','FAILED')),
+  paid_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+  ticket_id SERIAL PRIMARY KEY,
+  booking_item_id INT NOT NULL UNIQUE REFERENCES booking_items(booking_item_id),
+  qr_code TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'VALID' CHECK (status IN ('VALID','USED','CANCELLED')),
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  used_at TIMESTAMPTZ,
+  validated_by INT REFERENCES users(user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_seats_event ON event_seats(event_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_expiry ON bookings(status, expires_at);
+
+-- Added for the richer event pages (safe to re-run)
+ALTER TABLE events ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Other';
+ALTER TABLE events ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+-- Role requests and staff invitations
+CREATE TABLE IF NOT EXISTS role_requests (
+  request_id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  requested_role TEXT NOT NULL DEFAULT 'ORGANIZER' CHECK (requested_role IN ('ORGANIZER')),
+  message TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED','CANCELLED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at TIMESTAMPTZ,
+  decided_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+  decision_note TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_role_request_pending ON role_requests(user_id) WHERE status = 'PENDING';
+
+CREATE TABLE IF NOT EXISTS staff_invitations (
+  invitation_id SERIAL PRIMARY KEY,
+  organizer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  invitee_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  message TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACCEPTED','DECLINED','CANCELLED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  responded_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_invite_pending ON staff_invitations(organizer_id, invitee_id) WHERE status = 'PENDING';
+
+-- Which organizers a staff member works for. organizer_id NULL = all events (set by an admin).
+CREATE TABLE IF NOT EXISTS staff_assignments (
+  assignment_id SERIAL PRIMARY KEY,
+  staff_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  organizer_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (staff_id, organizer_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_staff_global ON staff_assignments(staff_id) WHERE organizer_id IS NULL;

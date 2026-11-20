@@ -1,0 +1,35 @@
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class Settings:
+    port = int(os.getenv("PORT", "4000"))
+    database_url = os.getenv("DATABASE_URL", "postgresql://eventora:eventora@localhost:5432/eventora")
+    redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
+    jwt_secret = os.getenv("JWT_SECRET", "dev-secret")
+    is_prod = os.getenv("ENV", os.getenv("NODE_ENV", "development")) == "production"
+
+    # Payments: "sandbox" (no real money, dev only) or "stripe"
+    payment_provider = os.getenv("PAYMENT_PROVIDER", "sandbox")
+    stripe_secret_key = os.getenv("STRIPE_SECRET_KEY", "")
+    stripe_webhook_secret = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+    currency = os.getenv("CURRENCY", "bdt")
+    public_web_url = os.getenv("PUBLIC_WEB_URL", "http://localhost:8081")
+
+    # Email (FR16). If SMTP_HOST is empty, emails are printed to the console.
+    smtp_host = os.getenv("SMTP_HOST", "")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER", "")
+    smtp_pass = os.getenv("SMTP_PASS", "")
+    mail_from = os.getenv("MAIL_FROM", "Eventora <no-reply@eventora.local>")
+
+
+settings = Settings()
+
+if settings.is_prod and settings.jwt_secret == "dev-secret":
+    raise RuntimeError("Set JWT_SECRET in production.")
+if settings.is_prod and settings.payment_provider == "sandbox":
+    raise RuntimeError("PAYMENT_PROVIDER=sandbox is not allowed in production.")
