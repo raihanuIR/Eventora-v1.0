@@ -1,0 +1,2687 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (Database Design with ER Diagram \055 Event Ticketing and Seat Reservation System)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 5
+/Kids [ 4 0 R 9 0 R 17 0 R 19 0 R 21 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+>>
+/ProcSet [ /ImageB /ImageC /ImageI /PDF /Text ]
+>>
+/MediaBox [ 0.0 0.0 1191 842 ]
+/Parent 2 0 R
+/Contents 8 0 R
+>>
+endobj
+5 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+6 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+7 0 obj
+<<
+/Length 23509
+>>
+stream
+q
+0.68455285 0.0 0.0 0.68455285 82.0853659 0.0 cm
+0.0 0.0 1500 1230 re
+W
+n
+1 0 0 1 0 0 cm
+BT
+/F1 12 Tf
+14.4 TL
+ET
+0.066667 0.094118 0.152941 rg
+BT
+/F2 22 Tf
+26.4 TL
+ET
+BT
+1 0 0 1 40 1192 Tm
+(ER Diagram\072 Event Ticketing and Seat Reservation System) Tj
+T*
+ET
+BT
+/F1 11 Tf
+13.2 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 40 1174 Tm
+(PK \075 Primary Key   FK \075 Foreign Key   UK \075 Unique Key) Tj
+T*
+ET
+1 1 1 rg
+0.023529 0.713725 0.831373 RG
+1.6 w
+n
+350 976 240 144 re
+B*
+1 w
+n
+350 1096 m
+590 1096 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 451.047 1104 Tm
+(venues) Tj
+T*
+ET
+n
+350 1072 m
+590 1072 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 358 1080 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 428 1080 Tm
+(venue\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 560 1080 Tm
+(PK) Tj
+T*
+ET
+n
+350 1048 m
+590 1048 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 358 1056 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 428 1056 Tm
+(name) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 560 1056 Tm
+T*
+ET
+n
+350 1024 m
+590 1024 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 358 1032 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 428 1032 Tm
+(address) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 560 1032 Tm
+T*
+ET
+n
+350 1000 m
+590 1000 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 358 1008 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 428 1008 Tm
+(city) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 560 1008 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 358 984 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 428 984 Tm
+(capacity) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 560 984 Tm
+T*
+ET
+n
+420 1096 m
+420 976 l
+S
+n
+550 1096 m
+550 976 l
+S
+1 1 1 rg
+0.231373 0.509804 0.964706 RG
+1.6 w
+n
+40 952 240 168 re
+B*
+1 w
+n
+40 1096 m
+280 1096 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 145.9365 1104 Tm
+(seats) Tj
+T*
+ET
+n
+40 1072 m
+280 1072 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 48 1080 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 118 1080 Tm
+(seat\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 250 1080 Tm
+(PK) Tj
+T*
+ET
+n
+40 1048 m
+280 1048 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 48 1056 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 118 1056 Tm
+(venue\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 250 1056 Tm
+(FK) Tj
+T*
+ET
+n
+40 1024 m
+280 1024 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 48 1032 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 118 1032 Tm
+(section) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 250 1032 Tm
+T*
+ET
+n
+40 1000 m
+280 1000 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 48 1008 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 118 1008 Tm
+(row\137label) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 250 1008 Tm
+T*
+ET
+n
+40 976 m
+280 976 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 48 984 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 118 984 Tm
+(seat\137number) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 250 984 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 48 960 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 118 960 Tm
+(seat\137type) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 250 960 Tm
+T*
+ET
+n
+110 1096 m
+110 952 l
+S
+n
+240 1096 m
+240 952 l
+S
+1 1 1 rg
+0.984314 0.572549 0.235294 RG
+1.6 w
+n
+700 904 240 216 re
+B*
+1 w
+n
+700 1096 m
+940 1096 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 802.576 1104 Tm
+(events) Tj
+T*
+ET
+n
+700 1072 m
+940 1072 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 1080 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 1080 Tm
+(event\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 1080 Tm
+(PK) Tj
+T*
+ET
+n
+700 1048 m
+940 1048 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 1056 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 1056 Tm
+(organizer\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 1056 Tm
+(FK) Tj
+T*
+ET
+n
+700 1024 m
+940 1024 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 1032 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 1032 Tm
+(venue\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 1032 Tm
+(FK) Tj
+T*
+ET
+n
+700 1000 m
+940 1000 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 1008 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 1008 Tm
+(title) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 1008 Tm
+T*
+ET
+n
+700 976 m
+940 976 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 984 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 984 Tm
+(description) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 984 Tm
+T*
+ET
+n
+700 952 m
+940 952 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 960 Tm
+(date) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 960 Tm
+(event\137date) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 960 Tm
+T*
+ET
+n
+700 928 m
+940 928 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 936 Tm
+(time) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 936 Tm
+(start\137time) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 936 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 708 912 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 778 912 Tm
+(status) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 910 912 Tm
+T*
+ET
+n
+770 1096 m
+770 904 l
+S
+n
+900 1096 m
+900 904 l
+S
+1 1 1 rg
+0.85098 0.27451 0.937255 RG
+1.6 w
+n
+1100 928 240 192 re
+B*
+1 w
+n
+1100 1096 m
+1340 1096 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 1205.326 1104 Tm
+(users) Tj
+T*
+ET
+n
+1100 1072 m
+1340 1072 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 1080 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 1080 Tm
+(user\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 1080 Tm
+(PK) Tj
+T*
+ET
+n
+1100 1048 m
+1340 1048 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 1056 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 1056 Tm
+(name) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 1056 Tm
+T*
+ET
+n
+1100 1024 m
+1340 1024 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 1032 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 1032 Tm
+(email) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 1032 Tm
+(UK) Tj
+T*
+ET
+n
+1100 1000 m
+1340 1000 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 1008 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 1008 Tm
+(password\137hash) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 1008 Tm
+T*
+ET
+n
+1100 976 m
+1340 976 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 984 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 984 Tm
+(phone) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 984 Tm
+T*
+ET
+n
+1100 952 m
+1340 952 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 960 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 960 Tm
+(role) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 960 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 936 Tm
+(timestamp) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1178 936 Tm
+(created\137at) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1310 936 Tm
+T*
+ET
+n
+1170 1096 m
+1170 928 l
+S
+n
+1300 1096 m
+1300 928 l
+S
+1 1 1 rg
+0.133333 0.772549 0.368627 RG
+1.6 w
+n
+200 686 240 144 re
+B*
+1 w
+n
+200 806 m
+440 806 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 288.5125 814 Tm
+(event\137seats) Tj
+T*
+ET
+n
+200 782 m
+440 782 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 208 790 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 278 790 Tm
+(event\137seat\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 410 790 Tm
+(PK) Tj
+T*
+ET
+n
+200 758 m
+440 758 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 208 766 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 278 766 Tm
+(event\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 410 766 Tm
+(FK) Tj
+T*
+ET
+n
+200 734 m
+440 734 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 208 742 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 278 742 Tm
+(seat\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 410 742 Tm
+(FK) Tj
+T*
+ET
+n
+200 710 m
+440 710 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 208 718 Tm
+(decimal) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 278 718 Tm
+(price) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 410 718 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 208 694 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 278 694 Tm
+(status) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 410 694 Tm
+T*
+ET
+n
+270 806 m
+270 686 l
+S
+n
+400 806 m
+400 686 l
+S
+1 1 1 rg
+0.545098 0.360784 0.964706 RG
+1.6 w
+n
+900 638 240 192 re
+B*
+1 w
+n
+900 806 m
+1140 806 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 995.5525 814 Tm
+(bookings) Tj
+T*
+ET
+n
+900 782 m
+1140 782 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 790 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 790 Tm
+(booking\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 790 Tm
+(PK) Tj
+T*
+ET
+n
+900 758 m
+1140 758 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 766 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 766 Tm
+(user\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 766 Tm
+(FK) Tj
+T*
+ET
+n
+900 734 m
+1140 734 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 742 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 742 Tm
+(event\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 742 Tm
+(FK) Tj
+T*
+ET
+n
+900 710 m
+1140 710 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 718 Tm
+(decimal) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 718 Tm
+(total\137amount) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 718 Tm
+T*
+ET
+n
+900 686 m
+1140 686 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 694 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 694 Tm
+(status) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 694 Tm
+T*
+ET
+n
+900 662 m
+1140 662 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 670 Tm
+(timestamp) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 670 Tm
+(created\137at) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 670 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 908 646 Tm
+(timestamp) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 978 646 Tm
+(expires\137at) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1110 646 Tm
+T*
+ET
+n
+970 806 m
+970 638 l
+S
+n
+1100 806 m
+1100 638 l
+S
+1 1 1 rg
+0.078431 0.721569 0.65098 RG
+1.6 w
+n
+500 420 240 120 re
+B*
+1 w
+n
+500 516 m
+740 516 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 581.1865 524 Tm
+(booking\137items) Tj
+T*
+ET
+n
+500 492 m
+740 492 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 500 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 500 Tm
+(booking\137item\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 500 Tm
+(PK) Tj
+T*
+ET
+n
+500 468 m
+740 468 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 476 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 476 Tm
+(booking\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 476 Tm
+(FK) Tj
+T*
+ET
+n
+500 444 m
+740 444 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 452 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 452 Tm
+(event\137seat\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 452 Tm
+(FK) Tj
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 428 Tm
+(decimal) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 428 Tm
+(price) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 428 Tm
+T*
+ET
+n
+570 516 m
+570 420 l
+S
+n
+700 516 m
+700 420 l
+S
+1 1 1 rg
+0.956863 0.247059 0.368627 RG
+1.6 w
+n
+1060 348 240 192 re
+B*
+1 w
+n
+1060 516 m
+1300 516 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 1154.326 524 Tm
+(payments) Tj
+T*
+ET
+n
+1060 492 m
+1300 492 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 500 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 500 Tm
+(payment\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 500 Tm
+(PK) Tj
+T*
+ET
+n
+1060 468 m
+1300 468 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 476 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 476 Tm
+(booking\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 476 Tm
+(FK) Tj
+T*
+ET
+n
+1060 444 m
+1300 444 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 452 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 452 Tm
+(transaction\137ref) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 452 Tm
+(UK) Tj
+T*
+ET
+n
+1060 420 m
+1300 420 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 428 Tm
+(decimal) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 428 Tm
+(amount) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 428 Tm
+T*
+ET
+n
+1060 396 m
+1300 396 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 404 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 404 Tm
+(method) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 404 Tm
+T*
+ET
+n
+1060 372 m
+1300 372 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 380 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 380 Tm
+(status) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 380 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1068 356 Tm
+(timestamp) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 1138 356 Tm
+(paid\137at) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 1270 356 Tm
+T*
+ET
+n
+1130 516 m
+1130 348 l
+S
+n
+1260 516 m
+1260 348 l
+S
+1 1 1 rg
+0.917647 0.701961 0.031373 RG
+1.6 w
+n
+500 88 240 192 re
+B*
+1 w
+n
+500 256 m
+740 256 l
+S
+0.419608 0.447059 0.501961 rg
+BT
+/F2 11 Tf
+13.2 TL
+ET
+BT
+1 0 0 1 602.576 264 Tm
+(tickets) Tj
+T*
+ET
+n
+500 232 m
+740 232 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 240 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 240 Tm
+(ticket\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 240 Tm
+(PK) Tj
+T*
+ET
+n
+500 208 m
+740 208 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 216 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 216 Tm
+(booking\137item\137id) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 216 Tm
+(FK) Tj
+T*
+ET
+n
+500 184 m
+740 184 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 192 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 192 Tm
+(qr\137code) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 192 Tm
+(UK) Tj
+T*
+ET
+n
+500 160 m
+740 160 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 168 Tm
+(text) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 168 Tm
+(status) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 168 Tm
+T*
+ET
+n
+500 136 m
+740 136 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 144 Tm
+(timestamp) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 144 Tm
+(issued\137at) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 144 Tm
+T*
+ET
+n
+500 112 m
+740 112 l
+S
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 120 Tm
+(timestamp) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 120 Tm
+(used\137at) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 120 Tm
+T*
+ET
+BT
+/F1 9.5 Tf
+11.4 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 508 96 Tm
+(int) Tj
+T*
+ET
+0.215686 0.254902 0.317647 rg
+BT
+1 0 0 1 578 96 Tm
+(validated\137by) Tj
+T*
+ET
+0.419608 0.447059 0.501961 rg
+BT
+/F2 9 Tf
+10.8 TL
+ET
+BT
+1 0 0 1 710 96 Tm
+(FK) Tj
+T*
+ET
+n
+570 256 m
+570 88 l
+S
+n
+700 256 m
+700 88 l
+S
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+350 1060 m
+280 1060 l
+S
+1.2 w
+n
+342 1066 m
+342 1054 l
+S
+n
+336 1066 m
+336 1054 l
+S
+n
+294 1060 m
+280 1067 l
+S
+n
+294 1060 m
+280 1060 l
+S
+n
+294 1060 m
+280 1053 l
+S
+1 1 1 rg
+n
+304 1060 m
+304 1062.209 302.2091 1064 300 1064 c
+297.7909 1064 296 1062.209 296 1060 c
+296 1057.791 297.7909 1056 300 1056 c
+302.2091 1056 304 1057.791 304 1060 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 290 1068 Tm
+(venue\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+590 1050 m
+700 1050 l
+S
+1.2 w
+n
+598 1044 m
+598 1056 l
+S
+n
+604 1044 m
+604 1056 l
+S
+n
+686 1050 m
+700 1043 l
+S
+n
+686 1050 m
+700 1050 l
+S
+n
+686 1050 m
+700 1057 l
+S
+1 1 1 rg
+n
+684 1050 m
+684 1052.209 682.2091 1054 680 1054 c
+677.7909 1054 676 1052.209 676 1050 c
+676 1047.791 677.7909 1046 680 1046 c
+682.2091 1046 684 1047.791 684 1050 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 620 1058 Tm
+(venue\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+1100 1060 m
+940 1060 l
+S
+1.2 w
+n
+1092 1066 m
+1092 1054 l
+S
+n
+1086 1066 m
+1086 1054 l
+S
+n
+954 1060 m
+940 1067 l
+S
+n
+954 1060 m
+940 1060 l
+S
+n
+954 1060 m
+940 1053 l
+S
+1 1 1 rg
+n
+964 1060 m
+964 1062.209 962.2091 1064 960 1064 c
+957.7909 1064 956 1062.209 956 1060 c
+956 1057.791 957.7909 1056 960 1056 c
+962.2091 1056 964 1057.791 964 1060 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 985 1068 Tm
+(organizer\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+780 904 m
+780 867 l
+400 867 l
+400 830 l
+S
+1.2 w
+n
+774 896 m
+786 896 l
+S
+n
+774 890 m
+786 890 l
+S
+n
+400 844 m
+393 830 l
+S
+n
+400 844 m
+400 830 l
+S
+n
+400 844 m
+407 830 l
+S
+1 1 1 rg
+n
+404 850 m
+404 852.2091 402.2091 854 400 854 c
+397.7909 854 396 852.2091 396 850 c
+396 847.7909 397.7909 846 400 846 c
+402.2091 846 404 847.7909 404 850 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 560 875 Tm
+(event\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+240 976 m
+240 830 l
+S
+1.2 w
+n
+234 968 m
+246 968 l
+S
+n
+234 962 m
+246 962 l
+S
+n
+240 844 m
+233 830 l
+S
+n
+240 844 m
+240 830 l
+S
+n
+240 844 m
+247 830 l
+S
+1 1 1 rg
+n
+244 850 m
+244 852.2091 242.2091 854 240 854 c
+237.7909 854 236 852.2091 236 850 c
+236 847.7909 237.7909 846 240 846 c
+242.2091 846 244 847.7909 244 850 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 248 900 Tm
+(seat\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+920 904 m
+920 830 l
+S
+1.2 w
+n
+914 896 m
+926 896 l
+S
+n
+914 890 m
+926 890 l
+S
+n
+920 844 m
+913 830 l
+S
+n
+920 844 m
+920 830 l
+S
+n
+920 844 m
+927 830 l
+S
+1 1 1 rg
+n
+924 850 m
+924 852.2091 922.2091 854 920 854 c
+917.7909 854 916 852.2091 916 850 c
+916 847.7909 917.7909 846 920 846 c
+922.2091 846 924 847.7909 924 850 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 928 860 Tm
+(event\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+1120 928 m
+1120 830 l
+S
+1.2 w
+n
+1114 920 m
+1126 920 l
+S
+n
+1114 914 m
+1126 914 l
+S
+n
+1120 844 m
+1113 830 l
+S
+n
+1120 844 m
+1120 830 l
+S
+n
+1120 844 m
+1127 830 l
+S
+1 1 1 rg
+n
+1124 850 m
+1124 852.2091 1122.209 854 1120 854 c
+1117.791 854 1116 852.2091 1116 850 c
+1116 847.7909 1117.791 846 1120 846 c
+1122.209 846 1124 847.7909 1124 850 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1128 870 Tm
+(user\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+1000 638 m
+1000 590 l
+620 590 l
+620 540 l
+S
+1.2 w
+n
+994 630 m
+1006 630 l
+S
+n
+994 624 m
+1006 624 l
+S
+n
+620 554 m
+613 540 l
+S
+n
+620 554 m
+620 540 l
+S
+n
+620 554 m
+627 540 l
+S
+1 1 1 rg
+n
+624 560 m
+624 562.2091 622.2091 564 620 564 c
+617.7909 564 616 562.2091 616 560 c
+616 557.7909 617.7909 556 620 556 c
+622.2091 556 624 557.7909 624 560 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 780 598 Tm
+(booking\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+340 686 m
+340 480 l
+500 480 l
+S
+1.2 w
+n
+334 678 m
+346 678 l
+S
+n
+334 672 m
+346 672 l
+S
+n
+486 480 m
+500 473 l
+S
+n
+486 480 m
+500 480 l
+S
+n
+486 480 m
+500 487 l
+S
+1 1 1 rg
+n
+484 480 m
+484 482.2091 482.2091 484 480 484 c
+477.7909 484 476 482.2091 476 480 c
+476 477.7909 477.7909 476 480 476 c
+482.2091 476 484 477.7909 484 480 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 348 560 Tm
+(event\137seat\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+1100 638 m
+1100 540 l
+S
+1.2 w
+n
+1094 630 m
+1106 630 l
+S
+n
+1094 624 m
+1106 624 l
+S
+n
+1100 554 m
+1093 540 l
+S
+n
+1100 554 m
+1100 540 l
+S
+n
+1100 554 m
+1107 540 l
+S
+1 1 1 rg
+n
+1104 560 m
+1104 562.2091 1102.209 564 1100 564 c
+1097.791 564 1096 562.2091 1096 560 c
+1096 557.7909 1097.791 556 1100 556 c
+1102.209 556 1104 557.7909 1104 560 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1108 580 Tm
+(booking\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+620 420 m
+620 280 l
+S
+1.2 w
+n
+614 412 m
+626 412 l
+S
+n
+614 406 m
+626 406 l
+S
+n
+626 288 m
+614 288 l
+S
+n
+626 294 m
+614 294 l
+S
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 630 340 Tm
+(booking\137item\137id) Tj
+T*
+ET
+0.294118 0.333333 0.388235 RG
+1.3 w
+n
+1340 1060 m
+1440 1060 l
+1440 210 l
+740 210 l
+S
+1.2 w
+n
+1348 1054 m
+1348 1066 l
+S
+n
+1354 1054 m
+1354 1066 l
+S
+n
+754 210 m
+740 217 l
+S
+n
+754 210 m
+740 210 l
+S
+n
+754 210 m
+740 203 l
+S
+1 1 1 rg
+n
+764 210 m
+764 212.2091 762.2091 214 760 214 c
+757.7909 214 756 212.2091 756 210 c
+756 207.7909 757.7909 206 760 206 c
+762.2091 206 764 207.7909 764 210 c
+B*
+BT
+/F1 10 Tf
+12 TL
+ET
+0.419608 0.447059 0.501961 rg
+BT
+1 0 0 1 1350 1068 Tm
+(validated\137by) Tj
+T*
+ET
+Q
+
+endstream
+endobj
+8 0 obj
+[ 7 0 R ]
+endobj
+9 0 obj
+<<
+/Contents 10 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 11 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+10 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ]
+/Length 1847
+>>
+stream
+Gb!#^D/Yn7&H88.0d#5oV(=8(::^sMD"hsme%Cc(ku9+cijDL=_1d#1hljdtYV@C-2XBF'7Ia"Tk*_QIk1SE!d.)nPYJCk0SI]YZ"Gd*X%#C`_i(mbAT6rjHgFEN3Ae#4O*8Aks2t6;pPj5e9SY)PV;X-Y%9@RU)TaQ9n(MY1\Wsq1<J9$,H]clM0$dBLs=Vf<C=5\Q3s#%Hg?\Tn4iQhN\9Y4b'%GfNMJPU;.KG?lkJ!n-u=Qj%fa]B8Ihf@6%na.Vc)#[hs#<rX20cn>UT^`_6)!,_]17%p44A94ofjpU)G;_B!8WGRs_ZB@XLW_MZdW>R5fEOP6eoCJ5c(YZ#;m\WVKe*<5Bla7LPm6"?pW@jC_`Gh0atO-+SZ=#pGm6As9pZqEN%kSE?a(4uAJ%;SSXp?s]5s6>]2^&,J?-s1U$*'tI"@IRKf/WT&qKd]Z';#)h8f])H[Q[GIlfQ>O<P$#,'n%KE=7Lu?s'"%_9b=#F*.j3^*@ADDB#7L%L1\-Vs=dU&Li@cl^DBR3c[$8`t'6FAk@8XJ@BYJf?u`RU@g9ZoS*oQ1L8a8erTW@<,Pg0juAs7X;oDMOG5:U\2EFO0:('^*bZ@8^'ghOYu(YV5.p9V;:L#`5P&hXKOb:G"q)"1ZpdPf",c?+8VDm.K_E;9.O'r*;$=#j")udiZR$'UDQab^hd2g[h2]'fYGco5bcr/N0(^;^@(KZ5@6f*B@>'1Mer"(mI?I@o(,T6;#L$mg"c<MCiZR'Y31Ie1'_Igl^co,_.#*;ZT=i-[ahmYjm6qX\XEqM3>t*\X,j$rA&?hF-=s%CrZB6JrKO8>t?])@+[l=;aO/)#)I(FcVH?&qFpinjtG^e%q,_[3;F?FG6UCq7%,%kE745.>6p'%NDPtKudC`[1N/[uu8%p#r"nb;@+B'Vu5#X!LLIZG\_0+#R;:Ed[.#]=Z[9i1kr?Fd:\8V83reO<M-ACO%;7ASO(qHi76,jnu8GG\h9h1CLbFo2lD&@4p"&=6bt:)T@#jA<q@00Au0"+@NrM=""^IDih:\ucZbq4m2A:Z.<1Z2@J)f;R+f7J0RF;,OeBGuSTQH'5#FUEY3sG>qOIUQ2j\KA;mXDk_9rnbIOq?c&?dii(MMk]E9!%!SL5aIAOa$T?F)'$uXbXk52hMTRsPm&e]33/tA28$'f@g\.<BqLj%Fgm$OIV;BTPItd<fGB>dW]t9[j3MO,?0cKBGDT&lRd+rNuf]brsTY9-&6rC_SF@9!:jE-'rBn*KY(5\=rO!l2CNCO\*5O*7!4"Xn3e8URm:?1hNa[+>bjH/dr@0L(PM&=n5VRY1Zps4[X.#5?U;*GN5[&tQR)/7%ip__a@#]ROL@(Y`fMRoPe.aPi!s"iX<o@H%*.q>aGrne*<'s`cOE;GQ*@NH/h0cjO.N/'N)I@*V@Rm#qW)]=7%'uc#'(se@efu8FdbN[u;2oW2ZLQ']Hh_jcS+#n$n40*$$ju8$V_h,$l/8gsB.98r\O0>&GQED+MY-g#J@Po;>Y><2f+"hKh:!R\V(_-@]G'\-dRS:Z?U`=XPc9?ZhS;dBnn2M>B`1kE2n>dN</2(h4JJCVlXCIV4&ZL]0?KBW^hHo-i"O:=MGGSb6*P[8G+HPWD%HMLZD^(7\3TakSM:b&.Ye)X6r;t`E@;[ef6Wu'"=W$(g63'>?2p%Kr,!_&!/ZRJTN3Pl!EPV._`KXf+S-"um;,brgY-NpWgN(`QA\2hD061nY[X7XDi!Z.[^>qT<Mk1##m\n)COl@!,GRF3cLOase#[a0O1*FoOXC%B3*A^CC`>61l.#I-Hs!!J<9T:9KUAo<DmCS/RcSK;!(o,][k]$)7kn=-s~>
+endstream
+endobj
+11 0 obj
+<<
+/F1 12 0 R
+/F2 13 0 R
+/F3 14 0 R
+/F4 15 0 R
+/F5 16 0 R
+>>
+endobj
+12 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+13 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+14 0 obj
+<<
+/BaseFont /Helvetica-BoldOblique
+/Encoding /WinAnsiEncoding
+/Name /F3
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+15 0 obj
+<<
+/BaseFont /Symbol
+/Name /F4
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+16 0 obj
+<<
+/BaseFont /Courier
+/Encoding /WinAnsiEncoding
+/Name /F5
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+17 0 obj
+<<
+/Contents 18 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 11 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+18 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ]
+/Length 1777
+>>
+stream
+Gaua@?!$#V&;KZL'm6KsfM">uAFC))bK;:YcHM"*E+3K,,:#qqL@sGBVo^;5l)%>P32;R-hPr3>]:LVdaQ*TRhsLj0C^ON&&0M.R:Ok8nKBW[.C$/P&V0<i8U`,*lVJJlG1+_u5YtC<uojeO*s+\i?T0-^8TUE*]lU:LY7>;Ake!H(g--7a,=.+A7hYIB2f_Hs\K(@P/8VcPfBII770/J`S6*T.Gr)9!^K^"gko9T:g\d2H%g=(DCnlPUo;-VF!aYYST<;RY*DWn3405-C'+C<d?aTn35UHS8U]8:PE_I,H03feO=c+FUW'@6U$l4Jg<b\=a9JD,RTHir7:D&bt#/iG7D95q@u'`)+&"Bu^baV?0M2n*=o2(=NFl+#d*2.hmf)3(C,o0'?3mmm=J(VU@!ADj^CeHGD$q>[cGkqZCc#kn9n/r9nCfm6j;.uq8H_AtMtM*Wb$Om*$4]9#7Qf1Y1+jK_pllBQ7e3.?3=6>F(5'79^2GGf+h\r%,IriQsM;K8YVqndAV=+?tqQXs+emJ_e(AQtapDg?JKUSjEd`;1@E(,Gs4knMLm]ulDqd..&/:Un.\hVR#VE:OtF)a*`S?)Uo2:g0h/Vfae-00TImj3))69!VKS&!L,T=lM2GHW!P7-Y,-4@_0>d`D4(&_"$Tl%QtUqn-%B`(Ne$n'SI%mjK:@`]dM,0)P%#[Kbm&A4>&?608RmT4(4XAS@ihDhq`r/p>(,V4sAP;0NbcZ0<KJ0SafcD6tYFu,nJ+F>D[%<'@l7qHD9DH<NddYaVH\"X=/7D"MKbtf]a!4^A#<J)[sXUQJ<=tjG#$6R=dQVSQJHHMZQX+Y(18:^!QIX5:F+*ReEN1/aGr:7[IagE;7P86_1S]`=Z4gP?@3.'2/(>M%s5\2<&=U04#mLFdCOR0Zl;bTZ)JQ>d^!P"<C9$pBATOED#LnSCAT`S]F%lL,l$I-5<S@rr](j^\*AWrn5B\_I*$#]F/8sB/_bNG27Vc&$)XdE(H*o0Y(]Eil69m/IN`4C6As'Y@?`2#,>W]$A2A6BX/J5(?*f]BP)1W;9^k#BiHnA%!EbQB%q8sT&0D(Pe7DQ>"-^Dmq0?#pjPID_0Si&$fZ$34q_2V@2b=O2-iFu<$-bN`Uf^+0Jt.;`O$*t\tb`3k_$JaUAB7*pS!!D,hOY=5AI@t.dDWkkX;h"U<?:[l%%JcKu@55+rp18.<Fu-+HhBm8Z^j-6jo$(Y_h@IKgXKF!h*ZTm*#H&bR$L%>G%>CK-=E;pibYISQo)e4Utq63HJ6;VM2",_cq1h;UGI"AsFoFB=T8?*Vd%l(uE99.,Gid,Aa:Nk-"4+^-3WF?ZojsF+#d5r*pD[Z[[ph':ZjFhD,u@Y6Xc7<6K\[ik-4nguA.2jf%["9`KNlI;g"TI0hfOdXhhdeu:3Ff)Bm\KfJ'1j1@Z@*?kZqA.gPIjW(KhYFBG8&:CnCN(dhF3$if=>Ic;<WZ>VLC,mNHC/R\O<&LAdA5t0]@;'JK^D$@VD/NFche_aJ.ls0cR;>"W@_?1EE>A/61W0_'r\3!ARZq)=gH6RJN,[GJemo6ZdlBITc8gfS.%C[fF0W9K2BS@qQHShej$FqU5<O$?.*^4Y'eJp2S6PX3AB!p%/9+(&kZ?PX4ut(8J?f'o,C$^ZYhuY6oj9LWHKR[D'NOur:#ZQRfWWl(=kP1pJ]$@eJ2WqRfQX6^1$uih$R^>Ao4g5X33m8\LN]sh%'hl#6lNd5586Ks"%5sIM!Xu!4^AIaf$<S23L9)]4OEm7HW_D?~>
+endstream
+endobj
+19 0 obj
+<<
+/Contents 20 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 11 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+20 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ]
+/Length 2171
+>>
+stream
+GauHNgJZcs&:N^lqU*DGMFKPJfdDQB/T1p,JCu;O;.Fm1[HQU@Z3gF$gS;A#8KNVRU&p.:qf7"ok=eYWW;&g0mu@qJGn(oL#S7I-CES@@_#+hBo<[mu,_+:k']%1oYk51e`mttkL/MTaNc!<s_k5>o=hm76W*kQ``ACH`#>Ko._>=+uRd.h8$F=J^<r:PurmAe<eNZDnmkr(;\W9?>)"V)B/VEZAg\JZIR/[QcpKZr?IT;73)(W:8g=#i4ZKG!ERP@i4UTl8Mr!SFRaPA1\fGsuZUP`b5#MQZZfk3Tkn#cfOOgOZQ<rmCgFl*AjpDnn>QQBsZ3Ru;,HusuG+_V2rD438'2>r4N0Y$lbWU>f``e!Z6Am2b/cnEH\M\Q7'97S<Spmdb&-0*mle6TmON-`:JjQn-(%:\Vl<IQ$pol7nrmG)!lY4&7.iK@/i_q$AJJV0LF$@PH'%.XaX#F_kEg>+/.0][%J5MQFa&:Bd[6@lOZ>22eee<1kH;@g(`6%`/Tne$p6&8[2Yp>U`P]D-WHH?Z0JQ=j:*q.qgYIMp#ih>-m=p3$^M";d9Tjg;2paYmdUF\`[%cJ4U]\X&e!0QDNl@fB1$p[=MZWjqj<3;e'n#E%H=h":P[gZOV=gnpg#T_W6.p1!ES%Rid$MR8gCD2Qh8A2bcW-*S9hWtI6VWB&>4?^`?1cdK_Mj[8.?B'<BX\@d2;jO]0FaNcd^):^^uOhBsm2c$N;oi]mlA4_"4'[4iV?Gc'5>J?9R)>7d4SYU]hAgaQ_OP+>Wg4.gRdnGZ34%U)P`(j4>#dGVSSF2P!--R/,BPb*'4$4COPi&>*jWlL-Q2<P>gkJ8CAesi'ppD)@F(?sZUUUtRg_d=S"o):d#om)G`kFt;::P&nE";F^WF(nf8ZKP>!U`/<WJ;u?BgE@qZG+aFjm7fO+3X(_"d52OR9\%!qV9nI!e^TG:Ti!@Qi5E(QS[aCnW%V_1PB&X`+Y7[*O)=U1[[]SJl6%s4#H0\6tK;[Z\47V?/ZB(Fhd;"EiM[fZ6(7h;699U[:VF$%"b&5dA=m:qMuUG[g??DnJpL@=ThNi0[2ku<oCD<LDS<8A1Vk0LlZ#P[!]-2QIZ`^UM7WEM6s-NX$gI"0#=GP0PUk_Q,%2AbY"Ne"M3/[92!SmBPB*fU88&3+/Pf'_1O]b`>mWHN\puXQq'.GMDsts3&`/[8=Z/afZ[^C9f5S/U3H:'\guJO.3i-IV6.t6\)#l=3poUTs2J`&<2B6oY=aegd\\5;NS#9_VEMOu$)f!_nt?'cTAW<A;+^G1"e6Jn+KYTO962<<<\+HI#1(=66``.*XASGHSJH&/ZsZP,k?t4(_^:<U@@5TSL7'i6&X:hpU+E:XL,.".mLKRpOt?oYQFe2ooiFIb3qblK^55-L/6e.F9nI3;E\^\9GaS&"R[qjq>S]'>QGG/6*J<(7k8S7XH@($Jq4%qmF0s)uT)j=HJQ6c'!"!:b8mbb][d[&%)&--q!f7X3dR_rLXEn27c7VjY+*RgZ4r27')H^i1oW)ck=.h-*oasVs;E[N3/#0CKM#a[#!F;XQoaF@kDoqO0.,L-P3So$,i.OB_h*>q3Y[=ZDZhF%rW;"VpMQYfe3eVi2Gs4n=65Xt/TmmUtB`'3!0>Qmb4d]b!"s7J/)/^?7GiZ@dE(>G]'D.7#2I_"lgr2gU]^":uIVdhr^PW8:/0\'P0[F6Wf6h2bq"1rdP@$T_,Z/Rr-<N;,2lb[?C/b[TBg_WB&;s29HKG)T9lQY@WuqY*_4%s&M]q!5",M/]_rA1=5#Yb'b2jtN'U](E]83JXj.u967#l7bg8EHR5[H6\,s>We^j]\I@KH!+cJgp7-2^e;.E<ACNCdX+dO5bOO2"568FJ'KI5K$cK)*^?]s,GqK7%?3^X:"jU%)O`@f(DSXpB+!&=GD<hA#33&S[+n-,M&K6cF%>e335aRo8hWY1:$`2ic35?[R9>ODFrpF3<L9K!9Yu=ie5;PXHn\n?>W)lWe7q/_-ha]KD1J4GeAdT/5iFRkRGu'fB`l04hOQb`9irl)GG!<F,MO^U%jComs3`9PqL`3rK:R6m3ep$]K2+s#iO5G!OgAc#4uL#9-?(GN1N"'(g[NW(f(+J`d5b>=uc!k&0_W=#jFP_$q&FG]K!BG??4b97m[3Zl`%!i9YsPbU*P~>
+endstream
+endobj
+21 0 obj
+<<
+/Contents 22 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 11 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+22 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ]
+/Length 1420
+>>
+stream
+GatU2>uT`R'Rf^WgmTVGEYnipFP]jS%Q+ZDJ2@(1Q.73%kV4?f]-G5mqE<X@+Y"C28kU>l^:4!0F3hN0[IE5/^]'beA3sYK*HKjj$-DEi]/1Cg2q`Q5F,H7N;7#;kgXL;8VK;)F@iO:5lruL+6NF$CM;<6kCEo"%G@[F*3_d21ifZ_BrCZ-<(aY)gRf'&)?RF5:IPt_PpW@;jST46=*7l1)iB0c<:2o:.:@S$&6EbZJ@XN&N>@#;6+lL5oBUI\ZAR:/!8l(F$f3.t#-F="0(,Vs3'+<qHVF9Efb$sloQZs2m@e@V!N"_*O&mCFW9WKL7B"YFtQ[$ZX3$s[IqS4Xh?*%Ute^2sAQ:gao\N5Rm^AQ7\-(-;475XUq(.-?/4I*e0P:On"VPsO$58a)iL0h3P)u$kK)`R.&DQ4$"i9!0`:2jX\2tB7`VK=Qu(m7Yu:m9%@'.$RGT]rnI.6P2t5G3?B7--Z`$To^aNtkg9%?tq"*is8-=NlF_6W=i".eq7.hCV"[*e"[M:<S7CW<9Pki!$&"V]O>BO1;B7R;RW-#e'pq(&l*,8J_`a;?0Uci0B$&YB_6)_"SqD=lKhi>$u7f/1uKb#Ut/tA@@;Ui^=I["7"C66He$W-P^Yn>0Qg050P@6QBn@D8>XF)8h0F\c3"WG':$_1fJ60_AG6]9I%MYp,+`\gQfIF5"Pl,Q*+tT^pm+=a-CtF8KuS_Y#3E7%l(7e1;UIFAGR!tBJP9r/TIkAWJCkdX95eo1)#^#s@S,PDNp39_i(?Fs3rq(K$FI+;HL)/h4#Vl3)XOL25(NSX>L%e4I@7=9YnNO9e!XcY$6U+#fn<5!H&N2OdpP#"%/LY+D!aF=*)i.-Fp[GLHujW!NQ9&ncJe*GfbU6hO*<B&[gpn[Je&\0KNhh^l?3iV/"+,9n`e$VHuT#dTY2TDeIBn$SX/$q*SD3TEcLX*ln]&M/.;J(9T^bFX;.nsI(WjhBXLto*ms2TY/sH@r^-/$S%4gaF,`jf1kr+eghb9C8E+qJ]>l"1-:NLXC:L>lpcsC0\."d]C_&Gf)@'Uea8[=7qr`!=m@BY!Vu>#B2]PkV@ftU$':Xqt.k1drSA\EO?NnIde+acK"0j9ggS"$'fG]e8d!'\K%:6-tEYH)qc,,R,O-XNg-kuQ[KDRHB>.^B":$7HQ]c0iKljj>HOi3WG,Sg\l;K+Dr3sK!t:aJT,-Pd$S<d4:2qZ:%a\23F="*(8&aNp"0m7K)eYppj;ItJ=SCr(erjrh3ojntS/F2S09:S[V;/oH:.r4BfYSe<Yd.oi"Z1,a3t1<BgR0LJK>o]nt=+k4[*kldW[81T-!I"MRM0'=62fbboN7Y@`\c_f)&HIQPM\h-<&?q!PupgAj/1s4;UgH%"oi_c+9Z&n8t`F^;MqGns5Ha=:Nr<I\ffb"~>
+endstream
+endobj
+xref
+0 23
+0000000000 65535 f 
+0000000015 00000 n 
+0000000144 00000 n 
+0000000230 00000 n 
+0000000279 00000 n 
+0000000470 00000 n 
+0000000577 00000 n 
+0000000689 00000 n 
+0000024251 00000 n 
+0000024276 00000 n 
+0000024477 00000 n 
+0000026417 00000 n 
+0000026494 00000 n 
+0000026602 00000 n 
+0000026715 00000 n 
+0000026835 00000 n 
+0000026913 00000 n 
+0000027019 00000 n 
+0000027221 00000 n 
+0000029091 00000 n 
+0000029293 00000 n 
+0000031557 00000 n 
+0000031759 00000 n 
+trailer
+<<
+/Size 23
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+33272
+%%EOF

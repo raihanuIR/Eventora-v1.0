@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+.expo/
+web-dist/
+.env
+*.log
+.desktop-stage/
+.venv/
+__pycache__/
+.pytest_cache/
