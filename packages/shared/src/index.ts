@@ -1,0 +1,130 @@
+export type Role = 'CUSTOMER' | 'ORGANIZER' | 'ADMIN' | 'STAFF';
+export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'COMPLETED';
+export type SeatStatus = 'AVAILABLE' | 'HELD' | 'BOOKED';
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED';
+export type PaymentStatus = 'INITIATED' | 'SUCCESS' | 'FAILED';
+export type TicketStatus = 'VALID' | 'USED' | 'CANCELLED';
+
+export interface User {
+  user_id: number;
+  name: string;
+  email: string;
+  phone?: string;
+  role: Role;
+}
+
+export interface Venue {
+  venue_id: number;
+  name: string;
+  address: string;
+  city: string;
+  capacity: number;
+  description?: string | null;
+  image_url?: string | null;
+  upcoming_events?: number;
+}
+
+export interface VenueDetail extends Venue {
+  sections: { section: string; seat_type: string; seats: number }[];
+  events: EventSummary[];
+}
+
+export interface EventSummary {
+  event_id: number;
+  title: string;
+  description: string;
+  event_date: string; // YYYY-MM-DD
+  start_time: string; // HH:mm
+  status: EventStatus;
+  venue: Venue;
+  category: string;
+  image_url?: string | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  available_seats?: number;
+  total_seats?: number;
+}
+
+export interface PriceTier {
+  seat_type: string;
+  min_price: number;
+  max_price: number;
+  total: number;
+  available: number;
+}
+
+export interface EventDetail extends EventSummary {
+  organizer_name: string;
+  tiers: PriceTier[];
+}
+
+export interface EventSeat {
+  event_seat_id: number;
+  seat_id: number;
+  section: string;
+  row_label: string;
+  seat_number: number;
+  seat_type: string;
+  price: number;
+  status: SeatStatus;
+}
+
+export interface Booking {
+  booking_id: number;
+  event_id: number;
+  total_amount: number;
+  status: BookingStatus;
+  created_at: string;
+  expires_at: string;
+  // present on the order endpoints
+  event_title?: string;
+  event_date?: string;
+  start_time?: string;
+  category?: string;
+  image_url?: string | null;
+  venue_name?: string;
+  venue_city?: string;
+  seat_count?: number;
+  seats?: { event_seat_id: number; section: string; row_label: string; seat_number: number; seat_type: string; price: number }[];
+}
+
+export interface Ticket {
+  ticket_id: number;
+  booking_item_id: number;
+  qr_code: string;
+  status: TicketStatus;
+  issued_at: string;
+  used_at?: string | null;
+  booking_id?: number;
+  section?: string;
+  row_label?: string;
+  seat_number?: number;
+  seat_type?: string;
+  event_title?: string;
+  event_date?: string;
+  start_time?: string;
+  category?: string;
+  venue_name?: string;
+}
+
+/** How long a seat stays held during checkout (seconds). FR6 / FR8 */
+export const SEAT_HOLD_SECONDS = 600;
+/** Max seats per booking. */
+export const MAX_SEATS_PER_BOOKING = 8;
+
+/** Socket.IO event names (NFR4: real-time seat map). */
+export const SOCKET_EVENTS = {
+  JOIN_EVENT: 'event:join',
+  LEAVE_EVENT: 'event:leave',
+  SEAT_UPDATE: 'seat:update',
+} as const;
+
+export interface SeatUpdatePayload {
+  event_id: number;
+  event_seat_ids: number[];
+  status: SeatStatus;
+}
+
+/** Redis key used for the temporary seat lock. */
+export const seatLockKey = (eventId: number, eventSeatId: number) =>
+  `lock:event:${eventId}:seat:${eventSeatId}`;
