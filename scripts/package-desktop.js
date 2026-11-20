@@ -31,8 +31,9 @@ const run = (cmd) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
+const publishMode = process.env.EVENTORA_PUBLISH || 'never';
 run('npm install --no-audit --no-fund');
-run('npx electron-builder --win nsis --publish never');
+run(`npx electron-builder --win nsis --publish ${publishMode}`);
 
 fs.rmSync(path.join(src, 'release'), { recursive: true, force: true });
 fs.cpSync(path.join(stage, 'release'), path.join(src, 'release'), { recursive: true });

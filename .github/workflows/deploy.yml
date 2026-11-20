@@ -17,22 +17,48 @@ jobs:
     steps:
       - name: Deploy to Azure VM
         run: |
+          set -euo pipefail
           if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || ( [ -z "$VM_PASS" ] && [ -z "$VM_KEY" ] ); then
             echo "Skipping auto-deploy: add AZURE_VM_HOST, AZURE_VM_USER, and AZURE_VM_PASSWORD (or AZURE_VM_SSH_KEY) in GitHub Secrets."
             exit 0
           fi
 
+          # Strip accidental http(s):// or trailing slash from AZURE_VM_HOST
+          CLEAN_HOST="$(echo "$VM_HOST" | sed -E 's#^https?://##; s#/.*$##; s#[[:space:]]##g')"
+          echo "Connecting to ${VM_USER}@${CLEAN_HOST}..."
+
           mkdir -p ~/.ssh
-          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
-          TARGET_DIR="${VM_PATH:-~/Eventora-v1.0}"
+          ssh-keyscan -H "$CLEAN_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          REMOTE_CMD='
+            set -e
+            if [ -n "'"${VM_PATH}"'" ] && [ -d "'"${VM_PATH}"'" ]; then
+              cd "'"${VM_PATH}"'"
+            elif [ -d "$HOME/Eventora-v1.0" ]; then
+              cd "$HOME/Eventora-v1.0"
+            elif [ -d "$HOME/Eventora" ]; then
+              cd "$HOME/Eventora"
+            else
+              echo "Error: Could not find Eventora repo in $HOME/Eventora-v1.0 or $HOME/Eventora"
+              ls -la "$HOME"
+              exit 1
+            fi
+            git fetch origin main
+            git reset --hard origin/main
+            sed -i "s/\r$//" deploy-azure.sh
+            chmod +x deploy-azure.sh
+            ./deploy-azure.sh
+          '
 
           if [ -n "$VM_KEY" ]; then
-            echo "$VM_KEY" > ~/.ssh/id_rsa
+            printf '%s\n' "$VM_KEY" > ~/.ssh/id_rsa
             chmod 600 ~/.ssh/id_rsa
-            ssh "${VM_USER}@${VM_HOST}" "cd ${TARGET_DIR} && git pull origin main && sed -i 's/\r$//' deploy-azure.sh && chmod +x deploy-azure.sh && ./deploy-azure.sh"
+            ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 "${VM_USER}@${CLEAN_HOST}" "$REMOTE_CMD"
           else
-            sudo apt-get update -y && sudo apt-get install -y sshpass
-            sshpass -e ssh -o StrictHostKeyChecking=no "${VM_USER}@${VM_HOST}" "echo \"${VM_PASS}\" | sudo -S true && cd ${TARGET_DIR} && git pull origin main && sed -i 's/\r$//' deploy-azure.sh && chmod +x deploy-azure.sh && ./deploy-azure.sh"
+            sudo apt-get update -y >/dev/null
+            sudo apt-get install -y sshpass >/dev/null
+            PASS_B64="$(printf '%s' "$VM_PASS" | base64 -w0)"
+            sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 "${VM_USER}@${CLEAN_HOST}" "(printf '%s' '${PASS_B64}' | base64 -d; echo) | sudo -S -v && ${REMOTE_CMD}"
           fi
         env:
           SSHPASS: ${{ secrets.AZURE_VM_PASSWORD }}

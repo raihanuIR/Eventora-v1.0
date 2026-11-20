@@ -21,7 +21,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build web bundle pointed at live Azure server
         env:
@@ -31,6 +31,5 @@ jobs:
       - name: Package & publish Windows installer to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          node -e "const fs=require('fs'),p=require('path'); fs.rmSync('apps/desktop/web-dist',{recursive:true,force:true}); fs.cpSync('apps/client/dist','apps/desktop/web-dist',{recursive:true});"
-          npx --workspace=@eventora/desktop electron-builder --win --publish always
+          EVENTORA_PUBLISH: always
+        run: node scripts/package-desktop.js
