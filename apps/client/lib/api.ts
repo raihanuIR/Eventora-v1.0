@@ -42,6 +42,8 @@ const json = (data: unknown) => ({ method: 'POST', body: JSON.stringify(data) })
 export const api = {
   login: (email: string, password: string) =>
     request<{ user: User; token: string }>('/auth/login', json({ email, password })),
+  googleAuth: (payload: { access_token?: string; id_token?: string }) =>
+    request<{ user: User; token: string }>('/auth/google', json(payload)),
   register: (data: { name: string; email: string; password: string; phone?: string }) =>
     request<{ user: User; token: string }>('/auth/register', json(data)),
   events: (q = '', category?: string | null) =>

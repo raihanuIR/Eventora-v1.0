@@ -45,6 +45,11 @@ async def lifespan(_: FastAPI):
              created_at TIMESTAMPTZ NOT NULL DEFAULT now()
            )"""
     )
+    if settings.admin_email:
+        await db.execute(
+            "UPDATE users SET role='ADMIN' WHERE lower(email)=lower($1) AND role <> 'ADMIN'",
+            settings.admin_email,
+        )
     task = asyncio.create_task(expire_holds_loop())
     print(f"API ready (payments: {settings.payment_provider})")
     try:

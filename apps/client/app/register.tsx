@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import { colors } from '../lib/theme';
 import { AuthShell } from '../components/AuthShell';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Button, ErrorText, Input } from '../components/ui';
 
 export default function Register() {
@@ -39,6 +40,7 @@ export default function Register() {
         </View>
       }
     >
+      <GoogleSignInButton next={params.next} onError={(m) => setError(m || null)} />
       <Input label="Full name" icon="user" placeholder="Your name" value={name} onChangeText={setName} />
       <Input label="Email" icon="mail" placeholder="you@example.com" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
       <Input label="Phone (optional)" icon="phone" placeholder="01XXXXXXXXX" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />

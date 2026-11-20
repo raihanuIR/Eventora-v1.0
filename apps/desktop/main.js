@@ -102,9 +102,20 @@ async function createWindow() {
   mainWindow.once('ready-to-show', () => mainWindow.show());
   ['resize', 'move', 'close'].forEach((e) => mainWindow.on(e, () => saveState(mainWindow)));
 
-  // External links open in the default browser (e.g. payment gateway pages).
+  // External links open in the default browser, except Google OAuth sign-in popups.
   const appOrigin = DEV_URL ? new URL(DEV_URL).origin : 'http://127.0.0.1';
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === 'about:blank' || url.startsWith('https://accounts.google.com/')) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 520,
+          height: 640,
+          autoHideMenuBar: true,
+          titleBarStyle: 'default',
+        },
+      };
+    }
     shell.openExternal(url);
     return { action: 'deny' };
   });

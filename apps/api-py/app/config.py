@@ -24,6 +24,13 @@ class Settings:
     box_office_commission_rate = float(os.getenv("BOX_OFFICE_COMMISSION_RATE", "0.02"))
     organizer_terms_version = "v1.0"
 
+    # Google OAuth & designated real Admin email
+    google_client_id = os.getenv(
+        "GOOGLE_CLIENT_ID",
+        "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com",
+    )
+    admin_email = os.getenv("ADMIN_EMAIL", "eastwest1822@gmail.com").strip().lower()
+
     # Email (FR16). If SMTP_HOST is empty, emails are printed to the console.
     smtp_host = os.getenv("SMTP_HOST", "")
     smtp_port = int(os.getenv("SMTP_PORT", "587"))

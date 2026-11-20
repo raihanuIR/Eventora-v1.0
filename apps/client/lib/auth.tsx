@@ -7,6 +7,7 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: (payload: { access_token?: string; id_token?: string }) => Promise<void>;
   signUp: (data: { name: string; email: string; password: string; phone?: string }) => Promise<void>;
   signOut: () => Promise<void>;
   /** Replace the stored user after the profile is edited. */
@@ -51,6 +52,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loading,
     signIn: async (email, password) => {
       const r = await api.login(email, password);
+      await persist(r.user, r.token);
+    },
+    signInWithGoogle: async (payload) => {
+      const r = await api.googleAuth(payload);
       await persist(r.user, r.token);
     },
     signUp: async (data) => {

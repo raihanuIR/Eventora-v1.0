@@ -1,4 +1,9 @@
 import asyncio
+import json
+import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import asyncpg
 import bcrypt
@@ -7,6 +12,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from .. import db
 from ..auth import AuthUser, require_auth, sign_token
+from ..config import settings
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -34,16 +40,17 @@ def _check(password: str, hashed: str) -> bool:
         return False
 
 
-# FR1: customers self-register; other roles are assigned by an admin.
+# FR1: customers self-register; designated ADMIN_EMAIL is auto-promoted to ADMIN.
 @router.post("/register", status_code=201)
 async def register(body: RegisterBody):
     email = body.email.strip().lower()
+    role = "ADMIN" if (settings.admin_email and email == settings.admin_email) else "CUSTOMER"
     hashed = await asyncio.to_thread(_hash, body.password)  # bcrypt is CPU-bound
     try:
         user = await db.fetchrow(
-            """INSERT INTO users (name,email,password_hash,phone) VALUES ($1,$2,$3,$4)
+            """INSERT INTO users (name,email,password_hash,phone,role) VALUES ($1,$2,$3,$4,$5)
                RETURNING user_id,name,email,phone,role""",
-            body.name.strip(), email, hashed, body.phone,
+            body.name.strip(), email, hashed, body.phone, role,
         )
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Email already registered")
@@ -55,8 +62,75 @@ async def login(body: LoginBody):
     row = await db.fetchrow("SELECT * FROM users WHERE lower(email)=lower($1)", body.email.strip())
     if not row or not await asyncio.to_thread(_check, body.password, row["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
+    if settings.admin_email and row["email"].lower() == settings.admin_email and row["role"] != "ADMIN":
+        row = await db.fetchrow("UPDATE users SET role='ADMIN' WHERE user_id=$1 RETURNING *", row["user_id"])
     user = {k: v for k, v in row.items() if k != "password_hash"}
     return {"user": user, "token": sign_token(row["user_id"], row["role"])}
+
+
+class GoogleAuthBody(BaseModel):
+    access_token: str | None = None
+    id_token: str | None = None
+
+
+def _verify_google_sync(access_token: str | None, id_token: str | None) -> dict:
+    if access_token:
+        req = urllib.request.Request(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode())
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("Invalid Google access token") from exc
+    elif id_token:
+        url = "https://oauth2.googleapis.com/tokeninfo?" + urllib.parse.urlencode({"id_token": id_token})
+        try:
+            with urllib.request.urlopen(url, timeout=8) as resp:
+                data = json.loads(resp.read().decode())
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("Invalid Google ID token") from exc
+        if settings.google_client_id and data.get("aud") != settings.google_client_id:
+            raise ValueError("Google token client ID mismatch")
+    else:
+        raise ValueError("Missing Google token")
+
+    email = str(data.get("email") or "").strip().lower()
+    if not email or str(data.get("email_verified", "true")).lower() == "false":
+        raise ValueError("Google account does not have a verified email")
+    name = str(data.get("name") or email.split("@")[0]).strip()
+    return {"email": email, "name": name}
+
+
+@router.post("/google")
+async def google_login(body: GoogleAuthBody):
+    try:
+        info = await asyncio.to_thread(_verify_google_sync, body.access_token, body.id_token)
+    except ValueError as e:
+        raise HTTPException(401, str(e))
+
+    email = info["email"]
+    name = info["name"]
+    is_designated_admin = bool(settings.admin_email and email == settings.admin_email)
+
+    user = await db.fetchrow("SELECT user_id,name,email,phone,role FROM users WHERE lower(email)=lower($1)", email)
+    if user:
+        if is_designated_admin and user["role"] != "ADMIN":
+            user = await db.fetchrow(
+                "UPDATE users SET role='ADMIN' WHERE user_id=$1 RETURNING user_id,name,email,phone,role",
+                user["user_id"],
+            )
+    else:
+        pw_hash = await asyncio.to_thread(_hash, secrets.token_urlsafe(24))
+        role = "ADMIN" if is_designated_admin else "CUSTOMER"
+        user = await db.fetchrow(
+            """INSERT INTO users (name,email,password_hash,role)
+               VALUES ($1,$2,$3,$4)
+               RETURNING user_id,name,email,phone,role""",
+            name, email, pw_hash, role,
+        )
+    return {"user": user, "token": sign_token(user["user_id"], user["role"])}
 
 
 @router.get("/me")
