@@ -1,0 +1,99 @@
+export const colors = {
+  bg: '#f4f4f6',
+  surface: '#ffffff',
+  surfaceAlt: '#ececf0',
+  border: '#e4e4e7',
+  text: '#09090b',
+  textSoft: '#3f3f46',
+  muted: '#71717a',
+
+  ink: '#09090b',
+  primary: '#e11d48',
+  primaryDark: '#be123c',
+  primarySoft: '#ffe4e6',
+  accent: '#f43f5e',
+
+  success: '#12a150',
+  successSoft: '#dcfce7',
+  warning: '#b45309',
+  warningSoft: '#fef3c7',
+  danger: '#dc2626',
+  dangerSoft: '#fee2e2',
+
+  // legacy aliases
+  panel: '#ffffff',
+  panelAlt: '#ececf0',
+};
+
+export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 };
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 };
+
+export const shadow = {
+  card: {
+    shadowColor: '#0b1020',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  lift: {
+    shadowColor: '#0b1020',
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 8,
+  },
+};
+
+/** Seat tier colours (available seats are coloured by tier). */
+export const tierColor: Record<string, string> = {
+  VIP: '#f5a524',
+  PREMIUM: '#ec4899',
+  REGULAR: '#14b8a6',
+};
+export const tierColorFor = (type: string) => tierColor[type] ?? '#64748b';
+
+export const seatState = {
+  HELD: '#fcd34d',
+  BOOKED: '#d5dae5',
+  SELECTED: '#0b1020',
+};
+
+export const CATEGORIES = ['Concert', 'Tech', 'Sports', 'Theatre', 'Comedy', 'Festival', 'Other'] as const;
+
+type FeatherName = 'music' | 'cpu' | 'award' | 'film' | 'smile' | 'sun' | 'tag';
+const categoryStyle: Record<string, { colors: [string, string]; icon: FeatherName }> = {
+  Concert: { colors: ['#7c3aed', '#ec4899'], icon: 'music' },
+  Tech: { colors: ['#0ea5e9', '#6366f1'], icon: 'cpu' },
+  Sports: { colors: ['#16a34a', '#0ea5e9'], icon: 'award' },
+  Theatre: { colors: ['#be123c', '#7c2d12'], icon: 'film' },
+  Comedy: { colors: ['#f59e0b', '#ef4444'], icon: 'smile' },
+  Festival: { colors: ['#f97316', '#db2777'], icon: 'sun' },
+  Other: { colors: ['#475569', '#1e293b'], icon: 'tag' },
+};
+export const categoryLook = (c?: string | null) => categoryStyle[c ?? 'Other'] ?? categoryStyle.Other;
+
+export const BREAKPOINT = { tablet: 700, desktop: 1000 };
+
+/** Inter on web (loaded in the root layout); system font elsewhere. */
+export const fontFamily = 'Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+/** Tokens for the Windows software UI (Graphite & Coral: matte zinc-black chrome, clean light workspace). */
+export const desk = {
+  titlebar: '#0f0f12',
+  sidebar: '#151519',
+  sidebarHover: '#1f1f26',
+  sidebarActive: '#2b181f',
+  sidebarText: '#a1a1aa',
+  sidebarMuted: '#71717a',
+  chromeBorder: '#25252b',
+  chromeInput: '#1e1e24',
+  chromeInputHover: '#27272f',
+  workspace: '#f4f4f6',
+  pane: '#ffffff',
+  line: '#e4e4e7',
+  statusbar: '#0f0f12',
+  titlebarHeight: 52,
+  sidebarWidth: 244,
+  sidebarCollapsed: 64,
+};

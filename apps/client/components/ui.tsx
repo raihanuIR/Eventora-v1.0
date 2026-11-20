@@ -1,0 +1,206 @@
+import React from 'react';
+import {
+  ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
+} from 'react-native';
+import { colors, radius, shadow } from '../lib/theme';
+import { Icon, IconName } from './Icon';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark' | 'light';
+
+const variantStyle: Record<Variant, { bg: string; hover: string; border: string; text: string }> = {
+  primary: { bg: colors.primary, hover: colors.primaryDark, border: colors.primary, text: '#fff' },
+  secondary: { bg: colors.primarySoft, hover: '#fecdd3', border: colors.primarySoft, text: colors.primary },
+  ghost: { bg: colors.surface, hover: colors.surfaceAlt, border: colors.border, text: colors.text },
+  danger: { bg: colors.danger, hover: '#b91c1c', border: colors.danger, text: '#fff' },
+  dark: { bg: colors.ink, hover: '#27272a', border: colors.ink, text: '#fff' },
+  light: { bg: '#fff', hover: '#f4f4f6', border: '#fff', text: colors.ink },
+};
+
+export function Button({
+  title, onPress, disabled, loading, variant = 'primary', size = 'md', style, icon, iconRight,
+}: {
+  title: string; onPress: () => void; disabled?: boolean; loading?: boolean;
+  variant?: Variant; size?: 'sm' | 'md' | 'lg'; style?: ViewStyle; icon?: IconName; iconRight?: IconName;
+}) {
+  const v = variantStyle[variant];
+  const fs = size === 'sm' ? 13 : size === 'lg' ? 16 : 15;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled || loading}
+      style={({ hovered, pressed }: any) => [
+        styles.btn,
+        size === 'sm' && styles.btnSm,
+        size === 'lg' && styles.btnLg,
+        { backgroundColor: v.bg, borderColor: v.border },
+        hovered && { backgroundColor: v.hover },
+        pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
+        (disabled || loading) && { opacity: 0.45 },
+        Platform.OS === 'web' && ({ transitionProperty: 'background-color, opacity, transform', transitionDuration: '140ms', cursor: disabled ? 'not-allowed' : 'pointer' } as any),
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={v.text} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {icon ? <Icon name={icon} size={fs + 2} color={v.text} /> : null}
+          <Text style={[styles.btnText, { fontSize: fs, color: v.text }]}>{title}</Text>
+          {iconRight ? <Icon name={iconRight} size={fs + 2} color={v.text} /> : null}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+export function Input(props: TextInputProps & { label?: string; icon?: IconName; hint?: string }) {
+  const { label, icon, hint, style, ...rest } = props;
+  const [focus, setFocus] = React.useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={[styles.inputWrap, focus && { borderColor: colors.primary, ...(Platform.OS === 'web' ? ({ boxShadow: '0 0 0 4px rgba(225,29,72,0.16)' } as any) : null) }]}>
+        {icon ? <Icon name={icon} size={18} color={colors.muted} /> : null}
+        <TextInput
+          placeholderTextColor="#98a2b3"
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
+          {...rest}
+          style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as any), style]}
+        />
+      </View>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: React.ReactNode; style?: any }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function ErrorText({ children }: { children?: string | null }) {
+  return children ? (
+    <View style={styles.errorBox}>
+      <Icon name="alert-circle" size={16} color={colors.danger} />
+      <Text style={{ color: colors.danger, fontSize: 14, flex: 1 }}>{children}</Text>
+    </View>
+  ) : null;
+}
+
+export function SuccessText({ children }: { children?: string | null }) {
+  return children ? (
+    <View style={[styles.errorBox, { backgroundColor: colors.successSoft }]}>
+      <Icon name="check-circle" size={16} color={colors.success} />
+      <Text style={{ color: colors.success, fontSize: 14, flex: 1 }}>{children}</Text>
+    </View>
+  ) : null;
+}
+
+type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'dark';
+const tones: Record<Tone, { bg: string; fg: string }> = {
+  neutral: { bg: colors.surfaceAlt, fg: colors.textSoft },
+  primary: { bg: colors.primarySoft, fg: colors.primary },
+  success: { bg: colors.successSoft, fg: colors.success },
+  warning: { bg: colors.warningSoft, fg: colors.warning },
+  danger: { bg: colors.dangerSoft, fg: colors.danger },
+  dark: { bg: 'rgba(11,16,32,0.78)', fg: '#fff' },
+};
+
+export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?: Tone; icon?: IconName }) {
+  return (
+    <View style={[styles.badge, { backgroundColor: tones[tone].bg }]}>
+      {icon ? <Icon name={icon} size={12} color={tones[tone].fg} /> : null}
+      <Text style={[styles.badgeText, { color: tones[tone].fg }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function Chip({ label, active, onPress, icon }: { label: string; active?: boolean; onPress: () => void; icon?: IconName }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ hovered }: any) => [
+        styles.chip,
+        active && { backgroundColor: colors.ink, borderColor: colors.ink },
+        !active && hovered && { backgroundColor: colors.surfaceAlt },
+      ]}
+    >
+      {icon ? <Icon name={icon} size={14} color={active ? '#fff' : colors.textSoft} /> : null}
+      <Text style={[styles.chipText, active && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Row of mutually exclusive options. */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <View style={styles.segment}>
+      {options.map((o) => (
+        <Pressable key={o.value} onPress={() => onChange(o.value)} style={[styles.segItem, value === o.value && styles.segActive]}>
+          <Text style={[styles.segText, value === o.value && { color: colors.text }]}>{o.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.42 }}>{name.slice(0, 1).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+export function Skeleton({ height = 16, width = '100%', style }: { height?: number; width?: number | string; style?: any }) {
+  return <View style={[{ height, width: width as any, backgroundColor: '#e8ebf3', borderRadius: 8 }, style]} />;
+}
+
+export function EmptyState({ icon = 'inbox', title, text, action }: { icon?: IconName; title: string; text?: string; action?: React.ReactNode }) {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}><Icon name={icon} size={26} color={colors.primary} /></View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {text ? <Text style={styles.emptyText}>{text}</Text> : null}
+      {action ? <View style={{ marginTop: 8 }}>{action}</View> : null}
+    </View>
+  );
+}
+
+export const styles = StyleSheet.create({
+  btn: {
+    paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius.md, alignItems: 'center',
+    justifyContent: 'center', borderWidth: 1, minHeight: 44,
+  },
+  btnSm: { paddingVertical: 7, paddingHorizontal: 12, minHeight: 36, borderRadius: radius.sm },
+  btnLg: { paddingVertical: 15, paddingHorizontal: 24, minHeight: 54, borderRadius: radius.lg },
+  btnText: { fontWeight: '700' },
+  label: { color: colors.textSoft, fontWeight: '600', fontSize: 13 },
+  hint: { color: colors.muted, fontSize: 12 },
+  inputWrap: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface,
+    borderRadius: radius.md, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border,
+  },
+  input: { flex: 1, color: colors.text, paddingVertical: 13, fontSize: 15 },
+  card: {
+    backgroundColor: colors.surface, borderRadius: radius.lg, padding: 20,
+    borderWidth: 1, borderColor: colors.border, ...shadow.card,
+  },
+  errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerSoft, padding: 12, borderRadius: radius.md },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  badgeText: { fontSize: 12, fontWeight: '700' },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 9,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
+  },
+  chipText: { color: colors.textSoft, fontWeight: '600', fontSize: 14 },
+  segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 4, alignSelf: 'flex-start' },
+  segItem: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.sm },
+  segActive: { backgroundColor: colors.surface, ...shadow.card },
+  segText: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  empty: { alignItems: 'center', gap: 6, paddingVertical: 56, paddingHorizontal: 16 },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  emptyText: { color: colors.muted, textAlign: 'center', maxWidth: 380, lineHeight: 21 },
+});

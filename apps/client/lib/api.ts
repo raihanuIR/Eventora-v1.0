@@ -1,0 +1,106 @@
+import type { Booking, EventDetail, EventSeat, EventSummary, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
+import { API_URL } from './config';
+
+let authToken: string | null = null;
+export const setAuthToken = (t: string | null) => { authToken = t; };
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public body?: any) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  const url = `${API_URL}/api${path}`;
+  // Never wait forever: give up after 15 s so the screen can show an error instead of a spinner.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    res = await fetch(url, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...init.headers,
+      },
+    });
+  } catch (e) {
+    console.warn('[api] request failed', init.method ?? 'GET', url, String(e));
+    throw new ApiError(0, `Cannot reach the server at ${API_URL || 'this site'}. Check that the API is running.`);
+  } finally {
+    clearTimeout(timer);
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : 'Request failed', body);
+  return body as T;
+}
+
+const json = (data: unknown) => ({ method: 'POST', body: JSON.stringify(data) });
+
+export const api = {
+  login: (email: string, password: string) =>
+    request<{ user: User; token: string }>('/auth/login', json({ email, password })),
+  register: (data: { name: string; email: string; password: string; phone?: string }) =>
+    request<{ user: User; token: string }>('/auth/register', json(data)),
+  events: (q = '', category?: string | null) =>
+    request<EventSummary[]>(`/events?q=${encodeURIComponent(q)}${category ? `&category=${encodeURIComponent(category)}` : ''}`),
+  event: (id: number) => request<EventDetail>(`/events/${id}`),
+  venues: () => request<Venue[]>('/venues'),
+  venue: (id: number) => request<VenueDetail>(`/venues/${id}`),
+  seats: (eventId: number) => request<EventSeat[]>(`/events/${eventId}/seats`),
+  hold: (event_id: number, event_seat_ids: number[]) =>
+    request<Booking>('/bookings', json({ event_id, event_seat_ids })),
+  cancelBooking: (id: number) => request<{ ok: boolean }>(`/bookings/${id}/cancel`, { method: 'POST' }),
+  checkout: (bookingId: number) =>
+    request<{ mode: 'sandbox' | 'redirect'; checkout_url?: string }>(`/payments/${bookingId}/checkout`, { method: 'POST' }),
+  /** Dev only (server rejects it unless PAYMENT_PROVIDER=sandbox). */
+  sandboxPay: (bookingId: number, success: boolean) =>
+    request<{ ok: boolean }>(`/payments/${bookingId}/sandbox-pay`, json({ success })),
+  booking: (id: number) => request<Booking>(`/bookings/${id}`),
+  myBookings: () => request<Booking[]>('/bookings/mine'),
+  myTickets: () => request<Ticket[]>('/tickets/mine'),
+  validateTicket: (qr_code: string) =>
+    request<{ valid: boolean }>('/tickets/validate', json({ qr_code })),
+  // organizer (FR13)
+  organizerVenues: () => request<any[]>('/organizer/venues'),
+  createVenue: (data: unknown) => request<any>('/organizer/venues', json(data)),
+  myEvents: () => request<any[]>('/organizer/events'),
+  createEvent: (data: unknown) => request<any>('/organizer/events', json(data)),
+  updateEvent: (id: number, data: unknown) =>
+    request<any>(`/organizer/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  cancelEvent: (id: number) => request<{ ok: boolean }>(`/organizer/events/${id}/cancel`, { method: 'POST' }),
+  organizerStats: () => request<any>('/organizer/stats'),
+  manageEvent: (id: number) => request<any>(`/organizer/events/${id}`),
+  // account
+  me: () => request<User>('/auth/me'),
+  updateProfile: (data: { name?: string; phone?: string }) =>
+    request<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(data) }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ ok: boolean }>('/auth/change-password', json({ current_password, new_password })),
+  // roles: requests and invitations
+  applyOrganizer: (message: string) => request<any>('/roles/requests', json({ message })),
+  myRoleRequests: () => request<any[]>('/roles/requests/mine'),
+  cancelRoleRequest: (id: number) => request<{ ok: boolean }>(`/roles/requests/${id}/cancel`, { method: 'POST' }),
+  myInvitations: () => request<any[]>('/roles/invitations'),
+  acceptInvitation: (id: number) => request<{ user: User; token: string }>(`/roles/invitations/${id}/accept`, { method: 'POST' }),
+  declineInvitation: (id: number) => request<{ ok: boolean }>(`/roles/invitations/${id}/decline`, { method: 'POST' }),
+  // organizer: staff team
+  staffTeam: () => request<{ staff: any[]; invitations: any[] }>('/organizer/staff'),
+  inviteStaff: (email: string, message: string) => request<any>('/organizer/staff/invitations', json({ email, message })),
+  cancelStaffInvite: (id: number) => request<{ ok: boolean }>(`/organizer/staff/invitations/${id}/cancel`, { method: 'POST' }),
+  removeStaff: (id: number) => request<{ ok: boolean }>(`/organizer/staff/${id}`, { method: 'DELETE' }),
+  // admin: role requests
+  roleRequests: (status?: string) => request<any[]>(`/admin/role-requests${status ? `?status=${status}` : ''}`),
+  approveRoleRequest: (id: number, note: string) => request<any>(`/admin/role-requests/${id}/approve`, json({ note })),
+  rejectRoleRequest: (id: number, note: string) => request<any>(`/admin/role-requests/${id}/reject`, json({ note })),
+  // admin (FR14)
+  adminStats: () => request<any>('/admin/stats'),
+  adminUsers: () => request<any[]>('/admin/users'),
+  setRole: (id: number, role: string) =>
+    request<any>(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+  adminBookings: () => request<any[]>('/admin/bookings'),
+  adminCancelBooking: (id: number) => request<{ ok: boolean }>(`/admin/bookings/${id}/cancel`, { method: 'POST' }),
+  salesReport: () => request<any[]>('/admin/reports/sales'),
+};

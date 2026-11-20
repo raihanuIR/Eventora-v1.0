@@ -1,0 +1,86 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { VenueDetail } from '@eventora/shared';
+import { api } from '../../lib/api';
+import { colors, tierColorFor } from '../../lib/theme';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
+import { Container, Grid, Page, SectionTitle } from '../../components/Layout';
+import { Cover } from '../../components/Cover';
+import { EventCard } from '../../components/EventCard';
+import { Icon } from '../../components/Icon';
+import { Button, Card, EmptyState, Skeleton } from '../../components/ui';
+
+export default function VenuePage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { isPhone, isDesktop, columns } = useBreakpoint();
+  const [venue, setVenue] = useState<VenueDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { api.venue(Number(id)).then(setVenue).catch((e) => setError(e.message)); }, [id]);
+
+  if (error) return <Page><EmptyState icon="map-pin" title="Venue not found" text={error} action={<Button title="All venues" onPress={() => router.replace('/venues')} />} /></Page>;
+  if (!venue) return <Page><Skeleton height={320} style={{ borderRadius: 0 }} /></Page>;
+
+  return (
+    <Page>
+      <Cover category="Other" imageUrl={venue.image_url} height={isPhone ? 260 : 340} shade>
+        <Container style={styles.banner}>
+          <Pressable onPress={() => router.push('/venues')} style={styles.back}><Icon name="arrow-left" size={15} color="#fff" /><Text style={styles.backText}>All venues</Text></Pressable>
+          <View style={{ gap: 8 }}>
+            <Text style={[styles.title, isPhone && { fontSize: 30 }]}>{venue.name}</Text>
+            <View style={styles.row}><Icon name="map-pin" size={15} color="#fff" /><Text style={styles.sub}>{venue.address}, {venue.city}</Text></View>
+          </View>
+        </Container>
+      </Cover>
+
+      <Container style={{ paddingTop: 28, paddingBottom: 24 }}>
+        <View style={[{ gap: 20 }, isDesktop && { flexDirection: 'row', alignItems: 'flex-start' }]}>
+          <View style={{ flex: 1, gap: 20 }}>
+            <Card style={{ gap: 8 }}>
+              <Text style={styles.h2}>About this venue</Text>
+              <Text style={styles.body}>{venue.description ?? 'A venue on Eventora.'}</Text>
+            </Card>
+          </View>
+          <View style={{ width: isDesktop ? 350 : '100%' }}>
+            <Card style={{ gap: 12 }}>
+              <View style={styles.row}><Icon name="users" size={18} color={colors.primary} /><Text style={styles.h2}>{venue.capacity} seats</Text></View>
+              {venue.sections.map((s) => (
+                <View key={s.section} style={styles.secRow}>
+                  <View style={[styles.dot, { backgroundColor: tierColorFor(s.seat_type) }]} />
+                  <Text style={styles.secName}>{s.section}</Text>
+                  <Text style={styles.secType}>{s.seat_type}</Text>
+                  <Text style={styles.secSeats}>{s.seats} seats</Text>
+                </View>
+              ))}
+            </Card>
+          </View>
+        </View>
+
+        <View style={{ marginTop: 40 }}>
+          <SectionTitle title={`Upcoming at ${venue.name}`} />
+          {venue.events.length === 0
+            ? <EmptyState icon="calendar" title="Nothing scheduled" text="No upcoming events at this venue right now." />
+            : <Grid items={venue.events} columns={columns} render={(e) => <EventCard event={e} onPress={() => router.push(`/events/${e.event_id}`)} />} />}
+        </View>
+      </Container>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: { flex: 1, justifyContent: 'space-between', paddingTop: 20, paddingBottom: 28 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(11,16,32,0.55)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
+  backText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  title: { color: '#fff', fontSize: 44, fontWeight: '800', letterSpacing: -1 },
+  sub: { color: 'rgba(255,255,255,0.9)', fontSize: 15 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  h2: { fontSize: 18, fontWeight: '800', color: colors.text },
+  body: { fontSize: 15, lineHeight: 24, color: colors.textSoft },
+  secRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border },
+  dot: { width: 12, height: 12, borderRadius: 4 },
+  secName: { fontWeight: '700', color: colors.text, flex: 1 },
+  secType: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  secSeats: { color: colors.textSoft, fontSize: 13, minWidth: 64, textAlign: 'right' },
+});
