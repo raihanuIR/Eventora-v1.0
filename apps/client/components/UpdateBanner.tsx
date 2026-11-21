@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getMode } from '../lib/mode';
 import { colors, radius } from '../lib/theme';
 import { Icon } from './Icon';
@@ -42,11 +42,11 @@ export function UpdateBanner() {
     });
   }, [mode]);
 
-  // ---- Mobile: expo-updates OTA check ----
+  // ---- Mobile: expo-updates OTA check (on launch + whenever app returns to foreground) ----
   useEffect(() => {
     if (mode !== 'mobile' || Platform.OS === 'web' || __DEV__) return;
     let alive = true;
-    (async () => {
+    const check = async () => {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const Updates = require('expo-updates');
@@ -54,13 +54,20 @@ export function UpdateBanner() {
         const res = await Updates.checkForUpdateAsync();
         if (alive && res.isAvailable) {
           setDismissed(false);
-          setState({ kind: 'available' });
+          setState((cur) => (cur.kind === 'downloading' || cur.kind === 'ready' ? cur : { kind: 'available' }));
         }
       } catch {
         // Offline or running inside Expo Go: ignore silently
       }
-    })();
-    return () => { alive = false; };
+    };
+    check();
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') check();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
   }, [mode]);
 
   if (dismissed || state.kind === 'idle') return null;

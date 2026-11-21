@@ -1,11 +1,50 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { colors, radius } from '../../lib/theme';
 import { Icon, IconName } from '../../components/Icon';
 import { LargeTitle } from '../../components/mobile/AppBar';
 import { Avatar, Badge, Button, EmptyState } from '../../components/ui';
+
+async function checkForMobileUpdate() {
+  if (Platform.OS === 'web' || __DEV__) {
+    Alert.alert('Updates', 'In-app OTA updates run on installed Android builds.');
+    return;
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Updates = require('expo-updates');
+    if (!Updates?.isEnabled) {
+      Alert.alert('Updates not enabled', 'This APK was built before expo-updates was enabled. Rebuild the APK once.');
+      return;
+    }
+    const res = await Updates.checkForUpdateAsync();
+    if (res.isAvailable) {
+      Alert.alert('Update available', 'A new Eventora update is ready. Download and restart now?', [
+        { text: 'Later', style: 'cancel' },
+        {
+          text: 'Update now',
+          onPress: async () => {
+            try {
+              await Updates.fetchUpdateAsync();
+              await Updates.reloadAsync();
+            } catch (e) {
+              Alert.alert('Update failed', (e as Error).message);
+            }
+          },
+        },
+      ]);
+    } else {
+      Alert.alert(
+        'Up to date',
+        `You are on the latest version.\nChannel: ${Updates.channel || 'none'} · Runtime: ${Updates.runtimeVersion || '0.1.0'}`,
+      );
+    }
+  } catch (e) {
+    Alert.alert('Update check failed', (e as Error).message || 'Could not reach update server.');
+  }
+}
 
 type Row = { icon: IconName; label: string; to?: string; danger?: boolean; onPress?: () => void };
 
@@ -36,7 +75,7 @@ export default function MobileProfile() {
       <View style={{ flex: 1 }}>
         <LargeTitle title="Profile" />
         <EmptyState icon="user" title="You're not signed in" text="Sign in to book seats, see your tickets and manage orders." action={<View style={{ gap: 10 }}><Button title="Sign in" size="lg" onPress={() => router.push('/login')} /><Button title="Create account" variant="ghost" size="lg" onPress={() => router.push('/register')} /></View>} />
-        <View style={{ paddingHorizontal: 20 }}><Group title="Help" rows={[{ icon: 'help-circle', label: 'How it works', to: '/how-it-works' }, { icon: 'message-circle', label: 'FAQ', to: '/faq' }, { icon: 'mail', label: 'Contact us', to: '/contact' }]} /></View>
+        <View style={{ paddingHorizontal: 20 }}><Group title="Help" rows={[{ icon: 'download', label: 'Check for updates', onPress: checkForMobileUpdate }, { icon: 'help-circle', label: 'How it works', to: '/how-it-works' }, { icon: 'message-circle', label: 'FAQ', to: '/faq' }, { icon: 'mail', label: 'Contact us', to: '/contact' }]} /></View>
       </View>
     );
   }
@@ -74,6 +113,7 @@ export default function MobileProfile() {
         <Group title="Account" rows={accountRows} />
         {manage.length > 0 && <Group title="Manage" rows={manage} />}
         <Group title="Help" rows={[
+          { icon: 'download', label: 'Check for updates', onPress: checkForMobileUpdate },
           { icon: 'help-circle', label: 'How it works', to: '/how-it-works' },
           { icon: 'message-circle', label: 'FAQ', to: '/faq' },
           { icon: 'mail', label: 'Contact us', to: '/contact' },
