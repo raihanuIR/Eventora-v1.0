@@ -47,14 +47,16 @@ function makeQrSvg(value: string, size = 180): string {
 
 const brandSvg = (size = 34) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" style="display:block;">
   <defs>
-    <linearGradient id="evPrintGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e11d48"/>
-      <stop offset="1" stop-color="#f43f5e"/>
+    <linearGradient id="evRibbon" x1="8" y1="18" x2="28" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="0.52" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#f97316"/>
     </linearGradient>
   </defs>
-  <rect width="36" height="36" rx="10" fill="url(#evPrintGrad)"/>
-  <path d="M9 12.5C9 11.12 10.12 10 11.5 10H24.5C25.88 10 27 11.12 27 12.5V15.2C25.62 15.2 24.5 16.32 24.5 17.7C24.5 19.08 25.62 20.2 27 20.2V23.5C27 24.88 25.88 26 24.5 26H11.5C10.12 26 9 24.88 9 23.5V20.2C10.38 20.2 11.5 19.08 11.5 17.7C11.5 16.32 10.38 15.2 9 15.2V12.5Z" fill="#ffffff"/>
-  <path d="M18 13.4L19.15 16.55L22.3 17.7L19.15 18.85L18 22L16.85 18.85L13.7 17.7L16.85 16.55L18 13.4Z" fill="#e11d48"/>
+  <rect width="36" height="36" rx="9" fill="#09090b"/>
+  <path d="M9.5 14.2C9.5 11.4 11.4 9.5 14.4 9.5H27C26.4 12.2 24.4 13.7 21.8 13.7H13.6C11.6 13.7 10.2 14.3 9.5 15.6V14.2Z" fill="url(#evRibbon)"/>
+  <path d="M9.5 20.1C9.5 17.5 11.4 15.8 14.3 15.8H23.6C23 18.4 21.1 19.9 18.6 19.9H13.6C11.6 19.9 10.2 20.5 9.5 21.8V20.1Z" fill="url(#evRibbon)"/>
+  <path d="M9.5 26.5C9.5 23.7 11.4 22.1 14.4 22.1H27C26.4 24.9 24.4 26.5 21.8 26.5H9.5Z" fill="url(#evRibbon)"/>
 </svg>`;
 
 function ensurePrintSupport(pageRule: string) {

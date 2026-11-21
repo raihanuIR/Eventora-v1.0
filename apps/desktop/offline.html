@@ -4,15 +4,17 @@
   <meta charset="utf-8" />
   <title>Eventora - No connection</title>
   <style>
-    html,body{height:100%;margin:0;background:#0f172a;color:#e2e8f0;font-family:Segoe UI,system-ui,sans-serif}
+    html,body{height:100%;margin:0;background:#09090b;color:#f4f4f5;font-family:Segoe UI,system-ui,sans-serif}
     .box{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
-    h1{font-size:28px;margin:0} p{margin:0;color:#94a3b8}
-    button{margin-top:12px;padding:10px 22px;border:0;border-radius:8px;background:#6366f1;color:#fff;font-size:15px;cursor:pointer}
-    button:hover{background:#4f46e5}
+    .logo{width:64px;height:64px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.14);margin-bottom:6px}
+    h1{font-size:26px;margin:0} p{margin:0;color:#a1a1aa}
+    button{margin-top:12px;padding:10px 22px;border:0;border-radius:8px;background:#ec4899;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+    button:hover{background:#db2777}
   </style>
 </head>
 <body>
   <div class="box">
+    <img class="logo" src="build/icon.png" alt="Eventora" />
     <h1>No connection</h1>
     <p>Eventora needs an internet connection to show live seats.</p>
     <button onclick="history.length > 1 ? history.back() : location.reload()">Try again</button>

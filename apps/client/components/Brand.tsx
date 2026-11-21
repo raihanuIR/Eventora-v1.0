@@ -1,33 +1,28 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient as SvgGradient, Path, Rect, Stop } from 'react-native-svg';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../lib/theme';
 
+const LOGO_SRC = require('../assets/icon.png');
+
 /**
- * Custom Eventora geometric brand mark: a stylized ticket silhouette with a central stage spark.
+ * Eventora brand mark using the Midnight Ribbon "E" app icon across Web, Desktop, and Mobile.
  */
 export function BrandMark({ size = 28 }: { size?: number }) {
+  const radius = Math.max(6, Math.round(size * 0.24));
   return (
-    <Svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-      <Defs>
-        <SvgGradient id="evGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={colors.primary} />
-          <Stop offset="1" stopColor={colors.accent} />
-        </SvgGradient>
-      </Defs>
-      <Rect width="36" height="36" rx="10" fill="url(#evGrad)" />
-      {/* Ticket silhouette with side notches */}
-      <Path
-        d="M9 12.5C9 11.12 10.12 10 11.5 10H24.5C25.88 10 27 11.12 27 12.5V15.2C25.62 15.2 24.5 16.32 24.5 17.7C24.5 19.08 25.62 20.2 27 20.2V23.5C27 24.88 25.88 26 24.5 26H11.5C10.12 26 9 24.88 9 23.5V20.2C10.38 20.2 11.5 19.08 11.5 17.7C11.5 16.32 10.38 15.2 9 15.2V12.5Z"
-        fill="#FFFFFF"
-        fillOpacity="0.96"
-      />
-      {/* Four-point event spark inside the ticket */}
-      <Path
-        d="M18 13.4L19.15 16.55L22.3 17.7L19.15 18.85L18 22L16.85 18.85L13.7 17.7L16.85 16.55L18 13.4Z"
-        fill="url(#evGrad)"
-      />
-    </Svg>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius,
+        overflow: 'hidden',
+        backgroundColor: '#09090B',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.12)',
+      }}
+    >
+      <Image source={LOGO_SRC} style={{ width: size, height: size }} resizeMode="cover" />
+    </View>
   );
 }
 
@@ -47,7 +42,7 @@ export function BrandLogo({
     <View style={styles.wrap}>
       <BrandMark size={iconSize} />
       <Text style={[styles.word, { fontSize, color: light ? '#ffffff' : colors.text }]}>
-        Event<Text style={{ color: light ? '#fda4af' : colors.primary }}>ora</Text>
+        Event<Text style={{ color: light ? '#f472b6' : colors.primary }}>ora</Text>
       </Text>
       {tag ? (
         <View style={[styles.tag, light && styles.tagLight]}>

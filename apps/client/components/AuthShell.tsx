@@ -72,6 +72,9 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           <Image source={{ uri: IMG }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <LinearGradient colors={['rgba(9,9,11,0.9)', 'rgba(76,5,25,0.8)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <View style={styles.brandInner}>
+            <View style={{ marginBottom: 24 }}>
+              <BrandLogo size="lg" light />
+            </View>
             <Text style={styles.brandTitle}>{'Pick your seat.\nKeep it.'}</Text>
             <View style={{ gap: 14, marginTop: 24 }}>
               {perks.map((p) => (
