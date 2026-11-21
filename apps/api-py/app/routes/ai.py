@@ -212,14 +212,14 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
 
     # Fetch per-tier availability & prices for each published event
     tier_rows = await db.fetch(
-        """SELECT es.event_id, s.category AS tier,
+        """SELECT es.event_id, s.seat_type AS tier,
                   MIN(es.price)::float AS price,
                   COUNT(*) FILTER (WHERE es.status = 'AVAILABLE')::int AS available
              FROM event_seats es
              JOIN seats s ON s.seat_id = es.seat_id
              JOIN events e ON e.event_id = es.event_id
             WHERE e.status = 'PUBLISHED'
-            GROUP BY es.event_id, s.category"""
+            GROUP BY es.event_id, s.seat_type"""
     )
     tiers_by_event: dict[int, list[dict]] = {}
     for tr in tier_rows:
@@ -231,11 +231,12 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
     if uid:
         u = await db.fetchrow("SELECT name, role FROM users WHERE user_id=$1", uid)
         my_tickets = await db.fetch(
-            """SELECT e.title, e.event_date::text AS event_date, s.row_label, s.seat_number, s.category AS tier
+            """SELECT e.title, e.event_date::text AS event_date, s.row_label, s.seat_number, s.seat_type AS tier
                  FROM tickets t
-                 JOIN bookings b ON b.booking_id = t.booking_id
+                 JOIN booking_items bi ON bi.booking_item_id = t.booking_item_id
+                 JOIN bookings b ON b.booking_id = bi.booking_id
                  JOIN events e ON e.event_id = b.event_id
-                 JOIN event_seats es ON es.event_seat_id = t.event_seat_id
+                 JOIN event_seats es ON es.event_seat_id = bi.event_seat_id
                  JOIN seats s ON s.seat_id = es.seat_id
                 WHERE b.user_id=$1 AND t.status='VALID'
                 ORDER BY e.event_date ASC
