@@ -33,6 +33,6 @@
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
     },
-    "publish": [{ "provider": "github", "owner": "raihanuIR", "repo": "Eventora-v1.0", "releaseType": "release" }]
+    "publish": [{ "provider": "github", "owner": "raihanuIR", "repo": "Eventora-Releases", "releaseType": "release" }]
   }
 }

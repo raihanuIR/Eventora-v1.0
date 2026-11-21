@@ -7,10 +7,10 @@
     <a href="https://eventora-bd.eastasia.cloudapp.azure.com">
       <img src="https://img.shields.io/badge/Web%20App-Live%20on%20Azure-10B981?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Web App" />
     </a>
-    <a href="https://github.com/raihanuIR/Eventora-v1.0/releases/latest">
-      <img src="https://img.shields.io/github/v/release/raihanuIR/Eventora-v1.0?style=for-the-badge&label=Desktop%20Release&color=0EA5E9&logo=windows&logoColor=white" alt="Latest Desktop Release" />
+    <a href="https://github.com/raihanuIR/Eventora-Releases/releases/latest">
+      <img src="https://img.shields.io/github/v/release/raihanuIR/Eventora-Releases?style=for-the-badge&label=Desktop%20Release&color=0EA5E9&logo=windows&logoColor=white" alt="Latest Desktop Release" />
     </a>
-    <a href="https://github.com/raihanuIR/Eventora-v1.0/releases/latest">
+    <a href="https://github.com/raihanuIR/Eventora-Releases/releases/latest">
       <img src="https://img.shields.io/badge/Android-Download%20APK-F59E0B?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
     </a>
   </p>
@@ -23,10 +23,10 @@
 | Platform | Download / Access | Auto-Updates |
 | :--- | :--- | :--- |
 | **Web App** | [**Open Live Website**](https://eventora-bd.eastasia.cloudapp.azure.com) | Instant (auto-deployed to Azure on every `main` push) |
-| **Windows Desktop (`.exe`)** | [**Download Latest Windows Installer**](https://github.com/raihanuIR/Eventora-v1.0/releases/latest) | Built-in (`electron-updater` — updates inside the app) |
-| **Android Mobile (`.apk`)** | [**Download Latest Android APK**](https://github.com/raihanuIR/Eventora-v1.0/releases/latest) | Built-in (`expo-updates` — OTA updates inside the app) |
+| **Windows Desktop (`.exe`)** | [**Download Latest Windows Installer**](https://github.com/raihanuIR/Eventora-Releases/releases/latest) | Built-in (`electron-updater` — updates inside the app) |
+| **Android Mobile (`.apk`)** | [**Download Latest Android APK**](https://github.com/raihanuIR/Eventora-Releases/releases/latest) | Built-in (`expo-updates` — OTA updates inside the app) |
 
-> **Tip for Android APK:** Download the `.apk` asset from the [Latest Release](https://github.com/raihanuIR/Eventora-v1.0/releases/latest) (or from your Expo EAS build link) and install it once — all future UI &amp; feature updates download automatically inside the app.
+> **Tip for Android APK:** Download the `.apk` asset from the [Latest Release](https://github.com/raihanuIR/Eventora-Releases/releases/latest) (or from your Expo EAS build link) and install it once — all future UI &amp; feature updates download automatically inside the app.
 
 ---
 
