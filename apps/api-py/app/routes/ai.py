@@ -34,7 +34,20 @@ def _optional_user_id(authorization: str | None) -> int | None:
         return None
 
 
-def _call_gemini_sync(prompt: str) -> dict | None:
+def _parse_json_reply(raw: str) -> dict | None:
+    try:
+        return json.loads(raw)
+    except Exception:
+        m = re.search(r"\{.*\}", raw, re.S)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except Exception:
+                return None
+        return None
+
+
+def _call_gemini_sync(system_prompt: str, user_prompt: str) -> dict | None:
     if not settings.gemini_api_key:
         return None
     url = (
@@ -42,10 +55,11 @@ def _call_gemini_sync(prompt: str) -> dict | None:
         f"gemini-2.5-flash:generateContent?key={settings.gemini_api_key}"
     )
     payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.4,
-            "maxOutputTokens": 450,
+            "temperature": 0.35,
+            "maxOutputTokens": 500,
             "responseMimeType": "application/json",
         },
     }
@@ -56,12 +70,46 @@ def _call_gemini_sync(prompt: str) -> dict | None:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=14) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         text = body["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text)
+        return _parse_json_reply(text)
     except Exception as exc:  # noqa: BLE001
         print("gemini error:", repr(exc))
+        return None
+
+
+def _call_groq_sync(system_prompt: str, user_prompt: str) -> dict | None:
+    if not settings.groq_api_key:
+        return None
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    payload = {
+        "model": "llama-3.3-70b-versatile",
+        "temperature": 0.35,
+        "max_tokens": 500,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {settings.groq_api_key}",
+            "User-Agent": "Eventora-API/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=14) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        text = body["choices"][0]["message"]["content"]
+        return _parse_json_reply(text)
+    except Exception as exc:  # noqa: BLE001
+        print("groq error:", repr(exc))
         return None
 
 
@@ -95,7 +143,28 @@ def _smart_fallback(message: str, events: list[dict], user_info: dict | None) ->
             [],
         )
 
-    words = [w for w in re.findall(r"[a-z0-9]+", q) if len(w) > 2 and w not in {"find", "show", "events", "event", "tickets", "with", "under", "below", "best", "seat", "seats", "for", "the", "and"}]
+    words = [
+        w
+        for w in re.findall(r"[a-z0-9]+", q)
+        if len(w) > 2
+        and w
+        not in {
+            "find",
+            "show",
+            "events",
+            "event",
+            "tickets",
+            "with",
+            "under",
+            "below",
+            "best",
+            "seat",
+            "seats",
+            "for",
+            "the",
+            "and",
+        }
+    ]
     scored: list[tuple[int, dict]] = []
     for ev in events:
         if max_budget is not None and float(ev["min_price"] or 0) > max_budget:
@@ -141,19 +210,50 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
     )
     events = [dict(r) for r in rows]
 
+    # Fetch per-tier availability & prices for each published event
+    tier_rows = await db.fetch(
+        """SELECT es.event_id, s.category AS tier,
+                  MIN(es.price)::float AS price,
+                  COUNT(*) FILTER (WHERE es.status = 'AVAILABLE')::int AS available
+             FROM event_seats es
+             JOIN seats s ON s.seat_id = es.seat_id
+             JOIN events e ON e.event_id = es.event_id
+            WHERE e.status = 'PUBLISHED'
+            GROUP BY es.event_id, s.category"""
+    )
+    tiers_by_event: dict[int, list[dict]] = {}
+    for tr in tier_rows:
+        tiers_by_event.setdefault(tr["event_id"], []).append(
+            {"tier": tr["tier"], "price_bdt": tr["price"], "available": tr["available"]}
+        )
+
     user_info = None
     if uid:
         u = await db.fetchrow("SELECT name, role FROM users WHERE user_id=$1", uid)
-        t_cnt = await db.fetchval(
-            """SELECT COUNT(*) FROM tickets t
+        my_tickets = await db.fetch(
+            """SELECT e.title, e.event_date::text AS event_date, s.row_label, s.seat_number, s.category AS tier
+                 FROM tickets t
                  JOIN bookings b ON b.booking_id = t.booking_id
-                WHERE b.user_id=$1 AND t.status='VALID'""",
+                 JOIN events e ON e.event_id = b.event_id
+                 JOIN event_seats es ON es.event_seat_id = t.event_seat_id
+                 JOIN seats s ON s.seat_id = es.seat_id
+                WHERE b.user_id=$1 AND t.status='VALID'
+                ORDER BY e.event_date ASC
+                LIMIT 10""",
             uid,
         )
         if u:
-            user_info = {"name": u["name"], "role": u["role"], "valid_tickets": int(t_cnt or 0)}
+            user_info = {
+                "name": u["name"],
+                "role": u["role"],
+                "valid_tickets": len(my_tickets),
+                "upcoming_seats": [
+                    f"{t['title']} ({t['event_date']}): {t['tier']} {t['row_label']}{t['seat_number']}"
+                    for t in my_tickets
+                ],
+            }
 
-    if settings.gemini_api_key:
+    if settings.gemini_api_key or settings.groq_api_key:
         catalog_summary = [
             {
                 "event_id": e["event_id"],
@@ -165,21 +265,36 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
                 "min_price_bdt": e["min_price"],
                 "max_price_bdt": e["max_price"],
                 "available_seats": e["available_seats"],
+                "tiers": tiers_by_event.get(e["event_id"], []),
             }
             for e in events
         ]
         hist_text = "\n".join(f"{t.role}: {t.text}" for t in body.history[-6:])
-        prompt = (
-            "You are Eventora AI, a concise, friendly event concierge for Eventora (event ticketing & 3D seat booking). "
-            "Platform facts: seats lock for 10 minutes via Redis during checkout; QR tickets are generated on confirmation; "
-            "organizers get 3D WebGL venue previews and pay 5% online / 2% box-office fee.\n"
-            f"User context: {json.dumps(user_info) if user_info else 'Guest'}\n"
-            f"Live published events: {json.dumps(catalog_summary)}\n"
-            f"Recent chat:\n{hist_text}\n"
-            f"User question: {body.message}\n\n"
-            'Respond ONLY with valid JSON: {"reply": "short helpful answer (2-4 sentences)", "event_ids": [matching integer event_ids, max 3]}.'
+        system_prompt = (
+            "You are Eventora AI, a sharp, friendly, concise concierge for Eventora (event ticketing & 3D seat reservation). "
+            "Rules:\n"
+            "1. ONLY recommend events, prices, venues, and seat tiers from the LIVE_EVENTS JSON provided. NEVER invent fake events or prices.\n"
+            "2. Reply in the SAME language the user writes in (English, Bangla, or Banglish).\n"
+            "3. Keep replies concise (2-4 sentences), helpful, and use **bold** for event names, prices, and key numbers.\n"
+            "4. Platform facts: seats lock for 10 minutes via Redis during checkout; confirmed orders generate scannable QR tickets "
+            "(and printable A4 / 80mm counter passes on Desktop); venues have interactive 3D WebGL auditorium previews; "
+            "organizers pay 5% online / 2% box-office platform commission.\n"
+            "5. Respond ONLY with valid JSON: {\"reply\": \"...\", \"event_ids\": [up to 3 matching integer event_ids]}."
         )
-        ai_res = await asyncio.to_thread(_call_gemini_sync, prompt)
+        user_prompt = (
+            f"USER_CONTEXT: {json.dumps(user_info) if user_info else 'Guest'}\n"
+            f"LIVE_EVENTS: {json.dumps(catalog_summary)}\n"
+            f"RECENT_CHAT:\n{hist_text}\n"
+            f"USER_MESSAGE: {body.message}"
+        )
+
+        # Primary: Gemini 2.5 Flash; Automatic Backup: Groq Llama 3.3 70B
+        provider = "gemini"
+        ai_res = await asyncio.to_thread(_call_gemini_sync, system_prompt, user_prompt)
+        if not (ai_res and isinstance(ai_res.get("reply"), str)):
+            provider = "groq"
+            ai_res = await asyncio.to_thread(_call_groq_sync, system_prompt, user_prompt)
+
         if ai_res and isinstance(ai_res.get("reply"), str):
             raw_ids = ai_res.get("event_ids") or []
             picked_ids = [int(i) for i in raw_ids if isinstance(i, (int, float, str)) and str(i).isdigit()][:3]
@@ -187,7 +302,7 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
             return {
                 "reply": ai_res["reply"],
                 "events": [by_id[i] for i in picked_ids if i in by_id],
-                "powered_by": "gemini",
+                "powered_by": provider,
             }
 
     reply, picked_ids = _smart_fallback(body.message, events, user_info)

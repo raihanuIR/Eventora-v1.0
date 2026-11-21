@@ -32,6 +32,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32-chars}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
       PUBLIC_WEB_URL: http://localhost:8080
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_started }
