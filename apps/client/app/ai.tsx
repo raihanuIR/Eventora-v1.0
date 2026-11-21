@@ -97,6 +97,7 @@ export default function AiRoute() {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<any>(null);
   const [input, setInput] = useState('');
+  const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [kbHeight, setKbHeight] = useState(0);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
@@ -347,20 +348,20 @@ export default function AiRoute() {
           { paddingBottom: kbHeight > 0 ? 10 : isWide ? 18 : Math.max(insets.bottom, 12) },
         ]}
       >
-        <View style={[styles.composerPill, isWide && styles.colWide]}>
+        <View style={[styles.composerPill, isWide && styles.colWide, focused && styles.composerPillFocused]}>
           <TextInput
             value={input}
             onChangeText={setInput}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             placeholder="Message Eventora AI…"
             placeholderTextColor="#94A3B8"
             style={styles.input}
-            multiline
+            multiline={Platform.OS !== 'web'}
+            numberOfLines={1}
             maxLength={600}
-            onKeyPress={(e: any) => {
-              if (Platform.OS === 'web' && e.nativeEvent?.key === 'Enter' && !e.nativeEvent?.shiftKey) {
-                e.preventDefault?.();
-                send();
-              }
+            onSubmitEditing={() => {
+              if (Platform.OS === 'web') send();
             }}
             returnKeyType="send"
           />
@@ -638,24 +639,32 @@ const styles = StyleSheet.create({
   },
   composerPill: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 8,
+    alignItems: 'center',
+    gap: 10,
     backgroundColor: '#F1F5F9',
-    borderRadius: 26,
-    paddingLeft: 16,
-    paddingRight: 6,
+    borderRadius: 28,
+    paddingLeft: 18,
+    paddingRight: 7,
     paddingVertical: 6,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: '#E2E8F0',
+  },
+  composerPillFocused: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#CBD5E1',
   },
   input: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 38,
     maxHeight: 110,
     fontSize: 15,
+    lineHeight: 20,
     color: '#0F172A',
-    paddingTop: Platform.OS === 'ios' ? 8 : 6,
-    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
+    paddingVertical: 8,
+    paddingHorizontal: 0,
+    borderWidth: 0,
+    textAlignVertical: 'center',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as any) : {}),
   },
   sendBtn: {
     width: 38,
