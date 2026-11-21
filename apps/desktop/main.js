@@ -220,6 +220,7 @@ ipcMain.handle('save-print-pdf', async (event, format) => {
 });
 
 let updaterInstance = null;
+let lastCheckManual = false;
 function sendUpdate(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('update-status', payload);
@@ -238,7 +239,9 @@ function setupAutoUpdater() {
     autoUpdater.on('update-downloaded', (info) => sendUpdate({ status: 'downloaded', version: info?.version }));
     autoUpdater.on('error', (err) => {
       console.error('autoUpdater error:', err);
-      sendUpdate({ status: 'error', message: 'Could not check for updates right now.' });
+      if (lastCheckManual) {
+        sendUpdate({ status: 'error', message: 'Could not check for updates right now.' });
+      }
     });
 
     updaterInstance = autoUpdater;
@@ -248,6 +251,7 @@ function setupAutoUpdater() {
 }
 
 async function triggerUpdateCheck(manual = false) {
+  lastCheckManual = manual;
   if (!updaterInstance) {
     if (manual && mainWindow) {
       dialog.showMessageBox(mainWindow, { type: 'info', title: 'Updates', message: 'Auto-updates are active in the installed Windows app.' });
