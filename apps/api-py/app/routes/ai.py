@@ -50,13 +50,19 @@ def _parse_json_reply(raw: str) -> dict | None:
 def _call_gemini_sync(system_prompt: str, user_prompt: str) -> dict | None:
     if not settings.gemini_api_key:
         return None
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.5-flash:generateContent?key={settings.gemini_api_key}"
-    )
+    if settings.gemini_api_key.startswith("AQ."):
+        url = (
+            "https://aiplatform.googleapis.com/v1/publishers/google/models/"
+            f"gemini-2.5-flash:generateContent?key={settings.gemini_api_key}"
+        )
+    else:
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"gemini-2.5-flash:generateContent?key={settings.gemini_api_key}"
+        )
     payload = {
-        "system_instruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"parts": [{"text": user_prompt}]}],
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
             "temperature": 0.35,
             "maxOutputTokens": 500,
@@ -99,7 +105,8 @@ def _call_groq_sync(system_prompt: str, user_prompt: str) -> dict | None:
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {settings.groq_api_key}",
-            "User-Agent": "Eventora-API/1.0",
+            "User-Agent": "curl/8.5.0",
+            "Accept": "application/json",
         },
         method="POST",
     )
