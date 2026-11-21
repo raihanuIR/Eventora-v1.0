@@ -3,7 +3,16 @@ name: Deploy to Azure VM
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'apps/desktop/**'
+      - 'docs/**'
+      - 'README.md'
+      - '*.pdf'
   workflow_dispatch:
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -52,14 +61,14 @@ jobs:
           if [ -n "$VM_KEY" ]; then
             printf '%s\n' "$VM_KEY" > ~/.ssh/id_rsa
             chmod 600 ~/.ssh/id_rsa
-            ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 "${VM_USER}@${CLEAN_HOST}" "${REMOTE_PREP}
+            ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "${VM_USER}@${CLEAN_HOST}" "${REMOTE_PREP}
             ./deploy-azure.sh"
           else
             sudo apt-get update -y >/dev/null
             sudo apt-get install -y sshpass >/dev/null
             PASS_B64="$(printf '%s' "$VM_PASS" | base64 -w0)"
-            sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 "${VM_USER}@${CLEAN_HOST}" "${REMOTE_PREP}
-            (printf '%s' '${PASS_B64}' | base64 -d; echo) | sudo -S bash ./deploy-azure.sh"
+            sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "${VM_USER}@${CLEAN_HOST}" "${REMOTE_PREP}
+            (printf '%s' '${PASS_B64}' | base64 -d; echo) | sudo -S bash -c 'pkill -f "docker.*compose.*up" || true; bash ./deploy-azure.sh'"
           fi
         env:
           SSHPASS: ${{ secrets.AZURE_VM_PASSWORD }}
