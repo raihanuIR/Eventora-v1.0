@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../lib/auth';
+import { API_URL } from '../lib/config';
 import { colors, radius } from '../lib/theme';
 
 export const GOOGLE_CLIENT_ID =
@@ -65,12 +66,35 @@ export function GoogleSignInButton({
   const { signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  if (Platform.OS !== 'web') return null;
+  // On native Android/iOS, reset busy spinner if user backs out of the browser without finishing.
+  useEffect(() => {
+    if (Platform.OS === 'web' || !busy) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setTimeout(() => setBusy(false), 1200);
+      }
+    });
+    return () => sub.remove();
+  }, [busy]);
 
   const handlePress = async () => {
     if (busy) return;
     setBusy(true);
     onError?.('');
+
+    // Native Mobile (Android/iOS): open live HTTPS OAuth bridge in system browser -> redirects back to eventora://google-auth
+    if (Platform.OS !== 'web') {
+      try {
+        const base = (API_URL || 'https://eventora-bd.eastasia.cloudapp.azure.com').replace(/\/$/, '');
+        await Linking.openURL(`${base}/api/auth/google/mobile-start`);
+      } catch (e) {
+        setBusy(false);
+        onError?.((e as Error).message || 'Could not open Google Sign-In');
+      }
+      return;
+    }
+
+    // Web & Electron Desktop: Google Identity Services popup
     try {
       await loadGoogleIdentityScript();
       const oauth2 = (window as any).google?.accounts?.oauth2;

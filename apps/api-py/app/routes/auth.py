@@ -7,7 +7,8 @@ import urllib.request
 
 import asyncpg
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from .. import db
@@ -131,6 +132,65 @@ async def google_login(body: GoogleAuthBody):
             name, email, pw_hash, role,
         )
     return {"user": user, "token": sign_token(user["user_id"], user["role"])}
+
+
+@router.get("/google/mobile-start")
+async def google_mobile_start(request: Request):
+    client_id = settings.google_client_id or "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com"
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    redirect_uri = f"{proto}://{host}/api/auth/google/mobile-callback"
+    params = urllib.parse.urlencode({
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "token",
+        "scope": "openid email profile",
+        "prompt": "select_account",
+    })
+    return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+
+@router.get("/google/mobile-callback", response_class=HTMLResponse)
+async def google_mobile_callback():
+    return """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Signing in to Eventora…</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px}
+    .card{max-width:340px;width:100%;background:#18181b;border:1px solid #27272a;border-radius:16px;padding:28px 22px}
+    h1{font-size:19px;margin:0 0 8px}
+    p{font-size:13px;color:#a1a1aa;margin:0 0 18px}
+    a.btn{display:inline-block;padding:12px 22px;border-radius:10px;background:#ec4899;color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Returning to Eventora…</h1>
+    <p id="msg">Completing your Google Sign-In.</p>
+    <a id="btn" class="btn" href="eventora://login">Open Eventora</a>
+  </div>
+  <script>
+    (function () {
+      var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      var query = new URLSearchParams(window.location.search || '');
+      var token = hash.get('access_token') || query.get('access_token');
+      var err = hash.get('error') || query.get('error');
+      var target = token
+        ? 'eventora://google-auth?access_token=' + encodeURIComponent(token)
+        : 'eventora://google-auth?error=' + encodeURIComponent(err || 'cancelled');
+      document.getElementById('btn').href = target;
+      if (!token) {
+        document.getElementById('title').textContent = 'Sign-in cancelled';
+        document.getElementById('msg').textContent = 'Tap below to return to Eventora.';
+      }
+      window.location.replace(target);
+    })();
+  </script>
+</body>
+</html>"""
 
 
 @router.get("/me")
