@@ -68,7 +68,7 @@ jobs:
             sudo apt-get install -y sshpass >/dev/null
             PASS_B64="$(printf '%s' "$VM_PASS" | base64 -w0)"
             sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "${VM_USER}@${CLEAN_HOST}" "${REMOTE_PREP}
-            (printf '%s' '${PASS_B64}' | base64 -d; echo) | sudo -S bash -c 'pkill -f "docker.*compose.*up" || true; bash ./deploy-azure.sh'"
+            (printf '%s' '${PASS_B64}' | base64 -d; echo) | sudo -S bash ./deploy-azure.sh"
           fi
         env:
           SSHPASS: ${{ secrets.AZURE_VM_PASSWORD }}
