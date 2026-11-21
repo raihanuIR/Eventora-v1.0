@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: eventora
       POSTGRES_PASSWORD: eventora
@@ -14,6 +15,7 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
     ports: ["6379:6379"]
 
   # Python API. The web container proxies /api to it, and port 4000 is
@@ -22,6 +24,7 @@ services:
     build:
       context: .
       dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
     ports: ["4000:4000"]
     environment:
       DATABASE_URL: postgresql://eventora:eventora@db:5432/eventora
@@ -38,6 +41,7 @@ services:
     build:
       context: .
       dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
     ports: ["8080:80"]
     depends_on: [api]
 
