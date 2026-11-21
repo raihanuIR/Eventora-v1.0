@@ -23,6 +23,13 @@ function useWebFont(mode: string) {
     const soft = mode === 'desktop' ? 'body{overflow:hidden;user-select:none;-webkit-user-select:none;} input,textarea{user-select:text;-webkit-user-select:text;}' : '';
     style.textContent = `html,body,#root{height:100%;} body{font-family:${fontFamily};-webkit-font-smoothing:antialiased;background:${colors.bg};} *{font-family:inherit;} ::selection{background:#ffe4e6;} ${soft}`;
     document.head.appendChild(style);
+    // Bust browser favicon cache so the new Midnight Ribbon tab icon appears immediately.
+    document.querySelectorAll("link[rel*='icon']").forEach((el) => el.remove());
+    const fav = document.createElement('link');
+    fav.rel = 'icon';
+    fav.type = 'image/png';
+    fav.href = '/favicon.png?v=3';
+    document.head.appendChild(fav);
   }, [mode]);
 }
 
