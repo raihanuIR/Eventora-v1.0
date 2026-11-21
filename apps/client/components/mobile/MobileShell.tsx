@@ -9,7 +9,7 @@ import { Icon, IconName } from '../Icon';
 import { UpdateBanner } from '../UpdateBanner';
 
 /** Screens that are tab roots (the floating bottom bar is shown on these). */
-const TAB_ROOTS = ['/', '/events', '/ai', '/account', '/account/tickets'];
+const TAB_ROOTS = ['/', '/events', '/account', '/account/tickets'];
 
 const ACTIVE = '#F04444';
 const INACTIVE = '#5C6B8A';
