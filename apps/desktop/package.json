@@ -1,6 +1,6 @@
 {
   "name": "@eventora/desktop",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Eventora desktop app (Electron wrapper around the Expo web build)",
   "author": "Eventora Team",
