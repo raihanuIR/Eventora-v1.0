@@ -20,4 +20,5 @@ contextBridge.exposeInMainWorld('eventoraDesktop', {
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  startGoogleSignIn: (apiBase) => ipcRenderer.invoke('auth:google', apiBase),
 });

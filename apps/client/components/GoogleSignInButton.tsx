@@ -94,7 +94,29 @@ export function GoogleSignInButton({
       return;
     }
 
-    // Web & Electron Desktop: Google Identity Services popup
+    // Windows Desktop (Electron): open system browser -> Azure HTTPS OAuth bridge -> localhost callback
+    const desktopBridge = typeof window !== 'undefined' ? (window as any).eventoraDesktop : null;
+    if (desktopBridge?.startGoogleSignIn) {
+      try {
+        const base = (API_URL || 'https://eventora-bd.eastasia.cloudapp.azure.com').replace(/\/$/, '');
+        const resp = await desktopBridge.startGoogleSignIn(base);
+        if (!resp?.access_token) {
+          if (resp?.error && resp.error !== 'cancelled') {
+            onError?.(`Google Sign-In failed: ${resp.error}`);
+          }
+          return;
+        }
+        await signInWithGoogle({ access_token: resp.access_token });
+        router.replace((next as any) || '/');
+      } catch (e) {
+        onError?.((e as Error).message || 'Google Sign-In failed');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    // Web Browser: Google Identity Services popup
     try {
       await loadGoogleIdentityScript();
       const oauth2 = (window as any).google?.accounts?.oauth2;

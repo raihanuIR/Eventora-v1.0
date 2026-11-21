@@ -280,6 +280,49 @@ ipcMain.handle('update:install', () => {
   return { ok: true };
 });
 
+// ---- Desktop Google Sign-In via system browser + one-shot localhost callback ----
+ipcMain.handle('auth:google', async (_event, apiBase) => {
+  const base = String(apiBase || 'https://eventora-bd.eastasia.cloudapp.azure.com').replace(/\/$/, '');
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { cbServer.close(); } catch {}
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.focus();
+      }
+      resolve(result);
+    };
+
+    const cbServer = http.createServer((req, res) => {
+      const u = new URL(req.url || '/', 'http://127.0.0.1');
+      if (u.pathname !== '/__google_cb') {
+        res.writeHead(404);
+        return res.end();
+      }
+      const token = u.searchParams.get('access_token');
+      const err = u.searchParams.get('error');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(
+        token
+          ? '<!doctype html><html><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:Segoe UI,sans-serif;text-align:center"><div><h2>Signed in to Eventora!</h2><p style="color:#a1a1aa">You can close this browser tab and return to the Eventora app.</p><script>setTimeout(()=>window.close(),1200)</script></div></body></html>'
+          : '<!doctype html><html><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:Segoe UI,sans-serif;text-align:center"><div><h2>Sign-in cancelled</h2><p style="color:#a1a1aa">You can close this tab and try again in Eventora.</p></div></body></html>'
+      );
+      finish(token ? { access_token: token } : { error: err || 'cancelled' });
+    });
+
+    const timer = setTimeout(() => finish({ error: 'Google Sign-In timed out. Please try again.' }), 180000);
+
+    cbServer.listen(0, '127.0.0.1', () => {
+      const port = cbServer.address().port;
+      shell.openExternal(`${base}/api/auth/google/mobile-start?desktop_port=${port}`);
+    });
+  });
+});
+
 app.whenReady().then(async () => {
   await createWindow();
   setupAutoUpdater();

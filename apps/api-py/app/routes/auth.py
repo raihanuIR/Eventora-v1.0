@@ -135,24 +135,27 @@ async def google_login(body: GoogleAuthBody):
 
 
 @router.get("/google/mobile-start")
-async def google_mobile_start(request: Request):
+async def google_mobile_start(request: Request, desktop_port: int | None = None):
     client_id = settings.google_client_id or "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com"
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
     redirect_uri = f"{proto}://{host}/api/auth/google/mobile-callback"
-    params = urllib.parse.urlencode({
+    q = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "response_type": "token",
         "scope": "openid email profile",
         "prompt": "select_account",
-    })
+    }
+    if desktop_port and 1024 <= desktop_port <= 65535:
+        q["state"] = f"desktop:{desktop_port}"
+    params = urllib.parse.urlencode(q)
     return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
 
 
 @router.get("/google/mobile-callback", response_class=HTMLResponse)
 async def google_mobile_callback():
-    return """<!doctype html>
+    return r"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -178,9 +181,19 @@ async def google_mobile_callback():
       var query = new URLSearchParams(window.location.search || '');
       var token = hash.get('access_token') || query.get('access_token');
       var err = hash.get('error') || query.get('error');
-      var target = token
-        ? 'eventora://google-auth?access_token=' + encodeURIComponent(token)
-        : 'eventora://google-auth?error=' + encodeURIComponent(err || 'cancelled');
+      var state = hash.get('state') || query.get('state') || '';
+      var dm = /^desktop:(\d{4,5})$/.exec(state);
+      var target;
+      if (dm) {
+        var port = dm[1];
+        target = token
+          ? 'http://127.0.0.1:' + port + '/__google_cb?access_token=' + encodeURIComponent(token)
+          : 'http://127.0.0.1:' + port + '/__google_cb?error=' + encodeURIComponent(err || 'cancelled');
+      } else {
+        target = token
+          ? 'eventora://google-auth?access_token=' + encodeURIComponent(token)
+          : 'eventora://google-auth?error=' + encodeURIComponent(err || 'cancelled');
+      }
       document.getElementById('btn').href = target;
       if (!token) {
         document.getElementById('title').textContent = 'Sign-in cancelled';
