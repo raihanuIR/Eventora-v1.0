@@ -17,9 +17,8 @@ import Svg, { Path } from 'react-native-svg';
 import { api } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { getMode } from '../lib/mode';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, desk, shadow } from '../lib/theme';
 import { Icon, IconName } from '../components/Icon';
-import { Page } from '../components/Layout';
 
 interface ChatMsg {
   id: string;
@@ -91,9 +90,10 @@ function RichText({ text, isUser }: { text: string; isUser: boolean }) {
   );
 }
 
-function AiScreenBody() {
+export default function AiRoute() {
   const router = useRouter();
   const mode = getMode();
+  const isWide = mode === 'desktop' || mode === 'website';
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<any>(null);
   const [input, setInput] = useState('');
@@ -168,154 +168,186 @@ function AiScreenBody() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, Platform.OS === 'android' && kbHeight > 0 && { paddingBottom: kbHeight }]}
+      style={[
+        styles.root,
+        mode === 'desktop' && { backgroundColor: desk.workspace },
+        Platform.OS === 'android' && kbHeight > 0 && { paddingBottom: kbHeight },
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
-      {/* Clean Industry-Standard Top Bar */}
-      <View style={styles.topBar}>
-        {mode === 'mobile' ? (
-          <Pressable onPress={goBack} style={styles.topIconBtn} hitSlop={8}>
-            <Icon name="arrow-left" size={20} color={colors.text} />
-          </Pressable>
-        ) : null}
+      {/* Top Bar — compact native header on Mobile, clean centered bar on Web/Desktop */}
+      <View style={styles.topBarWrap}>
+        <View style={[styles.topBarInner, isWide && styles.colWide]}>
+          {mode === 'mobile' ? (
+            <Pressable onPress={goBack} style={styles.topIconBtn} hitSlop={8}>
+              <Icon name="arrow-left" size={20} color={colors.text} />
+            </Pressable>
+          ) : null}
 
-        <View style={styles.topCenter}>
-          <LinearGradient colors={['#09090B', '#312E81', '#EC4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.topOrb}>
-            <SparkIcon size={16} />
-          </LinearGradient>
-          <View>
-            <Text style={styles.topTitle}>Eventora AI</Text>
-            <View style={styles.statusRow}>
-              <View style={styles.liveDot} />
-              <Text style={styles.topSub}>Live events &amp; seat concierge</Text>
+          <View style={styles.topCenter}>
+            <LinearGradient
+              colors={['#09090B', '#312E81', '#EC4899']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.topOrb}
+            >
+              <SparkIcon size={16} />
+            </LinearGradient>
+            <View>
+              <Text style={styles.topTitle}>Eventora AI</Text>
+              <View style={styles.statusRow}>
+                <View style={styles.liveDot} />
+                <Text style={styles.topSub}>Live events &amp; seat concierge</Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        <Pressable
-          onPress={resetChat}
-          disabled={isEmpty || busy}
-          style={[styles.topIconBtn, (isEmpty || busy) && { opacity: 0.35 }]}
-          hitSlop={8}
-        >
-          <Icon name="rotate-ccw" size={18} color={colors.text} />
-        </Pressable>
+          <Pressable
+            onPress={resetChat}
+            disabled={isEmpty || busy}
+            style={({ hovered }: any) => [
+              styles.newChatBtn,
+              hovered && !isEmpty && { backgroundColor: '#E2E8F0' },
+              (isEmpty || busy) && { opacity: 0.35 },
+            ]}
+            hitSlop={8}
+          >
+            <Icon name="rotate-ccw" size={15} color={colors.text} />
+            {isWide && <Text style={styles.newChatText}>New chat</Text>}
+          </Pressable>
+        </View>
       </View>
 
-      {/* Scrollable Chat / Empty Welcome State */}
+      {/* Scrollable Chat / Welcome Area — centered column on Web/Desktop like ChatGPT/Claude */}
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={[
-          styles.scrollContent,
+          styles.scrollOuter,
           isEmpty && { flexGrow: 1, justifyContent: 'center' },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {isEmpty ? (
-          <View style={styles.welcomeWrap}>
-            <LinearGradient
-              colors={['#09090B', '#1E1B4B', '#7C3AED', '#EC4899']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.heroOrb}
-            >
-              <SparkIcon size={32} />
-            </LinearGradient>
-            <Text style={styles.heroTitle}>What can I help you find?</Text>
-            <Text style={styles.heroSub}>
-              Search live events by budget or city, check remaining seats, or ask anything about Eventora.
-            </Text>
+        <View style={[styles.colInner, isWide && styles.colWide]}>
+          {isEmpty ? (
+            <View style={styles.welcomeWrap}>
+              <LinearGradient
+                colors={['#09090B', '#1E1B4B', '#7C3AED', '#EC4899']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroOrb}
+              >
+                <SparkIcon size={30} />
+              </LinearGradient>
+              <Text style={[styles.heroTitle, isWide && { fontSize: 28 }]}>
+                What can I help you find?
+              </Text>
+              <Text style={styles.heroSub}>
+                Search live events by budget or city, check remaining seats, or ask anything about Eventora.
+              </Text>
 
-            <View style={styles.cardGrid}>
-              {PROMPT_CARDS.map((c) => (
-                <Pressable
-                  key={c.title}
-                  onPress={() => send(c.prompt)}
-                  style={({ pressed }) => [styles.promptCard, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
-                >
-                  <View style={[styles.promptIcon, { backgroundColor: c.bg }]}>
-                    <Icon name={c.icon} size={17} color={c.tint} />
-                  </View>
-                  <Text style={styles.promptTitle}>{c.title}</Text>
-                  <Text style={styles.promptSub} numberOfLines={2}>{c.sub}</Text>
-                </Pressable>
-              ))}
+              <View style={[styles.cardGrid, isWide && { maxWidth: 640 }]}>
+                {PROMPT_CARDS.map((c) => (
+                  <Pressable
+                    key={c.title}
+                    onPress={() => send(c.prompt)}
+                    style={({ hovered, pressed }: any) => [
+                      styles.promptCard,
+                      hovered && { borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' },
+                      pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <View style={[styles.promptIcon, { backgroundColor: c.bg }]}>
+                      <Icon name={c.icon} size={17} color={c.tint} />
+                    </View>
+                    <Text style={styles.promptTitle}>{c.title}</Text>
+                    <Text style={styles.promptSub} numberOfLines={2}>{c.sub}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
-          </View>
-        ) : (
-          messages.map((m) => {
-            const isUser = m.role === 'user';
-            return (
-              <View key={m.id} style={[styles.msgRow, isUser && styles.msgRowUser]}>
-                {!isUser && (
+          ) : (
+            <View style={{ gap: 16 }}>
+              {messages.map((m) => {
+                const isUser = m.role === 'user';
+                return (
+                  <View key={m.id} style={[styles.msgRow, isUser && styles.msgRowUser]}>
+                    {!isUser && (
+                      <LinearGradient colors={['#09090B', '#312E81']} style={styles.msgAvatar}>
+                        <SparkIcon size={13} />
+                      </LinearGradient>
+                    )}
+                    <View style={{ flex: 1, alignItems: isUser ? 'flex-end' : 'flex-start', gap: 10 }}>
+                      <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}>
+                        <RichText text={m.text} isUser={isUser} />
+                      </View>
+
+                      {m.events && m.events.length > 0 && (
+                        <View style={{ width: '100%', maxWidth: 520, gap: 8 }}>
+                          {m.events.map((ev) => (
+                            <Pressable
+                              key={ev.event_id}
+                              onPress={() => router.push(`/events/${ev.event_id}`)}
+                              style={({ hovered, pressed }: any) => [
+                                styles.evCard,
+                                hovered && { borderColor: colors.primary },
+                                pressed && { opacity: 0.9 },
+                              ]}
+                            >
+                              <View style={{ flex: 1, gap: 4 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                  {ev.category ? (
+                                    <View style={styles.evCatPill}>
+                                      <Text style={styles.evCatText}>{ev.category}</Text>
+                                    </View>
+                                  ) : null}
+                                  <Text style={styles.evSeats}>{ev.available_seats} seats left</Text>
+                                </View>
+                                <Text style={styles.evTitle} numberOfLines={1}>{ev.title}</Text>
+                                <Text style={styles.evMeta} numberOfLines={1}>
+                                  {formatDate(ev.event_date)} · {ev.venue_name}
+                                </Text>
+                                <Text style={styles.evPrice}>From {formatMoney(ev.min_price)}</Text>
+                              </View>
+                              <View style={styles.evGo}>
+                                <Icon name="arrow-right" size={16} color="#fff" />
+                              </View>
+                            </Pressable>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                );
+              })}
+
+              {busy && (
+                <View style={styles.msgRow}>
                   <LinearGradient colors={['#09090B', '#312E81']} style={styles.msgAvatar}>
                     <SparkIcon size={13} />
                   </LinearGradient>
-                )}
-                <View style={{ flex: 1, alignItems: isUser ? 'flex-end' : 'flex-start', gap: 8 }}>
-                  <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}>
-                    <RichText text={m.text} isUser={isUser} />
+                  <View style={[styles.bubble, styles.bubbleBot, { paddingVertical: 12 }]}>
+                    <Text style={{ fontSize: 13, color: colors.muted, fontWeight: '600' }}>
+                      Eventora AI is thinking…
+                    </Text>
                   </View>
-
-                  {m.events && m.events.length > 0 && (
-                    <View style={{ width: '100%', gap: 8 }}>
-                      {m.events.map((ev) => (
-                        <Pressable
-                          key={ev.event_id}
-                          onPress={() => router.push(`/events/${ev.event_id}`)}
-                          style={({ pressed }) => [styles.evCard, pressed && { opacity: 0.9 }]}
-                        >
-                          <View style={{ flex: 1, gap: 4 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              {ev.category ? (
-                                <View style={styles.evCatPill}>
-                                  <Text style={styles.evCatText}>{ev.category}</Text>
-                                </View>
-                              ) : null}
-                              <Text style={styles.evSeats}>{ev.available_seats} seats left</Text>
-                            </View>
-                            <Text style={styles.evTitle} numberOfLines={1}>{ev.title}</Text>
-                            <Text style={styles.evMeta} numberOfLines={1}>
-                              {formatDate(ev.event_date)} · {ev.venue_name}
-                            </Text>
-                            <Text style={styles.evPrice}>From {formatMoney(ev.min_price)}</Text>
-                          </View>
-                          <View style={styles.evGo}>
-                            <Icon name="arrow-right" size={16} color="#fff" />
-                          </View>
-                        </Pressable>
-                      ))}
-                    </View>
-                  )}
                 </View>
-              </View>
-            );
-          })
-        )}
-
-        {busy && (
-          <View style={styles.msgRow}>
-            <LinearGradient colors={['#09090B', '#312E81']} style={styles.msgAvatar}>
-              <SparkIcon size={13} />
-            </LinearGradient>
-            <View style={[styles.bubble, styles.bubbleBot, { paddingVertical: 12 }]}>
-              <Text style={{ fontSize: 13, color: colors.muted, fontWeight: '600' }}>Eventora AI is thinking…</Text>
+              )}
             </View>
-          </View>
-        )}
+          )}
+        </View>
       </ScrollView>
 
-      {/* Modern Floating Pill Composer (always stays cleanly above keyboard) */}
+      {/* Centered Floating Pill Composer */}
       <View
         style={[
           styles.composerOuter,
-          { paddingBottom: kbHeight > 0 ? 10 : Math.max(insets.bottom, 12) },
+          { paddingBottom: kbHeight > 0 ? 10 : isWide ? 18 : Math.max(insets.bottom, 12) },
         ]}
       >
-        <View style={styles.composerPill}>
+        <View style={[styles.composerPill, isWide && styles.colWide]}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -324,8 +356,11 @@ function AiScreenBody() {
             style={styles.input}
             multiline
             maxLength={600}
-            onSubmitEditing={() => {
-              if (Platform.OS === 'web') send();
+            onKeyPress={(e: any) => {
+              if (Platform.OS === 'web' && e.nativeEvent?.key === 'Enter' && !e.nativeEvent?.shiftKey) {
+                e.preventDefault?.();
+                send();
+              }
             }}
             returnKeyType="send"
           />
@@ -347,55 +382,50 @@ function AiScreenBody() {
   );
 }
 
-export default function AiRoute() {
-  if (getMode() === 'website') {
-    return (
-      <Page>
-        <View style={styles.webFrame}>
-          <AiScreenBody />
-        </View>
-      </Page>
-    );
-  }
-  return <AiScreenBody />;
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  webFrame: {
-    maxWidth: 840,
+  colWide: {
     width: '100%',
+    maxWidth: 780,
     alignSelf: 'center',
-    flex: 1,
-    minHeight: 600,
-    marginVertical: 24,
-    borderRadius: 22,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadow.card,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+  topBarWrap: {
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  topBarInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
   },
   topIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  newChatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 11,
+    borderRadius: 18,
+    backgroundColor: '#F1F5F9',
+  },
+  newChatText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   topCenter: {
     flex: 1,
@@ -411,7 +441,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   topTitle: {
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '800',
     color: '#0F172A',
     letterSpacing: -0.2,
@@ -433,10 +463,12 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '500',
   },
-  scrollContent: {
-    padding: 16,
-    gap: 14,
-    paddingBottom: 20,
+  scrollOuter: {
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  colInner: {
+    width: '100%',
   },
   welcomeWrap: {
     alignItems: 'center',
@@ -444,16 +476,16 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   heroOrb: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
     shadowColor: '#7C3AED',
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
   heroTitle: {
@@ -467,9 +499,9 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: '#64748B',
     textAlign: 'center',
-    maxWidth: 300,
-    lineHeight: 19,
-    marginBottom: 10,
+    maxWidth: 380,
+    lineHeight: 20,
+    marginBottom: 12,
   },
   cardGrid: {
     width: '100%',
@@ -485,12 +517,8 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    gap: 6,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    gap: 5,
+    ...shadow.card,
   },
   promptIcon: {
     width: 34,
@@ -513,7 +541,7 @@ const styles = StyleSheet.create({
   msgRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 9,
+    gap: 10,
   },
   msgRowUser: {
     justifyContent: 'flex-end',
@@ -527,9 +555,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   bubble: {
-    maxWidth: '86%',
+    maxWidth: '82%',
     borderRadius: 18,
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     paddingVertical: 11,
   },
   bubbleBot: {
@@ -559,11 +587,7 @@ const styles = StyleSheet.create({
     padding: 13,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    ...shadow.card,
   },
   evCatPill: {
     backgroundColor: '#F1F5F9',
@@ -627,7 +651,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: 36,
-    maxHeight: 100,
+    maxHeight: 110,
     fontSize: 15,
     color: '#0F172A',
     paddingTop: Platform.OS === 'ios' ? 8 : 6,
