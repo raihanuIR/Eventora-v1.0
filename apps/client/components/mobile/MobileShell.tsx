@@ -58,38 +58,41 @@ function TabBar() {
         style={styles.tab}
         android_ripple={{ color: colors.primarySoft, borderless: true, radius: 34 }}
       >
-        <View style={[styles.iconPill, active && styles.iconPillActive]}>
-          <Icon name={t.icon} size={21} color={active ? colors.primary : '#64748B'} />
+        <View style={[styles.iconBox, active && styles.iconBoxActive]}>
+          <Icon name={t.icon} size={22} color={active ? '#E11D48' : '#5B6B8C'} />
         </View>
-        <Text style={[styles.label, active && { color: colors.primary }]}>{t.label}</Text>
+        <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
+          {t.label}
+        </Text>
       </Pressable>
     );
   };
 
   return (
-    <View style={[styles.dockOuter, { paddingBottom: Math.max(insets.bottom, 10) }]} pointerEvents="box-none">
-      <View style={styles.barWrap}>
+    <View style={[styles.dockOverlay, { paddingBottom: Math.max(insets.bottom, 10) }]} pointerEvents="box-none">
+      <View style={styles.barWrap} pointerEvents="box-none">
+        {/* Frosted translucent floating pill bar overlapping content */}
         <View style={styles.bar}>
           <View style={styles.sideGroup}>{leftTabs.map(renderTab)}</View>
           <View style={styles.centerSpacer} />
           <View style={styles.sideGroup}>{rightTabs.map(renderTab)}</View>
         </View>
 
-        {/* Center raised circular AI button */}
+        {/* Center raised circular dark-navy AI orb sitting over the top edge */}
         <Pressable
           onPress={() => !aiActive && router.navigate('/ai' as any)}
           style={styles.aiSlot}
           accessibilityRole="button"
           accessibilityLabel="Open Eventora AI"
         >
-          <View style={styles.aiHalo}>
+          <View style={styles.aiOuterRing}>
             <LinearGradient
-              colors={aiActive ? ['#8B5CF6', '#EC4899', '#F97316'] : ['#09090B', '#1E1B4B', '#312E81']}
+              colors={aiActive ? ['#8B5CF6', '#EC4899', '#F97316'] : ['#060D1E', '#0B1633', '#091229']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.aiOrb}
             >
-              <AiOrbIcon size={25} />
+              <AiOrbIcon size={26} />
             </LinearGradient>
           </View>
         </Pressable>
@@ -98,7 +101,7 @@ function TabBar() {
   );
 }
 
-/** The Android app shell: native stack navigation (swipe back, slide transitions) plus a floating bottom tab bar with center AI orb. */
+/** The Android app shell: native stack navigation plus a frosted floating bottom dock overlapping content with center AI orb. */
 export function MobileShell() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
@@ -114,7 +117,7 @@ export function MobileShell() {
           screenOptions={{
             headerShown: false,
             animation: Platform.OS === 'web' ? 'none' : 'slide_from_right',
-            contentStyle: { backgroundColor: colors.bg },
+            contentStyle: { backgroundColor: colors.bg, paddingBottom: showTabs ? 92 : 0 },
           }}
         />
       </View>
@@ -124,31 +127,35 @@ export function MobileShell() {
 }
 
 const styles = StyleSheet.create({
-  dockOuter: {
-    backgroundColor: 'transparent',
-    paddingHorizontal: 12,
-    paddingTop: 18,
+  dockOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 10,
+    zIndex: 50,
   },
   barWrap: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'flex-end',
+    paddingTop: 22,
   },
   bar: {
     width: '100%',
-    height: 66,
+    height: 70,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderRadius: 30,
-    paddingHorizontal: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    borderRadius: 34,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.9)',
-    shadowColor: '#09090B',
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 12,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 14,
   },
   sideGroup: {
     flex: 1,
@@ -157,7 +164,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
   },
   centerSpacer: {
-    width: 72,
+    width: 78,
   },
   tab: {
     flex: 1,
@@ -165,44 +172,50 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  iconPill: {
+  iconBox: {
     width: 44,
-    height: 28,
-    borderRadius: 14,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconPillActive: {
-    backgroundColor: colors.primarySoft,
+  iconBoxActive: {
+    backgroundColor: 'rgba(251, 146, 60, 0.16)',
   },
   label: {
-    fontSize: 11,
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#5B6B8C',
+  },
+  labelActive: {
+    color: '#E11D48',
     fontWeight: '700',
-    color: '#64748B',
   },
   aiSlot: {
     position: 'absolute',
-    top: -20,
+    top: 0,
     alignSelf: 'center',
-    zIndex: 10,
+    zIndex: 20,
   },
-  aiHalo: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: '#FFFFFF',
+  aiOuterRing: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#09090B',
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
+    shadowColor: '#060D1E',
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 16,
+    elevation: 18,
   },
   aiOrb: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
