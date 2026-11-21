@@ -213,11 +213,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
+    // Web/WebView: no square tap highlight or focus box around the pressed tab.
+    ...(Platform.OS === 'web'
+      ? ({ outlineStyle: 'none', outlineWidth: 0, WebkitTapHighlightColor: 'transparent' } as any)
+      : {}),
   },
   iconBox: {
     width: 44,
     height: 34,
-    borderRadius: 999,
+    borderRadius: 17, // exact half-height: always a clean pill, never squared off
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
