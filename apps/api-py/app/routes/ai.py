@@ -47,77 +47,42 @@ def _parse_json_reply(raw: str) -> dict | None:
         return None
 
 
-def _call_gemini_sync(system_prompt: str, user_prompt: str) -> dict | None:
-    if not settings.gemini_api_key:
+def _call_openrouter_sync(system_prompt: str, user_prompt: str) -> dict | None:
+    if not settings.openrouter_api_key:
         return None
-    if settings.gemini_api_key.startswith("AQ."):
-        url = (
-            "https://aiplatform.googleapis.com/v1/publishers/google/models/"
-            f"gemini-2.5-flash:generateContent?key={settings.gemini_api_key}"
-        )
-    else:
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-2.5-flash:generateContent?key={settings.gemini_api_key}"
-        )
-    payload = {
-        "systemInstruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {
+    for model in (
+        "openrouter/free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "google/gemma-4-31b-it:free",
+    ):
+        payload = {
+            "model": model,
             "temperature": 0.35,
-            "maxOutputTokens": 500,
-            "responseMimeType": "application/json",
-        },
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=14) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        text = body["candidates"][0]["content"]["parts"][0]["text"]
-        return _parse_json_reply(text)
-    except Exception as exc:  # noqa: BLE001
-        print("gemini error:", repr(exc))
-        return None
-
-
-def _call_groq_sync(system_prompt: str, user_prompt: str) -> dict | None:
-    if not settings.groq_api_key:
-        return None
-    url = "https://api.groq.com/openai/v1/chat/completions"
-    payload = {
-        "model": "openai/gpt-oss-20b",
-        "temperature": 0.35,
-        "max_tokens": 500,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {settings.groq_api_key}",
-            "User-Agent": "curl/8.5.0",
-            "Accept": "application/json",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=14) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        text = body["choices"][0]["message"]["content"]
-        return _parse_json_reply(text)
-    except Exception as exc:  # noqa: BLE001
-        print("groq error:", repr(exc))
-        return None
+            "max_tokens": 1500,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {settings.openrouter_api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            text = body["choices"][0]["message"]["content"] or ""
+            parsed = _parse_json_reply(text)
+            if parsed and isinstance(parsed.get("reply"), str):
+                return parsed
+        except Exception as exc:  # noqa: BLE001
+            print("openrouter error:", model, repr(exc))
+    return None
 
 
 def _smart_fallback(message: str, events: list[dict], user_info: dict | None) -> tuple[str, list[int]]:
@@ -261,7 +226,7 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
                 ],
             }
 
-    if settings.gemini_api_key or settings.groq_api_key:
+    if settings.openrouter_api_key:
         catalog_summary = [
             {
                 "event_id": e["event_id"],
@@ -296,12 +261,9 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
             f"USER_MESSAGE: {body.message}"
         )
 
-        # Primary: Gemini 2.5 Flash; Automatic Backup: Groq Llama 3.3 70B
-        provider = "gemini"
-        ai_res = await asyncio.to_thread(_call_gemini_sync, system_prompt, user_prompt)
-        if not (ai_res and isinstance(ai_res.get("reply"), str)):
-            provider = "groq"
-            ai_res = await asyncio.to_thread(_call_groq_sync, system_prompt, user_prompt)
+        # OpenRouter (free models) -> built-in matcher
+        provider = "openrouter"
+        ai_res = await asyncio.to_thread(_call_openrouter_sync, system_prompt, user_prompt)
 
         if ai_res and isinstance(ai_res.get("reply"), str):
             raw_ids = ai_res.get("event_ids") or []
