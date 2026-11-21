@@ -1,7 +1,10 @@
 import asyncio
 import json
 import re
+import time
+import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 
 import jwt
 from fastapi import APIRouter, Header
@@ -47,22 +50,30 @@ def _parse_json_reply(raw: str) -> dict | None:
         return None
 
 
-def _call_openrouter_sync(system_prompt: str, user_prompt: str) -> dict | None:
+# Ordered by benchmark (speed + valid JSON). Free models change; keep this list short.
+_MODELS = (
+    "nvidia/nemotron-3.5-super-vl:free",
+    "particle-ai/particle-1:free",
+    "recursive/flint-v1.0:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+)
+_COOLDOWN: dict[str, float] = {}  # model -> monotonic time until which it is skipped
+_TIMEOUT_S = 10
+
+
+def _call_openrouter_sync(system_prompt: str, messages: list[dict]) -> tuple[dict | None, str | None]:
     if not settings.openrouter_api_key:
-        return None
-    for model in (
-        "openrouter/free",
-        "nvidia/nemotron-3.5-lightning:free",
-        "google/gemma-4-31b-it:free",
-    ):
+        return None, None
+    now = time.monotonic()
+    for model in _MODELS:
+        if _COOLDOWN.get(model, 0) > now:
+            continue
         payload = {
             "model": model,
-            "temperature": 0.35,
-            "max_tokens": 1500,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "temperature": 0.3,
+            "max_tokens": 700,
+            "messages": [{"role": "system", "content": system_prompt}, *messages],
         }
         req = urllib.request.Request(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -74,15 +85,65 @@ def _call_openrouter_sync(system_prompt: str, user_prompt: str) -> dict | None:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=25) as resp:
+            with urllib.request.urlopen(req, timeout=_TIMEOUT_S) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
             text = body["choices"][0]["message"]["content"] or ""
             parsed = _parse_json_reply(text)
             if parsed and isinstance(parsed.get("reply"), str):
-                return parsed
+                return parsed, model
+            _COOLDOWN[model] = time.monotonic() + 60  # bad/empty output
+        except urllib.error.HTTPError as exc:
+            _COOLDOWN[model] = time.monotonic() + (180 if exc.code == 429 else 60)
+            print("openrouter error:", model, exc.code)
         except Exception as exc:  # noqa: BLE001
+            _COOLDOWN[model] = time.monotonic() + 60
             print("openrouter error:", model, repr(exc))
-    return None
+    return None, None
+
+
+def _filter_events(message: str, events: list[dict]) -> tuple[list[dict], bool]:
+    """Narrow the catalog in code (budget, category, city, date) so the LLM sees only relevant events.
+    Returns (events, matched); matched is False when nothing fit and the full list is returned."""
+    q = message.lower()
+    today = (datetime.now(timezone.utc) + timedelta(hours=6)).date()  # Dhaka time
+    events = [e for e in events if e["event_date"] >= today.isoformat()]  # never suggest past events
+    out = list(events)
+
+    m = re.search(r"(?:under|below|max|within|upto|up to|less than|<)\s*(\d{2,6})", q) or re.search(
+        r"(\d{2,6})\s*(?:bdt|tk|taka|৳)", q
+    )
+    if m:
+        cap = int(m.group(1))
+        out = [e for e in out if float(e["min_price"] or 0) <= cap]
+
+    for cat in {str(e["category"]).lower() for e in events if e.get("category")}:
+        if cat and cat in q:
+            out = [e for e in out if str(e["category"]).lower() == cat]
+            break
+    for city in {str(e["city"]).lower() for e in events if e.get("city")}:
+        if city and city in q:
+            out = [e for e in out if str(e["city"]).lower() == city]
+            break
+
+    want: set[str] | None = None
+    if "tomorrow" in q or re.search(r"kal", q) or "কাল" in q:
+        want = {(today + timedelta(days=1)).isoformat()}
+    elif "today" in q or "tonight" in q or re.search(r"aj", q) or "আজ" in q:
+        want = {today.isoformat()}
+    elif "weekend" in q:
+        want = {
+            (today + timedelta(days=d)).isoformat()
+            for d in range(0, 8)
+            if (today + timedelta(days=d)).weekday() in (4, 5)  # Fri, Sat
+        }
+    elif "this week" in q or "next 7" in q:
+        want = {(today + timedelta(days=d)).isoformat() for d in range(0, 8)}
+    if want is not None:
+        out = [e for e in out if e["event_date"] in want]
+
+    if out:
+        return out, True
+    return events, False
 
 
 def _smart_fallback(message: str, events: list[dict], user_info: dict | None) -> tuple[str, list[int]]:
@@ -227,43 +288,54 @@ async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=N
             }
 
     if settings.openrouter_api_key:
+        shortlist, matched = _filter_events(body.message, events)
+        shortlist = shortlist[:8]
         catalog_summary = [
             {
-                "event_id": e["event_id"],
+                "id": e["event_id"],
                 "title": e["title"],
-                "category": e["category"],
+                "cat": e["category"],
                 "date": e["event_date"],
-                "time": e["start_time"],
+                "time": e["start_time"][:5],
                 "venue": f"{e['venue_name']}, {e['city']}",
-                "min_price_bdt": e["min_price"],
-                "max_price_bdt": e["max_price"],
-                "available_seats": e["available_seats"],
-                "tiers": tiers_by_event.get(e["event_id"], []),
+                "min": e["min_price"],
+                "left": e["available_seats"],
+                "tiers": [
+                    f"{t['tier']} {int(t['price_bdt'])} BDT ({t['available']} left)"
+                    for t in tiers_by_event.get(e["event_id"], [])
+                ],
             }
-            for e in events
+            for e in shortlist
         ]
-        hist_text = "\n".join(f"{t.role}: {t.text}" for t in body.history[-6:])
+        today_str = (datetime.now(timezone.utc) + timedelta(hours=6)).strftime("%A %Y-%m-%d")
         system_prompt = (
-            "You are Eventora AI, a sharp, friendly, concise concierge for Eventora (event ticketing & 3D seat reservation). "
+            "You are Eventora AI, a concise concierge for Eventora (event ticketing & 3D seat reservation).\n"
             "Rules:\n"
-            "1. ONLY recommend events, prices, venues, and seat tiers from the LIVE_EVENTS JSON provided. NEVER invent fake events or prices.\n"
-            "2. Reply in the SAME language the user writes in (English, Bangla, or Banglish).\n"
-            "3. Keep replies concise (2-4 sentences), helpful, and use **bold** for event names, prices, and key numbers.\n"
-            "4. Platform facts: seats lock for 10 minutes via Redis during checkout; confirmed orders generate scannable QR tickets "
-            "(and printable A4 / 80mm counter passes on Desktop); venues have interactive 3D WebGL auditorium previews; "
-            "organizers pay 5% online / 2% box-office platform commission.\n"
-            "5. Respond ONLY with valid JSON: {\"reply\": \"...\", \"event_ids\": [up to 3 matching integer event_ids]}."
+            "1. Use ONLY the LIVE_EVENTS provided. Never invent events, prices, dates or seats.\n"
+            "2. Reply in the user's language (English, Bangla or Banglish), 2-4 sentences, **bold** event names and prices (BDT).\n"
+            "3. Platform facts: seats lock 10 minutes during checkout; confirmed orders give scannable QR tickets; "
+            "venues have 3D seat previews; organizers pay 5% online / 2% box-office commission.\n"
+            "4. If NO_EXACT_MATCH is true, say nothing matched exactly and suggest the closest events.\n"
+            '5. Output ONLY JSON: {"reply": "...", "event_ids": [up to 3 ids from LIVE_EVENTS]}.'
         )
-        user_prompt = (
-            f"USER_CONTEXT: {json.dumps(user_info) if user_info else 'Guest'}\n"
-            f"LIVE_EVENTS: {json.dumps(catalog_summary)}\n"
-            f"RECENT_CHAT:\n{hist_text}\n"
-            f"USER_MESSAGE: {body.message}"
+        context = (
+            f"TODAY: {today_str}\n"
+            f"USER: {json.dumps(user_info) if user_info else 'Guest'}\n"
+            f"NO_EXACT_MATCH: {str(not matched).lower()}\n"
+            f"LIVE_EVENTS: {json.dumps(catalog_summary, ensure_ascii=False)}"
         )
+        messages = [
+            {"role": "assistant" if t.role in ("assistant", "ai", "bot", "model") else "user", "content": t.text[:500]}
+            for t in body.history[-4:]
+            if t.text
+        ]
+        messages.append({"role": "user", "content": f"{context}\n\nQUESTION: {body.message}"})
 
-        # OpenRouter (free models) -> built-in matcher
-        provider = "openrouter"
-        ai_res = await asyncio.to_thread(_call_openrouter_sync, system_prompt, user_prompt)
+        # OpenRouter (free models, benchmarked order) -> built-in matcher
+        t0 = time.monotonic()
+        ai_res, provider = await asyncio.to_thread(_call_openrouter_sync, system_prompt, messages)
+        print(f"ai: model={provider} ms={int((time.monotonic() - t0) * 1000)} shortlist={len(shortlist)}")
+        provider = provider or "openrouter"
 
         if ai_res and isinstance(ai_res.get("reply"), str):
             raw_ids = ai_res.get("event_ids") or []
