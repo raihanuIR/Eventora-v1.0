@@ -177,8 +177,8 @@ function AiScreenBody() {
         )}
       </ScrollView>
 
-      {/* Composer */}
-      <View style={styles.composerWrap}>
+      {/* Composer (lifted above the floating bottom bar on mobile) */}
+      <View style={[styles.composerWrap, getMode() === 'mobile' && { marginBottom: 112, borderBottomWidth: 1, borderBottomColor: colors.border }]}>
         <TextInput
           value={input}
           onChangeText={setInput}

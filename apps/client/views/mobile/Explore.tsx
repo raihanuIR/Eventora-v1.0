@@ -88,7 +88,7 @@ export default function MobileExplore() {
           data={shown}
           keyExtractor={(e) => String(e.event_id)}
           renderItem={({ item }) => <EventRow event={item} onPress={() => router.push(`/events/${item.event_id}`)} />}
-          contentContainerStyle={{ paddingTop: 12, paddingBottom: 20 }}
+          contentContainerStyle={{ paddingTop: 12, paddingBottom: 120 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[colors.primary]} />}
           ListEmptyComponent={<EmptyState icon="search" title="No events found" text="Try another search or category." action={<Button title="Clear filters" variant="secondary" onPress={() => { setQ(''); setCategory('All'); setCity('All'); setOnlyAvailable(false); }} />} />}
         />

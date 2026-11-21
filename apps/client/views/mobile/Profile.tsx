@@ -98,7 +98,7 @@ export default function MobileProfile() {
   ];
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
       <LargeTitle title="Profile" />
       <View style={{ paddingHorizontal: 20, gap: 22, paddingTop: 6 }}>
         <View style={styles.me}>
