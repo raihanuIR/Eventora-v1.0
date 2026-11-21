@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="apps/client/assets/icon.png" alt="Eventora Logo" width="96" height="96" style="border-radius: 22px;" />
-  <h1>Eventora</h1>
-  <p><strong>Event Ticketing, Live 3D Venues &amp; Real-Time Seat Reservation Platform</strong></p>
+  <img src="docs/assets/hero-banner.png" alt="Eventora — Event Ticketing, Live 3D Venues & Real-Time Seat Reservation Platform" width="100%" />
+
+  <br /><br />
 
   <p>
     <a href="https://eventora-bd.eastasia.cloudapp.azure.com">
@@ -27,6 +27,12 @@
 | **Android Mobile (`.apk`)** | [**Download Latest Android APK**](https://github.com/raihanuIR/Eventora-Releases/releases/latest) | Built-in (`expo-updates` — OTA updates inside the app) |
 
 > **Tip for Android APK:** Download the `.apk` asset from the [Latest Release](https://github.com/raihanuIR/Eventora-Releases/releases/latest) (or from your Expo EAS build link) and install it once — all future UI &amp; feature updates download automatically inside the app.
+
+---
+
+<div align="center">
+  <img src="docs/assets/platforms-showcase.png" alt="Eventora Platform Capabilities & Live Architecture" width="100%" />
+</div>
 
 ---
 
