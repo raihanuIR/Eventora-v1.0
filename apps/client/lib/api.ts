@@ -135,4 +135,7 @@ export const api = {
   adminPayouts: () => request<any>('/admin/payouts'),
   recordPayout: (data: { organizer_id: number; amount: number; method: string; reference?: string; note?: string }) =>
     request<any>('/admin/payouts', json(data)),
+  // ai concierge
+  aiChat: (message: string, history: { role: string; text: string }[] = []) =>
+    request<{ reply: string; events: any[]; powered_by: string }>('/ai/chat', json({ message, history })),
 };

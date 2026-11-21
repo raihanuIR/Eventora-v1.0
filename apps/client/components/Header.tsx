@@ -20,6 +20,7 @@ export function Logo({ onPress, light }: { onPress?: () => void; light?: boolean
 const NAV = [
   { label: 'Events', to: '/events' },
   { label: 'Venues', to: '/venues' },
+  { label: 'Eventora AI', to: '/ai' },
   { label: 'How it works', to: '/how-it-works' },
 ];
 

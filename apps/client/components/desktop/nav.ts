@@ -13,6 +13,7 @@ export function navFor(role: Role | null): DeskNavSection[] {
         { label: 'Home', to: '/', icon: 'home', exact: true, hint: 'Start hub and overview' },
         { label: 'Events', to: '/events', icon: 'calendar', hint: 'Find events and book seats' },
         { label: 'Venues', to: '/venues', icon: 'map-pin' },
+        { label: 'Eventora AI', to: '/ai', icon: 'zap', hint: 'Ask AI to find events & seats' },
       ],
     },
   ];
