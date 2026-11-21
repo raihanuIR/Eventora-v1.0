@@ -34,7 +34,7 @@ function AiSparkIcon({ size = 28 }: { size?: number }) {
 function buildNotchedPillPath(w: number, h: number, notchDepth: number) {
   const r = h / 2;
   const cx = w / 2;
-  const halfSpan = Math.min(68, Math.max(54, w * 0.185));
+  const halfSpan = Math.min(62, Math.max(52, w * 0.165));
   const c1 = halfSpan * 0.62;
   const c2 = halfSpan * 0.56;
 
@@ -60,9 +60,9 @@ function TabBar() {
 
   const barW = Math.max(300, Math.min(winW - 20, 520));
   const barH = 74;
-  const orbSize = 64;
-  const topRise = 26; // how far the orb rises above the top edge of the pill
-  const notchDepth = 48; // smooth circular valley hugging the orb with ~8px uniform gap
+  const orbSize = 66;
+  const topRise = 36; // ~55% of the dark circle rises cleanly above the white bar
+  const notchDepth = 38; // shallow smooth cradle hugging the lower ~45% of the orb with ~8px gap
   const svgPad = 14; // room for soft drop shadow around the SVG pill
 
   const pillD = buildNotchedPillPath(barW, barH, notchDepth);
@@ -127,7 +127,7 @@ function TabBar() {
         {/* Tab buttons aligned inside the left & right wings of the notched pill */}
         <View style={[styles.tabsRow, { top: topRise, height: barH }]}>
           <View style={styles.wing}>{leftTabs.map(renderTab)}</View>
-          <View style={{ width: Math.min(116, barW * 0.30) }} />
+          <View style={{ width: 82 }} />
           <View style={styles.wing}>{rightTabs.map(renderTab)}</View>
         </View>
 
@@ -141,7 +141,7 @@ function TabBar() {
               height: orbSize,
               borderRadius: orbSize / 2,
               left: (barW - orbSize) / 2,
-              top: 2,
+              top: 0,
             },
             aiActive && styles.orbActive,
             pressed && { transform: [{ scale: 0.95 }] },
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 18,
   },
   wing: {
     flex: 1,
@@ -215,14 +215,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   iconBox: {
-    width: 50,
+    width: 44,
     height: 34,
-    borderRadius: 17,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconBoxActive: {
-    backgroundColor: 'rgba(254, 240, 224, 0.95)',
+    backgroundColor: 'rgba(254, 240, 224, 0.92)',
   },
   label: {
     fontSize: 12,
