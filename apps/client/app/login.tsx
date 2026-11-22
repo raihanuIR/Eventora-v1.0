@@ -49,6 +49,9 @@ export default function Login() {
       <Input label="Email" icon="mail" placeholder="you@example.com" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
       <Input label="Password" icon="lock" placeholder="Your password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} onSubmitEditing={submit} />
       <ErrorText>{error}</ErrorText>
+      <Pressable onPress={() => router.push('/forgot-password')} style={{ alignSelf: 'flex-end', marginTop: -6 }}>
+        <Text style={styles.switchLink}>Forgot password?</Text>
+      </Pressable>
       <Button title="Log in" size="lg" onPress={submit} loading={busy} disabled={!email || !password} />
 
       {__DEV__ && (

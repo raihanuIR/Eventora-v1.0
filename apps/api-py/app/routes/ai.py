@@ -7,10 +7,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Request
 from pydantic import BaseModel, Field
 
-from .. import db
+from .. import db, ratelimit
 from ..config import settings
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -224,8 +224,11 @@ def _smart_fallback(message: str, events: list[dict], user_info: dict | None) ->
 
 
 @router.post("/chat")
-async def ai_chat(body: AiChatBody, authorization: str | None = Header(default=None)):
+async def ai_chat(body: AiChatBody, request: Request, authorization: str | None = Header(default=None)):
     uid = _optional_user_id(authorization)
+    # The shared free-tier model key is the scarce resource: cap each caller, and everyone together.
+    await ratelimit.hit("ai-user", f"u{uid}" if uid else f"ip{ratelimit.client_ip(request)}", 20, 600)
+    await ratelimit.hit("ai-all", "global", 400, 3600)
     rows = await db.fetch(
         """SELECT e.event_id, e.title, e.category, e.description,
                   e.event_date::text AS event_date, e.start_time::text AS start_time,

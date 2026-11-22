@@ -3,7 +3,9 @@ import socketio
 from .constants import SOCKET_ENGAGE_UPDATE, SOCKET_JOIN_EVENT, SOCKET_LEAVE_EVENT, SOCKET_SEAT_UPDATE
 
 # NFR4: real-time seat map. Same event names as the Node API, so the client is unchanged.
-sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*")
+from .config import settings
+
+sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins=settings.cors_origins if settings.cors_origins != ["*"] else "*")
 
 
 @sio.on(SOCKET_JOIN_EVENT)

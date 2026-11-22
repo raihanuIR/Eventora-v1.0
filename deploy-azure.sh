@@ -39,6 +39,7 @@ JWT_SECRET=${SECRET}
 ADMIN_EMAIL=eastwest1822@gmail.com
 GOOGLE_CLIENT_ID=868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com
 PAYMENT_PROVIDER=sandbox
+DB_PASSWORD=$(openssl rand -hex 24)
 EOF
   echo "Created .env with generated JWT_SECRET and ADMIN_EMAIL=eastwest1822@gmail.com"
 fi

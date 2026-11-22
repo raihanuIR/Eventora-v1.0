@@ -13,9 +13,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 
-from .. import db
+from .. import db, ratelimit
 from ..auth import AuthUser, require_auth, sign_token
 from ..config import settings
+from ..ratelimit import client_ip
 from .roles import notify
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -26,6 +27,15 @@ class RegisterBody(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     phone: str | None = None
+
+
+class ForgotBody(BaseModel):
+    email: str = Field(default="", max_length=254)
+
+
+class ResetBody(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    password: str = Field(min_length=8, max_length=200)
 
 
 class LoginBody(BaseModel):
@@ -69,7 +79,8 @@ async def _send_verification(user_id: int, name: str, email: str) -> None:
 # FR1: customers self-register. Nobody becomes ADMIN here: the designated ADMIN_EMAIL is promoted
 # only after it proves it owns the address (verification link or Google sign-in).
 @router.post("/register", status_code=201)
-async def register(body: RegisterBody):
+async def register(body: RegisterBody, request: Request):
+    await ratelimit.hit("register", client_ip(request), 10, 3600)
     email = body.email.strip().lower()
     hashed = await asyncio.to_thread(_hash, body.password)  # bcrypt is CPU-bound
     try:
@@ -134,10 +145,15 @@ async def resend_verification(user: AuthUser = Depends(require_auth())):
 
 
 @router.post("/login")
-async def login(body: LoginBody):
+async def login(body: LoginBody, request: Request):
+    ip = client_ip(request)
+    acct = f"{ip}:{body.email.strip().lower()[:254]}"
+    await ratelimit.hit("login-ip", ip, 40, 900)    # one address trying many accounts
+    await ratelimit.hit("login-acct", acct, 8, 900)  # one address hammering one account
     row = await db.fetchrow("SELECT * FROM users WHERE lower(email)=lower($1)", body.email.strip())
     if not row or not await asyncio.to_thread(_check, body.password, row["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
+    await ratelimit.reset("login-acct", acct)
     if (settings.admin_email and row["email"].lower() == settings.admin_email
             and row["role"] != "ADMIN" and row["email_verified"]):
         row = await db.fetchrow("UPDATE users SET role='ADMIN' WHERE user_id=$1 RETURNING *", row["user_id"])
@@ -308,6 +324,56 @@ async def update_me(body: ProfileBody, user: AuthUser = Depends(require_auth()))
 class PasswordBody(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8)
+
+
+# Forgot password: always answers the same way, so it cannot be used to find out who has an account.
+@router.post("/forgot-password")
+async def forgot_password(body: ForgotBody, request: Request):
+    ip = client_ip(request)
+    email = body.email.strip().lower()
+    await ratelimit.hit("forgot-ip", ip, 10, 3600)
+    if email:
+        await ratelimit.hit("forgot-acct", email, 3, 3600)
+    row = await db.fetchrow("SELECT user_id, name, email FROM users WHERE lower(email)=$1", email) if email else None
+    if row:
+        token = secrets.token_urlsafe(32)
+        await db.execute("UPDATE password_reset_tokens SET used_at = now() WHERE user_id=$1 AND used_at IS NULL", row["user_id"])
+        await db.execute(
+            "INSERT INTO password_reset_tokens (token_hash, user_id, expires_at) VALUES ($1,$2, now() + interval '1 hour')",
+            _token_hash(token), row["user_id"],
+        )
+        link = f"{settings.public_web_url.rstrip('/')}/reset-password?token={token}"
+        notify(
+            row["email"],
+            "Reset your Eventora password",
+            f"Hi {row['name']},\n\nSomeone asked to reset the password for this Eventora account. Choose a new one here:\n{link}\n\n"
+            "This link works for 1 hour and only once. If it was not you, ignore this email and your password stays the same.\n",
+        )
+    return {"ok": True}
+
+
+@router.post("/reset-password")
+async def reset_password(body: ResetBody, request: Request):
+    await ratelimit.hit("reset-ip", client_ip(request), 20, 3600)
+    token_hash = _token_hash(body.token)
+    row = await db.fetchrow(
+        "SELECT user_id FROM password_reset_tokens WHERE token_hash=$1 AND used_at IS NULL AND expires_at > now()", token_hash
+    )
+    if not row:
+        raise HTTPException(400, "This reset link is invalid or has expired. Request a new one.")
+    hashed = await asyncio.to_thread(_hash, body.password)
+    # one atomic claim of the token, so two parallel requests cannot both use it
+    claimed = await db.fetchval(
+        "UPDATE password_reset_tokens SET used_at = now() WHERE token_hash=$1 AND used_at IS NULL RETURNING user_id", token_hash
+    )
+    if not claimed:
+        raise HTTPException(400, "This reset link is invalid or has expired. Request a new one.")
+    # following the emailed link proves the mailbox is theirs; every older session is signed out
+    await db.execute(
+        "UPDATE users SET password_hash=$2, password_changed_at=now(), email_verified=TRUE WHERE user_id=$1", claimed, hashed
+    )
+    await db.execute("UPDATE password_reset_tokens SET used_at = now() WHERE user_id=$1 AND used_at IS NULL", claimed)
+    return {"ok": True}
 
 
 @router.post("/change-password")

@@ -20,6 +20,22 @@ function readFile(file: File): Promise<string> {
   });
 }
 
+/**
+ * Phone: pick a photo from the gallery and shrink it before upload (logos are small; a 12 MP photo would blow the limit).
+ * Returns a PNG data URL, or null if the picker was dismissed. The picker modules are native, so they are required lazily.
+ */
+async function pickLogoOnPhone(): Promise<string | null> {
+  const ImagePicker = require('expo-image-picker');
+  const Manipulator = require('expo-image-manipulator');
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  if (r.canceled || !r.assets?.length) return null;
+  const a = r.assets[0];
+  const actions = a.width && a.width > 600 ? [{ resize: { width: 600 } }] : [];
+  const out = await Manipulator.manipulateAsync(a.uri, actions, { format: Manipulator.SaveFormat.PNG, base64: true });
+  if (!out.base64) throw new Error('Could not read that image');
+  return `data:image/png;base64,${out.base64}`;
+}
+
 /** Organizer panel: add, edit and remove the sponsors shown on the event page and printed on tickets. */
 export function SponsorsPanel({ eventId }: { eventId: number }) {
   const [list, setList] = useState<Sponsor[]>([]);
@@ -62,6 +78,19 @@ export function SponsorsPanel({ eventId }: { eventId: number }) {
     setEditing(s.sponsor_id); setName(s.name); setTier(s.tier); setLogo(s.logo_url ?? ''); setLink(s.link_url ?? '');
   };
 
+  const pickOnPhone = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const data = await pickLogoOnPhone();
+      if (data) setLogo((await api.uploadSponsorLogo(data)).url);
+    } catch (e) {
+      setError((e as Error).message || 'Could not upload that image');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onFile = async (ev: any) => {
     const file: File | undefined = ev.target.files?.[0];
     ev.target.value = '';
@@ -75,7 +104,7 @@ export function SponsorsPanel({ eventId }: { eventId: number }) {
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
-  const canPick = Platform.OS === 'web' && uploadEnabled;
+  const canPick = uploadEnabled;
 
   return (
     <Panel title="Sponsors">
@@ -111,9 +140,9 @@ export function SponsorsPanel({ eventId }: { eventId: number }) {
         <Input label="Logo link (https)" value={logo} onChangeText={setLogo} placeholder="https://…" autoCapitalize="none" />
         {canPick && (
           <View style={{ alignSelf: 'flex-start' }}>
-            <Button title={busy ? 'Uploading…' : 'Upload a logo instead'} size="sm" variant="secondary" disabled={busy} onPress={() => fileRef.current?.click()} />
+            <Button title={busy ? 'Uploading…' : 'Upload a logo instead'} size="sm" variant="secondary" disabled={busy} onPress={() => (Platform.OS === 'web' ? fileRef.current?.click() : pickOnPhone())} />
             {/* the web file picker; RN has no picker without a native rebuild */}
-            {React.createElement('input', { ref: fileRef, type: 'file', accept: 'image/png,image/jpeg,image/webp', onChange: onFile, style: { display: 'none' } })}
+            {Platform.OS === 'web' && React.createElement('input', { ref: fileRef, type: 'file', accept: 'image/png,image/jpeg,image/webp', onChange: onFile, style: { display: 'none' } })}
           </View>
         )}
         <Input label="Website (optional)" value={link} onChangeText={setLink} placeholder="https://…" autoCapitalize="none" />

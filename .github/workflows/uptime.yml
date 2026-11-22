@@ -1,0 +1,22 @@
+name: Uptime check
+
+# Every 15 minutes: if the live API does not answer, this run fails and GitHub emails the repository owner.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the live API
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' https://eventora-bd.eastasia.cloudapp.azure.com/api/health || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "Eventora API is not healthy" >&2
+          exit 1

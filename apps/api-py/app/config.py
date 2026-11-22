@@ -41,6 +41,7 @@ class Settings:
     # Reminder / follow-up emails: stay under the mail provider's daily cap (Brevo free = 300/day)
     reminder_daily_limit = int(os.getenv("REMINDER_DAILY_LIMIT", "250"))
     reminder_interval_s = int(os.getenv("REMINDER_INTERVAL_SECONDS", "600"))
+    cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()] or ["*"]
     # Sponsor logo hosting (Cloudinary free plan). Format: cloudinary://<api_key>:<api_secret>@<cloud_name>
     cloudinary_url = os.getenv("CLOUDINARY_URL", "")
 

@@ -136,6 +136,8 @@ export const api = {
   deleteQuestion: (eventId: number, id: number) => request<{ ok: boolean }>(`/events/${eventId}/questions/${id}`, { method: 'DELETE' }),
   updateTicketName: (ticketId: number, attendee_name: string) =>
     request<{ ticket_id: number; attendee_name: string | null }>(`/tickets/${ticketId}`, { method: 'PATCH', body: JSON.stringify({ attendee_name }) }),
+  forgotPassword: (email: string) => request<{ ok: boolean }>('/auth/forgot-password', json({ email })),
+  resetPassword: (token: string, password: string) => request<{ ok: boolean }>('/auth/reset-password', json({ token, password })),
   resendVerification: () => request<{ ok: boolean; already_verified?: boolean }>('/auth/resend-verification', { method: 'POST' }),
   // roles: requests and invitations
   applyOrganizer: (message: string) => request<any>('/roles/requests', json({ message })),

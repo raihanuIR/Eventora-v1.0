@@ -26,6 +26,13 @@ async def current_role(user_id: int) -> str | None:
     return row["role"] if row else None
 
 
+async def password_changed_since(user_id: int, issued_at: int) -> bool:
+    """True if the password was reset after this token was issued (so old sessions die after a reset)."""
+    return bool(await db.fetchval(
+        "SELECT date_trunc('second', password_changed_at) > to_timestamp($2) FROM users WHERE user_id=$1", user_id, issued_at
+    ))
+
+
 def require_auth(*roles: str):
     """FastAPI dependency: `user: AuthUser = Depends(require_auth("ADMIN"))`."""
 
@@ -36,11 +43,14 @@ def require_auth(*roles: str):
         try:
             data = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
             user = AuthUser(user_id=int(data["user_id"]), role=str(data["role"]))
+            issued_at = int(data.get("iat", 0))
         except Exception:
             raise HTTPException(401, "Invalid token")
         role = await current_role(user.user_id)
         if role is None:
             raise HTTPException(401, "Account no longer exists")
+        if await password_changed_since(user.user_id, issued_at):
+            raise HTTPException(401, "Your password was changed. Please sign in again.")
         user.role = role
         if roles and user.role not in roles:
             raise HTTPException(403, "Forbidden")

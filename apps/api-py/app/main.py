@@ -14,6 +14,17 @@ from .routes import admin, ai, auth, bookings, engagement, events, organizer, pa
 from .sockets import sio
 
 
+AUTH_MIGRATION = """CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+"""
+
 REMINDER_MIGRATION = """DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='events' AND column_name='followup_sent_at') THEN
@@ -106,6 +117,7 @@ async def lifespan(_: FastAPI):
             WHERE created_by IS NULL"""
     )
     await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ")
+    await db.execute(AUTH_MIGRATION)
     await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_version TEXT")
     await db.execute("ALTER TABLE payments ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2) NOT NULL DEFAULT 0")
     await db.execute(
@@ -162,13 +174,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Eventora API", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# Auth uses bearer tokens (no cookies), so a wildcard origin is safe by default; set CORS_ORIGINS=a,b to restrict it.
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
 
 
 # The client expects errors as {"error": "message"} (same as the Node API).
 @app.exception_handler(HTTPException)
 async def http_error(_: Request, exc: HTTPException):
-    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail}, headers=exc.headers)
 
 
 @app.exception_handler(RequestValidationError)

@@ -4,9 +4,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: eventora
-      POSTGRES_PASSWORD: eventora
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-eventora}
       POSTGRES_DB: eventora
-    ports: ["5432:5432"]
+    # Bound to this machine only. Set BIND_ADDR=0.0.0.0 in .env only if you need them reachable from your LAN (dev).
+    ports: ["${BIND_ADDR:-127.0.0.1}:5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eventora"]
@@ -16,7 +17,7 @@ services:
   redis:
     image: redis:7
     restart: unless-stopped
-    ports: ["6379:6379"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:6379:6379"]
 
   # Python API. The web container proxies /api to it, and port 4000 is
   # published so the Android emulator / phone app can reach it directly.
@@ -25,14 +26,15 @@ services:
       context: .
       dockerfile: docker/api.Dockerfile
     restart: unless-stopped
-    ports: ["4000:4000"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:4000:4000"]
     environment:
-      DATABASE_URL: postgresql://eventora:eventora@db:5432/eventora
+      DATABASE_URL: postgresql://eventora:${DB_PASSWORD:-eventora}@db:5432/eventora
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32-chars}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
       PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}
       CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -50,7 +52,7 @@ services:
       context: .
       dockerfile: docker/web.Dockerfile
     restart: unless-stopped
-    ports: ["8080:80"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:8080:80"]   # Caddy (HTTPS) proxies to this
     depends_on: [api]
 
 volumes:

@@ -7,6 +7,7 @@ import { AuthProvider } from '../lib/auth';
 import { getMode } from '../lib/mode';
 import { BottomNav, Header } from '../components/Header';
 import { MobileShell } from '../components/mobile/MobileShell';
+import { Onboarding, useShowOnboarding } from '../components/Onboarding';
 import { DesktopShell } from '../components/desktop/DesktopShell';
 import { colors, fontFamily } from '../lib/theme';
 
@@ -55,11 +56,12 @@ function WebShell() {
 export default function RootLayout() {
   const mode = getMode();
   useWebFont(mode);
+  const { show, finish } = useShowOnboarding();
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style={mode === 'desktop' ? 'light' : 'dark'} />
-        {mode === 'mobile' ? <MobileShell /> : mode === 'desktop' ? <DesktopShell><Slot /></DesktopShell> : <WebShell />}
+        {show === null ? <View style={{ flex: 1, backgroundColor: colors.surface }} /> : show ? <Onboarding onDone={finish} /> : mode === 'mobile' ? <MobileShell /> : mode === 'desktop' ? <DesktopShell><Slot /></DesktopShell> : <WebShell />}
       </AuthProvider>
     </SafeAreaProvider>
   );

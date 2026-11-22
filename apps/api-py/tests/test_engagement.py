@@ -2,6 +2,7 @@
 import re
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
@@ -28,7 +29,11 @@ def test_every_engagement_route_requires_login():
 
 
 def test_socket_event_names_match_the_shared_typescript():
-    ts = (Path(__file__).resolve().parents[3] / "packages" / "shared" / "src" / "index.ts").read_text(encoding="utf-8")
+    candidates = [p / "packages" / "shared" / "src" / "index.ts" for p in Path(__file__).resolve().parents]
+    found = next((p for p in candidates if p.exists()), None)
+    if found is None:
+        pytest.skip("shared TypeScript package is not next to the API (API-only checkout)")
+    ts = found.read_text(encoding="utf-8")
     assert f"ENGAGE_UPDATE: '{constants.SOCKET_ENGAGE_UPDATE}'" in ts
     assert f"SEAT_UPDATE: '{constants.SOCKET_SEAT_UPDATE}'" in ts
     assert re.search(r"export interface Engagement\b", ts)

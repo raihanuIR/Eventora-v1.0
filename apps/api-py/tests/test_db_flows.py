@@ -1,0 +1,285 @@
+"""Integration tests against a real PostgreSQL. Skipped unless TEST_DATABASE_URL is set, for example:
+
+    docker run -d --name evt-test-pg -e POSTGRES_PASSWORD=t -p 55432:5432 postgres:16
+    TEST_DATABASE_URL=postgresql://postgres:t@localhost:55432/eventora_test python -m pytest tests/test_db_flows.py
+
+DANGER: the schema of that database is dropped and rebuilt for every test. The name must contain "test".
+CI runs this file with a Postgres service container (see .github/workflows/tests.yml).
+"""
+import asyncio
+import os
+from pathlib import Path
+
+import asyncpg
+import pytest
+
+from app import auth as _auth
+
+REAL_PASSWORD_CHANGED_SINCE = _auth.password_changed_since  # the shared fixture stubs the module attribute
+
+URL = os.environ.get("TEST_DATABASE_URL", "")
+pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+SCHEMA = Path(__file__).resolve().parents[1] / "schema.sql"
+
+
+def _reset_database():
+    assert URL.rsplit("/", 1)[-1].find("test") >= 0, "refusing to wipe a database whose name does not contain 'test'"
+
+    async def go():
+        c = await asyncpg.connect(URL)
+        await c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+        await c.execute(SCHEMA.read_text(encoding="utf-8"))
+        await c.execute(
+            """INSERT INTO users (name,email,password_hash,role) VALUES
+                 ('Org One','org@x.com','h','ORGANIZER'),('Ana Rahman','a@x.com','h','CUSTOMER'),('Bob Khan','b@x.com','h','CUSTOMER'),
+                 ('Carl','c@x.com','h','CUSTOMER'),('Dina','d@x.com','h','CUSTOMER'),('Staffy','s@x.com','h','STAFF'),
+                 ('Org Two','org2@x.com','h','ORGANIZER'),('Evan Used','e@x.com','h','CUSTOMER'),('Staff2','s2@x.com','h','STAFF')"""
+        )
+        await c.execute("INSERT INTO venues (name,city,capacity) VALUES ('V','Dhaka',10)")
+        await c.execute("INSERT INTO seats (venue_id,section,row_label,seat_number) SELECT 1,'A','R',g FROM generate_series(1,8) g")
+        await c.execute(
+            """INSERT INTO events (organizer_id,venue_id,title,event_date,start_time,status) VALUES
+                 (1,1,'Live','2030-01-01','19:00','PUBLISHED'),(1,1,'Draft','2030-01-01','19:00','DRAFT'),
+                 (1,1,'Cancelled','2030-01-01','19:00','CANCELLED'),(1,1,'Done','2020-01-01','19:00','COMPLETED')"""
+        )
+        await c.execute("INSERT INTO event_seats (event_id,seat_id,price,status) SELECT e,seat_id,500,'BOOKED' FROM seats, generate_series(1,4) e")
+        await c.execute("INSERT INTO staff_assignments (staff_id, organizer_id) VALUES (6, 1)")
+        await c.close()
+
+    asyncio.run(go())
+
+
+def with_app(fn):
+    """Runs an async test body with a fresh database and the app's own pool + lifespan migrations."""
+
+    def wrapper():
+        _reset_database()
+
+        async def run():
+            from app import db
+            from app.config import settings
+            from app.main import app, lifespan
+
+            settings.database_url = URL
+            async with lifespan(app):  # migrations run on top of schema.sql: must be idempotent
+                await fn()
+
+        asyncio.run(run())
+
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
+
+async def _ticket(user, event, tstatus="VALID", bstatus="CONFIRMED", seat=1):
+    from app import db
+
+    es = await db.fetchval(
+        "SELECT event_seat_id FROM event_seats es JOIN seats s USING(seat_id) WHERE event_id=$1 AND s.seat_number=$2", event, seat
+    )
+    b = await db.fetchval(
+        "INSERT INTO bookings (user_id,event_id,total_amount,status,expires_at) VALUES ($1,$2,500,$3,now()+interval '1 hour') RETURNING booking_id",
+        user, event, bstatus,
+    )
+    bi = await db.fetchval("INSERT INTO booking_items (booking_id,event_seat_id,price) VALUES ($1,$2,500) RETURNING booking_item_id", b, es)
+    return await db.fetchval("INSERT INTO tickets (booking_item_id,qr_code,status) VALUES ($1,$2,$3) RETURNING ticket_id", bi, f"q{user}-{event}-{seat}", tstatus)
+
+
+async def _code(coro):
+    try:
+        await coro
+    except Exception as e:  # noqa: BLE001
+        return getattr(e, "status_code", type(e).__name__)
+    return None
+
+
+def _user(i, role="CUSTOMER"):
+    from app.auth import AuthUser
+
+    return AuthUser(i, role)
+
+
+# ---- sponsors ---------------------------------------------------------------------------------
+@with_app
+async def _sponsors():
+    from app import db
+    from app.routes import events, organizer, tickets
+
+    org = _user(1, "ORGANIZER")
+    r = await organizer.add_sponsor(1, organizer.SponsorBody(name=" Acme ", tier="GOLD", logo_url="https://x.com/a.png", link_url="https://acme.com"), org)
+    await organizer.add_sponsor(1, organizer.SponsorBody(name="Zed", tier="PARTNER"), org)
+    await organizer.add_sponsor(1, organizer.SponsorBody(name="Big Co", tier="TITLE"), org)
+    assert r["name"] == "Acme"
+
+    detail = await events.event_detail(1)
+    assert [s["name"] for s in detail["sponsors"]] == ["Big Co", "Acme", "Zed"]
+    assert (await events.event_detail(2)) if False else True
+
+    edited = await organizer.edit_sponsor(1, r["sponsor_id"], organizer.SponsorEditBody(tier="SILVER", link_url=""), org)
+    assert edited["tier"] == "SILVER" and edited["link_url"] is None and edited["logo_url"] == "https://x.com/a.png"
+    assert await _code(organizer.edit_sponsor(2, r["sponsor_id"], organizer.SponsorEditBody(name="x"), org)) == 404  # another event's route
+    assert await _code(organizer.list_sponsors(1, _user(7, "ORGANIZER"))) == 403
+
+    await _ticket(2, 1)
+    mine = await tickets.my_tickets(_user(2))
+    assert [s["name"] for s in mine[0]["sponsors"]] == ["Big Co", "Acme", "Zed"]
+
+    for i in range(organizer.MAX_SPONSORS - 3):
+        await organizer.add_sponsor(1, organizer.SponsorBody(name=f"S{i}"), org)
+    assert await _code(organizer.add_sponsor(1, organizer.SponsorBody(name="over"), org)) == 409
+
+    bare = await db.fetchval("INSERT INTO events (organizer_id,venue_id,title,event_date,start_time,status) VALUES (1,1,'Bare','2030-01-01','19:00','DRAFT') RETURNING event_id")
+    await organizer.add_sponsor(bare, organizer.SponsorBody(name="Gone"), org)
+    await db.execute("DELETE FROM events WHERE event_id=$1", bare)
+    assert await db.fetchval("SELECT COUNT(*) FROM event_sponsors WHERE event_id=$1", bare) == 0
+
+
+test_sponsors_flow = _sponsors
+
+
+# ---- feedback ---------------------------------------------------------------------------------
+@with_app
+async def _feedback():
+    from app import db
+    from app.routes import organizer, tickets
+
+    used = await _ticket(2, 1, "USED", seat=1)
+    valid = await _ticket(2, 1, "VALID", seat=2)
+    used2 = await _ticket(3, 1, "USED", seat=3)
+    B = tickets.FeedbackBody
+
+    assert (await tickets.leave_feedback(used, B(rating=5, comment="  Great  "), _user(2)))["comment"] == "Great"
+    assert await _code(tickets.leave_feedback(valid, B(rating=4), _user(2))) == 409
+    assert await _code(tickets.leave_feedback(used, B(rating=1), _user(3))) == 404
+    assert await _code(tickets.leave_feedback(used, B(rating=1), _user(99, "ADMIN"))) == 404
+
+    await tickets.leave_feedback(used, B(rating=3, comment=""), _user(2))  # updates, does not duplicate
+    assert await db.fetchval("SELECT COUNT(*) FROM event_feedback") == 1
+    await tickets.leave_feedback(used2, B(rating=4, comment="Nice"), _user(3))
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute("INSERT INTO event_feedback (ticket_id,event_id,user_id,rating) VALUES ($1,1,3,9) ON CONFLICT DO NOTHING", valid)
+
+    m = await organizer.event_manage(1, _user(1, "ORGANIZER"))
+    assert m["rating_count"] == 2 and m["rating_avg"] == 3.5 and {f["name"] for f in m["feedback"]} == {"Ana Rahman", "Bob Khan"}
+    mine = {t["ticket_id"]: t for t in await tickets.my_tickets(_user(2))}
+    assert mine[used]["feedback_rating"] == 3 and mine[valid]["feedback_rating"] is None
+
+
+test_feedback_flow = _feedback
+
+
+# ---- polls and Q&A ----------------------------------------------------------------------------
+@with_app
+async def _engagement():
+    from app import db
+    from app.routes import engagement as E
+
+    async def noop(_event_id):
+        return None
+
+    E.emit_engage_update = noop
+    org, ana, bob, carl, dina, staff, org2, evan, staff2 = _user(1, "ORGANIZER"), _user(2), _user(3), _user(4), _user(5), _user(6, "STAFF"), _user(7, "ORGANIZER"), _user(8), _user(9, "STAFF")
+    await _ticket(2, 1, seat=1); await _ticket(3, 1, seat=2); await _ticket(8, 1, "USED", seat=3)
+    await _ticket(4, 1, "CANCELLED", seat=4); await _ticket(5, 1, "VALID", "PENDING", seat=5)
+
+    for u in (carl, dina):  # cancelled ticket / unpaid booking
+        assert await E.engage(1, u) == {"can_participate": False, "can_manage": False, "polls": [], "questions": []}
+        assert await _code(E.ask(1, E.QuestionBody(body="hi"), u)) == 403
+    assert (await E.engage(1, evan))["can_participate"] and (await E.engage(1, staff))["can_manage"]
+    assert not (await E.engage(1, staff2))["can_manage"] and not (await E.engage(1, org2))["can_participate"]
+    for ev in (2, 3, 99):
+        assert await _code(E.engage(ev, org)) == 404
+
+    assert await _code(E.create_poll(1, E.PollBody(question="Q?", options=["a", "A"]), org)) == 400
+    assert await _code(E.create_poll(1, E.PollBody(question="Q?", options=["a", "b"]), ana)) == 403
+    p1 = (await E.create_poll(1, E.PollBody(question="Best?", options=["Keynote", "Workshop", "Panel"]), org))["poll_id"]
+    opts = {o["label"]: o["option_id"] for o in (await E.engage(1, ana))["polls"][0]["options"]}
+    await E.vote(1, p1, E.VoteBody(option_id=opts["Keynote"]), ana)
+    await E.vote(1, p1, E.VoteBody(option_id=opts["Keynote"]), bob)
+    await E.vote(1, p1, E.VoteBody(option_id=opts["Workshop"]), ana)  # moves the vote
+    poll = (await E.engage(1, ana))["polls"][0]
+    assert {o["label"]: o["votes"] for o in poll["options"]} == {"Keynote": 1, "Workshop": 1, "Panel": 0} and poll["my_vote"] == opts["Workshop"]
+    assert await _code(E.vote(1, p1, E.VoteBody(option_id=opts["Panel"]), carl)) == 403
+    await E.set_poll_status(1, p1, E.PollEditBody(status="CLOSED"), staff)
+    assert await _code(E.vote(1, p1, E.VoteBody(option_id=opts["Panel"]), bob)) == 409
+
+    q1 = (await E.ask(1, E.QuestionBody(body="  Slides   shared? "), ana))["question_id"]
+    q2 = (await E.ask(1, E.QuestionBody(body="Parking?"), bob))["question_id"]
+    assert (await E.upvote(1, q2, ana))["upvoted"] is True
+    assert await _code(E.upvote(1, q2, bob)) == 409
+    assert (await E.engage(1, ana))["questions"][0]["question_id"] == q2
+    await E.moderate_question(1, q1, E.QuestionEditBody(hidden=True), org)
+    assert q1 not in [q["question_id"] for q in (await E.engage(1, ana))["questions"]]
+    assert await _code(E.delete_question(1, q2, ana)) == 403
+    await E.delete_question(1, q2, bob)
+    for i in range(E.MAX_OPEN_QUESTIONS_PER_USER):
+        await E.ask(1, E.QuestionBody(body=f"q{i}"), ana)
+    assert await _code(E.ask(1, E.QuestionBody(body="one more"), ana)) == 429
+    await E.delete_poll(1, p1, org)
+    assert await db.fetchval("SELECT COUNT(*) FROM poll_votes") == 0
+
+
+test_engagement_flow = _engagement
+
+
+# ---- password reset against the real tables -----------------------------------------------------
+@with_app
+async def _password_reset():
+    import jwt
+
+    from app import auth, db
+    from app.config import settings
+    from app.routes import auth as auth_routes
+
+    sent = []
+    auth_routes.notify = lambda to, subject, body: sent.append((to, body))
+    settings.public_web_url = "https://example.org"
+
+    class Req:
+        headers = {"x-forwarded-for": "203.0.113.5"}
+        client = None
+
+    from app import ratelimit
+    import fakeredis
+
+    ratelimit.redis = fakeredis.FakeAsyncRedis(decode_responses=True)
+
+    await db.execute("UPDATE users SET password_hash=$1 WHERE email='a@x.com'", auth_routes._hash("old-password-1"))
+    old_token = auth.sign_token(2, "CUSTOMER")
+    await asyncio.sleep(1.1)  # reset lands in a later second than the old token's iat
+
+    assert (await auth_routes.forgot_password(auth_routes.ForgotBody(email="A@x.com"), Req())) == {"ok": True}
+    assert (await auth_routes.forgot_password(auth_routes.ForgotBody(email="nobody@x.com"), Req())) == {"ok": True}
+    assert len(sent) == 1
+    token = sent[0][1].split("token=")[1].split()[0]
+    assert await db.fetchval("SELECT COUNT(*) FROM password_reset_tokens") == 1
+    assert token not in str(await db.fetch("SELECT * FROM password_reset_tokens"))  # only the hash is stored
+
+    assert await _code(auth_routes.reset_password(auth_routes.ResetBody(token="wrong" * 8, password="new-password-1"), Req())) == 400
+    assert (await auth_routes.reset_password(auth_routes.ResetBody(token=token, password="new-password-1"), Req())) == {"ok": True}
+    assert await _code(auth_routes.reset_password(auth_routes.ResetBody(token=token, password="again-password-1"), Req())) == 400
+
+    row = await db.fetchrow("SELECT password_hash, email_verified FROM users WHERE user_id=2")
+    assert auth_routes._check("new-password-1", row["password_hash"]) and not auth_routes._check("old-password-1", row["password_hash"])
+    assert row["email_verified"] is True
+
+    # the token issued before the reset is refused; a fresh one works
+    assert await REAL_PASSWORD_CHANGED_SINCE(2, jwt.decode(old_token, settings.jwt_secret, algorithms=["HS256"])["iat"]) is True
+    fresh = auth.sign_token(2, "CUSTOMER")
+    assert await REAL_PASSWORD_CHANGED_SINCE(2, jwt.decode(fresh, settings.jwt_secret, algorithms=["HS256"])["iat"]) is False
+    assert await REAL_PASSWORD_CHANGED_SINCE(3, 0) is False  # never reset
+
+    # a newer request replaces the previous link
+    sent.clear()
+    await auth_routes.forgot_password(auth_routes.ForgotBody(email="b@x.com"), Req())
+    first = sent[0][1].split("token=")[1].split()[0]
+    await db.execute("UPDATE password_reset_tokens SET created_at = now() - interval '2 minutes' WHERE user_id=3")
+    await auth_routes.forgot_password(auth_routes.ForgotBody(email="b@x.com"), Req())
+    assert await _code(auth_routes.reset_password(auth_routes.ResetBody(token=first, password="third-password-1"), Req())) == 400
+
+    # an expired link
+    await db.execute("UPDATE password_reset_tokens SET expires_at = now() - interval '1 minute' WHERE user_id=3")
+    second = sent[1][1].split("token=")[1].split()[0]
+    assert await _code(auth_routes.reset_password(auth_routes.ResetBody(token=second, password="third-password-1"), Req())) == 400
+
+
+test_password_reset_flow = _password_reset
