@@ -286,7 +286,7 @@ async def google_mobile_start(request: Request, desktop_port: int | None = None)
     return resp
 
 
-def _result_page(title: str, message: str, target: str | None) -> HTMLResponse:
+def _oauth_result_page(title: str, message: str, target: str | None) -> HTMLResponse:
     """Plain server-rendered page: no script reads anything from the address. The target is built by the server."""
     link = (f'<a class="btn" href="{html.escape(target, quote=True)}">Open Eventora</a>' if target else
             '<a class="btn" href="eventora://login">Open Eventora</a>')
@@ -325,7 +325,7 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
     data = _read_state(state)
     cookie = request.cookies.get(_OAUTH_COOKIE, "")
     if not data or not cookie or not hmac.compare_digest(str(data.get("n", "")).encode(), cookie.encode()):
-        return _result_page("Sign-in expired", "Please start the Google sign-in again from the Eventora app.", None)
+        return _oauth_result_page("Sign-in expired", "Please start the Google sign-in again from the Eventora app.", None)
     port = int(data.get("p") or 0)
 
     def target_for(**q) -> str:
@@ -333,13 +333,13 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
         return f"http://127.0.0.1:{port}/__google_cb?{qs}" if port else f"eventora://google-auth?{qs}"
 
     if error or not code:
-        return _result_page("Sign-in cancelled", "Tap below to return to Eventora.", target_for(error=error or "cancelled"))
+        return _oauth_result_page("Sign-in cancelled", "Tap below to return to Eventora.", target_for(error=error or "cancelled"))
     try:
         token = await _exchange_code(code)
     except Exception as exc:  # noqa: BLE001
         print("google sign-in: code exchange failed:", exc)
-        return _result_page("Sign-in failed", "Google did not complete the sign-in. Please try again.", target_for(error="exchange_failed"))
-    return _result_page("Returning to Eventora…", "Completing your Google sign-in.", target_for(access_token=token))
+        return _oauth_result_page("Sign-in failed", "Google did not complete the sign-in. Please try again.", target_for(error="exchange_failed"))
+    return _oauth_result_page("Returning to Eventora…", "Completing your Google sign-in.", target_for(access_token=token))
 
 
 def _legacy_google_start(request: Request, desktop_port: int):
