@@ -1,0 +1,111 @@
+name: Publish Android APK
+
+# One click: Actions -> "Publish Android APK" -> Run workflow, paste the APK link from your Expo build page.
+# It attaches the APK to the public "android-latest" release in raihanuIR/Eventora-Releases, which is where the
+# website's Download page reads it. (Same release every time: the file is replaced, the website link never changes.)
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK link from the Expo build page (starts with https://expo.dev/artifacts/eas/ and ends with .apk)"
+        required: true
+        type: string
+      version:
+        description: "App version shown on the website, e.g. 0.2.0"
+        required: true
+        default: "0.2.0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-android
+  cancel-in-progress: false
+
+env:
+  RELEASES_REPO: raihanuIR/Eventora-Releases
+  TAG: android-latest
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the inputs
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # Only Expo's own artifact host: this job never downloads from an arbitrary address.
+          if ! printf '%s' "$APK_URL" | grep -Eq '^https://expo\.dev/artifacts/eas/[A-Za-z0-9_-]+\.apk$'; then
+            echo "::error::The link must look like https://expo.dev/artifacts/eas/<id>.apk (copy it from the Expo build page)."
+            exit 1
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version must look like 0.2.0"
+            exit 1
+          fi
+
+      - name: Check the release token
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The RELEASES_TOKEN secret is missing. Add a GitHub token that can write to $RELEASES_REPO (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+          push=$(gh api "repos/$RELEASES_REPO" --jq '.permissions.push')
+          if [ "$push" != "true" ]; then
+            echo "::error::RELEASES_TOKEN cannot write to $RELEASES_REPO. Give it Contents: Read and write on that repository."
+            exit 1
+          fi
+
+      - name: Download the APK and make sure it is a real one
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --max-time 600 -o Eventora.apk "$APK_URL"
+          size=$(stat -c %s Eventora.apk)
+          echo "Downloaded $size bytes"
+          if [ "$size" -lt 20000000 ]; then
+            echo "::error::That file is only $size bytes. An Eventora APK is over 100 MB, so this is not the right link (or it has expired)."
+            exit 1
+          fi
+          # An APK is a zip that contains AndroidManifest.xml and classes.dex
+          unzip -l Eventora.apk | grep -q 'AndroidManifest.xml' || { echo "::error::Not an Android package (no AndroidManifest.xml)."; exit 1; }
+          unzip -l Eventora.apk | grep -q 'classes.dex' || { echo "::error::Not an Android app package (no classes.dex)."; exit 1; }
+          sha256sum Eventora.apk | tee apk.sha256
+
+      - name: Publish to the android-latest release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          sha=$(cut -d' ' -f1 apk.sha256)
+          notes="Eventora Android ${VERSION}. Download the APK on your phone and open it (Android may ask you to allow installs from this source). SHA-256: ${sha}"
+          title="Eventora Android ${VERSION}"
+          # --prerelease on purpose: a pre-release is never the repository's "Latest", so it cannot disturb the
+          # Windows auto-updater, which reads the latest non-prerelease.
+          if gh release view "$TAG" -R "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" Eventora.apk --clobber -R "$RELEASES_REPO"
+            gh release edit "$TAG" -R "$RELEASES_REPO" --title "$title" --notes "$notes" --prerelease --latest=false
+          else
+            gh release create "$TAG" Eventora.apk -R "$RELEASES_REPO" --title "$title" --notes "$notes" --prerelease --latest=false
+          fi
+          echo "### Android $VERSION published" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$RELEASES_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "The website's Download page picks it up within about 10 minutes." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that the release now serves the file
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" -R "$RELEASES_REPO" --json assets,isPrerelease --jq '"prerelease=\(.isPrerelease) assets=\([.assets[].name] | join(","))"'
+          code=$(curl -s -o /dev/null -L -I -w '%{http_code}' "https://github.com/$RELEASES_REPO/releases/download/$TAG/Eventora.apk")
+          echo "public download link answers HTTP $code"
+          [ "$code" = "200" ]
