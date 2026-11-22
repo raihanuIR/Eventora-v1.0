@@ -45,9 +45,25 @@ async def lifespan(_: FastAPI):
              created_at TIMESTAMPTZ NOT NULL DEFAULT now()
            )"""
     )
+    # Same migrations as schema.sql, so a plain `uvicorn` start also works on an older database.
+    for stmt in (
+        "ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ",
+        "ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_status_check",
+        "ALTER TABLE payments ADD CONSTRAINT payments_status_check CHECK (status IN ('INITIATED','SUCCESS','FAILED','REFUNDED'))",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE",
+        """CREATE TABLE IF NOT EXISTS email_verification_tokens (
+             token_hash TEXT PRIMARY KEY,
+             user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+             expires_at TIMESTAMPTZ NOT NULL,
+             used_at TIMESTAMPTZ,
+             created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+           )""",
+    ):
+        await db.execute(stmt)
     if settings.admin_email:
+        # Only a VERIFIED account may be promoted, so nobody can claim the admin email by registering with it.
         await db.execute(
-            "UPDATE users SET role='ADMIN' WHERE lower(email)=lower($1) AND role <> 'ADMIN'",
+            "UPDATE users SET role='ADMIN' WHERE lower(email)=lower($1) AND role <> 'ADMIN' AND email_verified",
             settings.admin_email,
         )
     task = asyncio.create_task(expire_holds_loop())

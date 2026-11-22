@@ -29,7 +29,7 @@ class Settings:
         "GOOGLE_CLIENT_ID",
         "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com",
     )
-    admin_email = os.getenv("ADMIN_EMAIL", "eastwest1822@gmail.com").strip().lower()
+    admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()  # no default: set ADMIN_EMAIL explicitly
     openrouter_api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
 
     # Email (FR16). If SMTP_HOST is empty, emails are printed to the console.

@@ -9,6 +9,18 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Email verification: the admin email is only promoted once it is verified.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_email_verification_user ON email_verification_tokens(user_id);
+
 CREATE TABLE IF NOT EXISTS venues (
   venue_id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
@@ -70,7 +82,7 @@ CREATE TABLE IF NOT EXISTS payments (
   transaction_ref TEXT UNIQUE,
   amount NUMERIC(10,2) NOT NULL,
   method TEXT,
-  status TEXT NOT NULL DEFAULT 'INITIATED' CHECK (status IN ('INITIATED','SUCCESS','FAILED')),
+  status TEXT NOT NULL DEFAULT 'INITIATED' CHECK (status IN ('INITIATED','SUCCESS','FAILED','REFUNDED')),
   paid_at TIMESTAMPTZ
 );
 
@@ -97,6 +109,10 @@ ALTER TABLE venues ADD COLUMN IF NOT EXISTS created_by INT REFERENCES users(user
 ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_version TEXT;
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2) NOT NULL DEFAULT 0;
+-- Refunds are recorded in the app: REFUNDED status + when it happened.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_status_check;
+ALTER TABLE payments ADD CONSTRAINT payments_status_check CHECK (status IN ('INITIATED','SUCCESS','FAILED','REFUNDED'));
 
 CREATE TABLE IF NOT EXISTS payouts (
   payout_id SERIAL PRIMARY KEY,

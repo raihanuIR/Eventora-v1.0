@@ -8,6 +8,8 @@ from .. import db
 from ..auth import AuthUser, require_auth
 from ..config import settings
 from ..services.booking import release_booking
+from ..services.mailer import build_cancellation_mails
+from .roles import notify
 
 router = APIRouter(
     prefix="/api/organizer", tags=["organizer"], dependencies=[Depends(require_auth("ORGANIZER", "ADMIN"))]
@@ -200,16 +202,30 @@ async def edit_event(event_id: int, body: EditBody, user: AuthUser = Depends(_us
 
 
 async def cancel_event_everywhere(event_id: int) -> None:
-    """Cancel an event, free pending holds and void tickets. Refunds are handled outside the app."""
+    """Cancel an event, free pending holds, void tickets, record refunds and email every affected customer."""
     await db.execute("UPDATE events SET status='CANCELLED' WHERE event_id=$1", event_id)
     for r in await db.fetch("SELECT booking_id FROM bookings WHERE event_id=$1 AND status='PENDING'", event_id):
         await release_booking(r["booking_id"], "CANCELLED")
-    await db.execute("UPDATE bookings SET status='CANCELLED' WHERE event_id=$1 AND status='CONFIRMED'", event_id)
-    await db.execute(
-        """UPDATE tickets SET status='CANCELLED' WHERE status='VALID' AND booking_item_id IN
-             (SELECT bi.booking_item_id FROM booking_items bi JOIN bookings b USING (booking_id) WHERE b.event_id=$1)""",
-        event_id,
-    )
+    async with db.get_pool().acquire() as conn:
+        async with conn.transaction():
+            cancelled = await conn.fetch(
+                "UPDATE bookings SET status='CANCELLED' WHERE event_id=$1 AND status='CONFIRMED' RETURNING booking_id",
+                event_id,
+            )
+            booking_ids = [r["booking_id"] for r in cancelled]
+            await conn.execute(
+                """UPDATE tickets SET status='CANCELLED' WHERE status='VALID' AND booking_item_id IN
+                     (SELECT bi.booking_item_id FROM booking_items bi JOIN bookings b USING (booking_id) WHERE b.event_id=$1)""",
+                event_id,
+            )
+            refunded = await conn.fetch(
+                """UPDATE payments SET status='REFUNDED', refunded_at=now()
+                    WHERE booking_id = ANY($1::int[]) AND status='SUCCESS' RETURNING booking_id, amount""",
+                booking_ids,
+            )
+    refunds = {r["booking_id"]: float(r["amount"]) for r in refunded}
+    for to, subject, body in await build_cancellation_mails(booking_ids, refunds, "the organizer cancelled this event"):
+        notify(to, subject, body)
 
 
 @router.post("/events/{event_id}/cancel")

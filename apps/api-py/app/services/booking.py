@@ -132,3 +132,39 @@ async def release_booking(booking_id: int, status: str) -> None:
     ids = [r["event_seat_id"] for r in rows]
     await release_seats(booking["event_id"], ids, booking["user_id"])
     await emit_seat_update(booking["event_id"], ids, "AVAILABLE")
+
+
+async def cancel_confirmed_booking(booking_id: int) -> dict | None:
+    """Support cancels a PAID booking: void its tickets, free the seats and record the refund.
+    Returns {"booking_id", "event_id", "refund"} (refund is None if nothing was paid),
+    or None when the booking is not CONFIRMED."""
+    async with db.get_pool().acquire() as conn:
+        async with conn.transaction():
+            booking = await conn.fetchrow(
+                "UPDATE bookings SET status='CANCELLED' WHERE booking_id=$1 AND status='CONFIRMED' RETURNING *",
+                booking_id,
+            )
+            if not booking:
+                return None
+            await conn.execute(
+                """UPDATE tickets SET status='CANCELLED' WHERE status='VALID' AND booking_item_id IN
+                     (SELECT booking_item_id FROM booking_items WHERE booking_id=$1)""",
+                booking_id,
+            )
+            seats = await conn.fetch(
+                """UPDATE event_seats SET status='AVAILABLE'
+                    WHERE event_seat_id IN (SELECT event_seat_id FROM booking_items WHERE booking_id=$1)
+                    RETURNING event_seat_id""",
+                booking_id,
+            )
+            paid = await conn.fetchrow(
+                """UPDATE payments SET status='REFUNDED', refunded_at=now()
+                    WHERE booking_id=$1 AND status='SUCCESS' RETURNING amount""",
+                booking_id,
+            )
+    await emit_seat_update(booking["event_id"], [r["event_seat_id"] for r in seats], "AVAILABLE")
+    return {
+        "booking_id": booking_id,
+        "event_id": booking["event_id"],
+        "refund": float(paid["amount"]) if paid else None,
+    }

@@ -2,7 +2,7 @@ export type Role = 'CUSTOMER' | 'ORGANIZER' | 'ADMIN' | 'STAFF';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'COMPLETED';
 export type SeatStatus = 'AVAILABLE' | 'HELD' | 'BOOKED';
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED';
-export type PaymentStatus = 'INITIATED' | 'SUCCESS' | 'FAILED';
+export type PaymentStatus = 'INITIATED' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
 export type TicketStatus = 'VALID' | 'USED' | 'CANCELLED';
 
 export interface User {

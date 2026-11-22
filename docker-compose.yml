@@ -31,8 +31,14 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32-chars}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
-      PUBLIC_WEB_URL: http://localhost:8080
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Eventora <no-reply@eventora.local>}
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_started }

@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import html
 import json
 import secrets
 import urllib.error
@@ -14,6 +16,7 @@ from pydantic import BaseModel, EmailStr, Field
 from .. import db
 from ..auth import AuthUser, require_auth, sign_token
 from ..config import settings
+from .roles import notify
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -41,21 +44,93 @@ def _check(password: str, hashed: str) -> bool:
         return False
 
 
-# FR1: customers self-register; designated ADMIN_EMAIL is auto-promoted to ADMIN.
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+async def _send_verification(user_id: int, name: str, email: str) -> None:
+    """Email a one-time link (valid 24 h). Only the hash of the token is stored.
+    The link uses the configured PUBLIC_WEB_URL, never the request's Host header (which an attacker controls)."""
+    token = secrets.token_urlsafe(32)
+    await db.execute(
+        """INSERT INTO email_verification_tokens (token_hash, user_id, expires_at)
+           VALUES ($1, $2, now() + interval '24 hours')""",
+        _token_hash(token), user_id,
+    )
+    link = f"{settings.public_web_url.rstrip('/')}/api/auth/verify-email?token={token}"
+    notify(
+        email,
+        "Verify your Eventora email",
+        f"Hi {name},\n\nConfirm your email address to finish setting up your Eventora account:\n{link}\n\n"
+        "This link works for 24 hours. If you did not create an Eventora account, you can ignore this email.\n",
+    )
+
+
+# FR1: customers self-register. Nobody becomes ADMIN here: the designated ADMIN_EMAIL is promoted
+# only after it proves it owns the address (verification link or Google sign-in).
 @router.post("/register", status_code=201)
 async def register(body: RegisterBody):
     email = body.email.strip().lower()
-    role = "ADMIN" if (settings.admin_email and email == settings.admin_email) else "CUSTOMER"
     hashed = await asyncio.to_thread(_hash, body.password)  # bcrypt is CPU-bound
     try:
         user = await db.fetchrow(
-            """INSERT INTO users (name,email,password_hash,phone,role) VALUES ($1,$2,$3,$4,$5)
-               RETURNING user_id,name,email,phone,role""",
-            body.name.strip(), email, hashed, body.phone, role,
+            """INSERT INTO users (name,email,password_hash,phone,role) VALUES ($1,$2,$3,$4,'CUSTOMER')
+               RETURNING user_id,name,email,phone,role,email_verified""",
+            body.name.strip(), email, hashed, body.phone,
         )
     except asyncpg.UniqueViolationError:
         raise HTTPException(409, "Email already registered")
+    try:
+        await _send_verification(user["user_id"], user["name"], user["email"])
+    except Exception as e:  # noqa: BLE001 - a mail problem must not block sign-up
+        print("verification email failed:", e)
     return {"user": user, "token": sign_token(user["user_id"], user["role"])}
+
+
+def _result_page(title: str, message: str, ok: bool) -> str:
+    color = "#16a34a" if ok else "#dc2626"
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" /><title>{html.escape(title)}</title>
+<style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:24px;text-align:center}}
+.card{{max-width:360px;background:#18181b;border:1px solid #27272a;border-radius:16px;padding:28px 22px}}
+h1{{font-size:20px;margin:0 0 8px;color:{color}}}p{{font-size:14px;color:#a1a1aa;margin:0}}</style></head>
+<body><div class="card"><h1>{html.escape(title)}</h1><p>{html.escape(message)}</p></div></body></html>"""
+
+
+@router.get("/verify-email", response_class=HTMLResponse)
+async def verify_email(token: str = ""):
+    row = await db.fetchrow(
+        """UPDATE email_verification_tokens SET used_at = now()
+            WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id""",
+        _token_hash(token[:200]),
+    )
+    if not row:
+        return HTMLResponse(
+            _result_page("Link expired", "This verification link is invalid, already used, or has expired. "
+                         "Request a new one from the app.", False),
+            status_code=400,
+        )
+    user = await db.fetchrow("UPDATE users SET email_verified = TRUE WHERE user_id = $1 RETURNING user_id, email", row["user_id"])
+    if user and settings.admin_email and user["email"].lower() == settings.admin_email:
+        await db.execute("UPDATE users SET role='ADMIN' WHERE user_id=$1 AND role <> 'ADMIN'", user["user_id"])
+    return HTMLResponse(_result_page("Email verified", "Thanks! You can close this page and return to Eventora.", True))
+
+
+@router.post("/resend-verification")
+async def resend_verification(user: AuthUser = Depends(require_auth())):
+    row = await db.fetchrow("SELECT name, email, email_verified FROM users WHERE user_id=$1", user.user_id)
+    if not row:
+        raise HTTPException(401, "Account no longer exists")
+    if row["email_verified"]:
+        return {"ok": True, "already_verified": True}
+    recent = await db.fetchrow(
+        "SELECT 1 FROM email_verification_tokens WHERE user_id=$1 AND created_at > now() - interval '60 seconds'",
+        user.user_id,
+    )
+    if recent:
+        raise HTTPException(429, "Please wait a minute before requesting another email")
+    await _send_verification(user.user_id, row["name"], row["email"])
+    return {"ok": True}
 
 
 @router.post("/login")
@@ -63,7 +138,8 @@ async def login(body: LoginBody):
     row = await db.fetchrow("SELECT * FROM users WHERE lower(email)=lower($1)", body.email.strip())
     if not row or not await asyncio.to_thread(_check, body.password, row["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
-    if settings.admin_email and row["email"].lower() == settings.admin_email and row["role"] != "ADMIN":
+    if (settings.admin_email and row["email"].lower() == settings.admin_email
+            and row["role"] != "ADMIN" and row["email_verified"]):
         row = await db.fetchrow("UPDATE users SET role='ADMIN' WHERE user_id=$1 RETURNING *", row["user_id"])
     user = {k: v for k, v in row.items() if k != "password_hash"}
     return {"user": user, "token": sign_token(row["user_id"], row["role"])}
@@ -117,6 +193,7 @@ async def google_login(body: GoogleAuthBody):
 
     user = await db.fetchrow("SELECT user_id,name,email,phone,role FROM users WHERE lower(email)=lower($1)", email)
     if user:
+        await db.execute("UPDATE users SET email_verified=TRUE WHERE user_id=$1 AND NOT email_verified", user["user_id"])
         if is_designated_admin and user["role"] != "ADMIN":
             user = await db.fetchrow(
                 "UPDATE users SET role='ADMIN' WHERE user_id=$1 RETURNING user_id,name,email,phone,role",
@@ -126,8 +203,8 @@ async def google_login(body: GoogleAuthBody):
         pw_hash = await asyncio.to_thread(_hash, secrets.token_urlsafe(24))
         role = "ADMIN" if is_designated_admin else "CUSTOMER"
         user = await db.fetchrow(
-            """INSERT INTO users (name,email,password_hash,role)
-               VALUES ($1,$2,$3,$4)
+            """INSERT INTO users (name,email,password_hash,role,email_verified)
+               VALUES ($1,$2,$3,$4,TRUE)
                RETURNING user_id,name,email,phone,role""",
             name, email, pw_hash, role,
         )
@@ -208,7 +285,7 @@ async def google_mobile_callback():
 
 @router.get("/me")
 async def me(user: AuthUser = Depends(require_auth())):
-    row = await db.fetchrow("SELECT user_id,name,email,phone,role,created_at FROM users WHERE user_id=$1", user.user_id)
+    row = await db.fetchrow("SELECT user_id,name,email,phone,role,email_verified,created_at FROM users WHERE user_id=$1", user.user_id)
     if not row:
         raise HTTPException(401, "Account no longer exists")
     return row
@@ -223,7 +300,7 @@ class ProfileBody(BaseModel):
 async def update_me(body: ProfileBody, user: AuthUser = Depends(require_auth())):
     return await db.fetchrow(
         """UPDATE users SET name=COALESCE($2,name), phone=COALESCE($3,phone) WHERE user_id=$1
-           RETURNING user_id,name,email,phone,role,created_at""",
+           RETURNING user_id,name,email,phone,role,email_verified,created_at""",
         user.user_id, body.name, body.phone,
     )
 

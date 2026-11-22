@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 from .. import db
 from ..auth import AuthUser, require_auth
 from ..config import settings
-from ..services.booking import release_booking
+from ..services.booking import cancel_confirmed_booking, release_booking
+from ..services.mailer import build_cancellation_mails
 from .roles import notify
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -68,8 +69,16 @@ async def bookings(_: AuthUser = Depends(_admin)):
 
 @router.post("/bookings/{booking_id}/cancel")
 async def cancel_booking(booking_id: int, _: AuthUser = Depends(_admin)):
-    await release_booking(booking_id, "CANCELLED")
-    return {"ok": True}
+    if not await db.fetchrow("SELECT 1 FROM bookings WHERE booking_id=$1", booking_id):
+        raise HTTPException(404, "Booking not found")
+    result = await cancel_confirmed_booking(booking_id)  # paid booking: void tickets, free seats, record refund
+    if result is None:
+        await release_booking(booking_id, "CANCELLED")  # unpaid hold: just free the seats
+        return {"ok": True, "refunded": None}
+    refunds = {booking_id: result["refund"]} if result["refund"] else {}
+    for to, subject, body in await build_cancellation_mails([booking_id], refunds, "cancelled by Eventora support"):
+        notify(to, subject, body)
+    return {"ok": True, "refunded": result["refund"]}
 
 
 # Reports: sales summary per non-cancelled event, with Online vs Box Office Cash/Card breakdown.
