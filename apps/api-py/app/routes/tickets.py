@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import db
 from ..auth import AuthUser, require_auth
@@ -88,7 +88,7 @@ class ValidateBody(BaseModel):
 @router.post("/validate")
 async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("STAFF", "ADMIN"))):
     info = await db.fetchrow(
-        """SELECT t.status AS ticket_status, t.used_at,
+        """SELECT t.status AS ticket_status, t.used_at, t.attendee_name,
                   e.organizer_id, e.title, e.status AS event_status,
                   u.name AS customer_name,
                   s.section, s.row_label, s.seat_number, s.seat_type
@@ -133,5 +133,28 @@ async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("ST
         "seat": seat,
         "seat_type": info["seat_type"],
         "customer_name": info["customer_name"],
+        "attendee_name": info["attendee_name"],
         **t,
     }
+
+
+class TicketNameBody(BaseModel):
+    attendee_name: str | None = Field(default=None, max_length=80)
+
+
+# The ticket holder (or an admin) sets the name printed on the badge. Only while the ticket is still valid.
+@router.patch("/{ticket_id}")
+async def update_ticket(ticket_id: int, body: TicketNameBody, user: AuthUser = Depends(require_auth())):
+    row = await db.fetchrow(
+        """SELECT t.status, b.user_id FROM tickets t
+             JOIN booking_items bi USING (booking_item_id) JOIN bookings b USING (booking_id)
+            WHERE t.ticket_id=$1""",
+        ticket_id,
+    )
+    if not row or (row["user_id"] != user.user_id and user.role != "ADMIN"):
+        raise HTTPException(404, "Not found")
+    if row["status"] != "VALID":
+        raise HTTPException(409, "Only a valid ticket can be renamed")
+    name = " ".join((body.attendee_name or "").split())[:80] or None
+    await db.execute("UPDATE tickets SET attendee_name=$2 WHERE ticket_id=$1", ticket_id, name)
+    return {"ticket_id": ticket_id, "attendee_name": name}

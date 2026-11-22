@@ -6,11 +6,12 @@ import type { Ticket } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate, formatTime, isPast, seatLabel } from '../../lib/format';
-import { printTicket } from '../../lib/print';
+import { printBadges, printTicket } from '../../lib/print';
 import { colors, desk, radius } from '../../lib/theme';
 import { Guard } from '../../components/Guard';
 import { Icon } from '../../components/Icon';
 import { Badge, Button, EmptyState, Segmented } from '../../components/ui';
+import { TicketNameEditor } from '../../components/TicketNameEditor';
 
 function Workspace() {
   const router = useRouter();
@@ -20,6 +21,7 @@ function Workspace() {
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [selected, setSelected] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [names, setNames] = useState<Record<number, string | null>>({});
 
   const load = useCallback(() => {
     api.myTickets().then(setTickets).catch(() => setTickets([]));
@@ -95,6 +97,7 @@ function Workspace() {
                   <Text style={styles.seat}>{seatLabel({ section: current.section ?? '', row_label: current.row_label ?? '', seat_number: current.seat_number ?? 0 })}</Text>
                   <Text style={styles.dMeta}>{current.seat_type} · Ticket #{current.ticket_id}</Text>
                 </View>
+                <TicketNameEditor key={current.ticket_id} ticket={current} name={current.ticket_id in names ? names[current.ticket_id] : current.attendee_name} onSaved={(n) => setNames((p) => ({ ...p, [current.ticket_id]: n }))} />
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
                   <Button
                     title={isCounterRole ? 'Print counter pass (80mm)' : 'Print A4 ticket (Ctrl+P)'}
@@ -104,6 +107,10 @@ function Workspace() {
                   />
                   {isCounterRole && (
                     <Button title="Print A4" icon="file-text" size="sm" variant="secondary" onPress={() => handlePrint('a4')} />
+                  )}
+                  {current.status === 'VALID' && (
+                    <Button title="Print badge" icon="award" size="sm" variant="secondary"
+                      onPress={() => printBadges([{ ...current, attendee_name: current.ticket_id in names ? names[current.ticket_id] : current.attendee_name }])} />
                   )}
                   <Button title={copied ? 'Copied!' : 'Copy code'} icon={copied ? 'check' : 'copy'} size="sm" variant="ghost" onPress={copyCode} />
                 </View>

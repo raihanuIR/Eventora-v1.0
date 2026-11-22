@@ -89,7 +89,7 @@ export interface Booking {
   venue_name?: string;
   venue_city?: string;
   seat_count?: number;
-  seats?: { event_seat_id: number; section: string; row_label: string; seat_number: number; seat_type: string; price: number }[];
+  seats?: { event_seat_id: number; section: string; row_label: string; seat_number: number; seat_type: string; price: number; attendee_name?: string | null }[];
 }
 
 export interface Ticket {
@@ -109,6 +109,10 @@ export interface Ticket {
   start_time?: string;
   category?: string;
   venue_name?: string;
+  /** name printed on the badge; set at checkout or edited on the ticket */
+  attendee_name?: string | null;
+  /** the account holder (staff lookups only) */
+  customer_name?: string;
 }
 
 /** How long a seat stays held during checkout (seconds). FR6 / FR8 */

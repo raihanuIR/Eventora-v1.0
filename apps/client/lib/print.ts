@@ -405,6 +405,52 @@ export function printBoxOfficeSlip(event: EventSummary, seats: EventSeat[]) {
   `, 'size: 80mm 155mm; margin: 2mm;', 'counter');
 }
 
+/** One badge (92 x 88 mm): ticket type band, big attendee name, event, seat and QR. Six fit on an A4 sheet. */
+function renderBadge(t: Ticket): string {
+  const look = categoryLook(t.category);
+  const [c1, c2] = look.colors;
+  const tierName = (t.seat_type ?? 'REGULAR').toUpperCase();
+  const tierColor = tierColorFor(t.seat_type ?? 'REGULAR');
+  const name = (t.attendee_name || t.customer_name || '').trim();
+  const nameSize = name.length > 24 ? 20 : name.length > 16 ? 26 : 32;
+  const when = t.event_date ? `${formatDate(t.event_date)} · ${formatTime(t.start_time)}` : '';
+  const seat = seatLabel({ section: t.section ?? '', row_label: t.row_label ?? '', seat_number: t.seat_number ?? 0 });
+  return `
+    <div style="width: 92mm; height: 88mm; border: 1.5px solid #09090b; border-radius: 6mm; overflow: hidden; background: #ffffff; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid;">
+      <div style="background: linear-gradient(135deg, ${c1}, ${c2}); color: #ffffff; padding: 3.5mm 5mm; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          ${brandSvg(18)}
+          <span style="font-size: 12px; font-weight: 800;">Event<span style="opacity: 0.85;">ora</span></span>
+        </div>
+        <span style="background: ${tierColor}; color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; padding: 3px 10px; border-radius: 999px;">${esc(tierName)}</span>
+      </div>
+      <div style="flex: 1; padding: 3mm 5mm; display: flex; flex-direction: column; justify-content: center; gap: 2mm; text-align: center; min-height: 0;">
+        <div style="font-size: ${nameSize}px; font-weight: 800; line-height: 1.1; word-break: break-word;">${esc(name || 'GUEST')}</div>
+        <div style="font-size: 13px; font-weight: 700; line-height: 1.2;">${esc(t.event_title ?? '')}</div>
+        <div style="font-size: 10.5px; color: #52525b; line-height: 1.35;">${esc(when)}${t.venue_name ? `<br/>${esc(t.venue_name)}` : ''}</div>
+      </div>
+      <div style="border-top: 1.5px dashed #d4d4d8; padding: 2.5mm 5mm; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div>
+          <div style="font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: #71717a;">SEAT</div>
+          <div style="font-size: 15px; font-weight: 800;">${esc(seat)}</div>
+          <div style="font-size: 9px; color: #71717a;">Ticket #${esc(t.ticket_id)}</div>
+        </div>
+        ${makeQrSvg(t.qr_code, 78)}
+      </div>
+    </div>`;
+}
+
+/** Print attendee badges, six per A4 sheet (cut along the border). */
+export function printBadges(tickets: Ticket[]) {
+  if (!tickets.length) return;
+  const cells = tickets.map(renderBadge).join('');
+  triggerPrint(
+    `<div style="display: grid; grid-template-columns: repeat(2, 92mm); gap: 6mm; justify-content: center;">${cells}</div>`,
+    'size: A4 portrait; margin: 8mm;',
+    'a4',
+  );
+}
+
 /** Unified entry point: defaults to full A4 for customers, or compact 80mm for counter printing. */
 export function printTicket(ticket: Ticket, format: TicketPrintFormat = 'a4') {
   if (format === 'counter') return printCounterTicket(ticket);

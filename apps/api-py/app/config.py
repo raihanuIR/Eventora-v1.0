@@ -38,6 +38,9 @@ class Settings:
     smtp_user = os.getenv("SMTP_USER", "")
     smtp_pass = os.getenv("SMTP_PASS", "")
     mail_from = os.getenv("MAIL_FROM", "Eventora <no-reply@eventora.local>")
+    # Reminder / follow-up emails: stay under the mail provider's daily cap (Brevo free = 300/day)
+    reminder_daily_limit = int(os.getenv("REMINDER_DAILY_LIMIT", "250"))
+    reminder_interval_s = int(os.getenv("REMINDER_INTERVAL_SECONDS", "600"))
 
 
 settings = Settings()

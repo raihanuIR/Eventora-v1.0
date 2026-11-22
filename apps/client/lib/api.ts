@@ -66,6 +66,8 @@ export const api = {
     customer_email: string;
     customer_phone?: string;
     payment_method: 'CASH' | 'CARD';
+    /** optional badge name per event_seat_id */
+    attendee_names?: Record<number, string>;
   }) =>
     request<{ booking: Booking; customer: { name: string; email: string; phone: string }; tickets: Ticket[] }>(
       '/bookings/box-office',
@@ -107,6 +109,10 @@ export const api = {
     request<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(data) }),
   changePassword: (current_password: string, new_password: string) =>
     request<{ ok: boolean }>('/auth/change-password', json({ current_password, new_password })),
+  setAttendees: (bookingId: number, attendees: { event_seat_id: number; name: string }[]) =>
+    request<{ ok: boolean }>(`/bookings/${bookingId}/attendees`, { method: 'PATCH', body: JSON.stringify({ attendees }) }),
+  updateTicketName: (ticketId: number, attendee_name: string) =>
+    request<{ ticket_id: number; attendee_name: string | null }>(`/tickets/${ticketId}`, { method: 'PATCH', body: JSON.stringify({ attendee_name }) }),
   resendVerification: () => request<{ ok: boolean; already_verified?: boolean }>('/auth/resend-verification', { method: 'POST' }),
   // roles: requests and invitations
   applyOrganizer: (message: string) => request<any>('/roles/requests', json({ message })),

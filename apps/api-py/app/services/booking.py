@@ -92,7 +92,7 @@ async def confirm_booking(booking_id: int, transaction_ref: str, method: str = "
                 method,
             )
             items = await conn.fetch(
-                "SELECT booking_item_id, event_seat_id FROM booking_items WHERE booking_id=$1", booking_id
+                "SELECT booking_item_id, event_seat_id, attendee_name FROM booking_items WHERE booking_id=$1", booking_id
             )
             seat_ids = [i["event_seat_id"] for i in items]
             await conn.execute(
@@ -100,9 +100,10 @@ async def confirm_booking(booking_id: int, transaction_ref: str, method: str = "
             )
             for it in items:
                 await conn.execute(
-                    "INSERT INTO tickets (booking_item_id, qr_code) VALUES ($1,$2)",
+                    "INSERT INTO tickets (booking_item_id, qr_code, attendee_name) VALUES ($1,$2,$3)",
                     it["booking_item_id"],
                     secrets.token_urlsafe(24),
+                    it["attendee_name"],
                 )
 
     await release_seats(booking["event_id"], seat_ids, booking["user_id"])

@@ -5,7 +5,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { MAX_SEATS_PER_BOOKING, type EventSeat, type EventSummary, type Ticket } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { dayMonth, formatDate, formatMoney, formatTime, seatLabel } from '../../lib/format';
-import { printCounterTicket, printCounterTickets, printCustomerTicket, type TicketCustomerInfo } from '../../lib/print';
+import { printBadges, printCounterTicket, printCounterTickets, printCustomerTicket, type TicketCustomerInfo } from '../../lib/print';
 import { categoryLook, colors, desk, radius, tierColorFor } from '../../lib/theme';
 import { useSeats } from '../../hooks/useSeats';
 import { SeatMap } from '../../components/SeatMap';
@@ -37,6 +37,7 @@ export default function BoxOfficeView() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [method, setMethod] = useState<'CASH' | 'CARD'>('CASH');
+  const [badgeNames, setBadgeNames] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,9 +108,11 @@ export default function BoxOfficeView() {
         customer_email: email.trim(),
         customer_phone: phone.trim(),
         payment_method: method,
+        attendee_names: Object.fromEntries(chosen.map((s) => [s.event_seat_id, (badgeNames[s.event_seat_id] ?? '').trim()]).filter(([, n]) => n)),
       });
       setIssued({ tickets: res.tickets, customer: res.customer, total });
       setSelectedSeats(new Set());
+      setBadgeNames({});
       reload();
       loadSummary();
     } catch (e) {
@@ -121,6 +124,7 @@ export default function BoxOfficeView() {
 
   const resetSale = () => {
     setIssued(null);
+    setBadgeNames({});
     setName('');
     setEmail('');
     setPhone('');
@@ -242,6 +246,7 @@ export default function BoxOfficeView() {
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                     <Button title="Reprint (80mm)" icon="printer" size="sm" onPress={() => printCounterTicket(t, cust)} style={{ flex: 1 }} />
                     <Button title="A4" icon="file-text" size="sm" variant="ghost" onPress={() => printCustomerTicket(t)} />
+                    {t.status === 'VALID' && <Button title="Badge" icon="award" size="sm" variant="ghost" onPress={() => printBadges([t])} />}
                   </View>
                 </View>
               );
@@ -265,6 +270,7 @@ export default function BoxOfficeView() {
                 onPress={() => printCounterTickets(issued.tickets, issued.customer)}
                 style={{ flex: 1 }}
               />
+              <Button title="Print badges" icon="award" size="sm" variant="secondary" onPress={() => printBadges(issued.tickets.map((t) => ({ ...t, customer_name: issued.customer.name })))} />
               <Button title="New sale" size="sm" variant="ghost" onPress={resetSale} />
             </View>
 
@@ -292,6 +298,7 @@ export default function BoxOfficeView() {
                     <View style={styles.holderBox}>
                       <Text style={styles.kicker}>TICKET HOLDER</Text>
                       <Text style={styles.holderName}>{issued.customer.name}</Text>
+                      {t.attendee_name ? <Text style={styles.sub}>Badge name: {t.attendee_name}</Text> : null}
                       <Text style={styles.sub} numberOfLines={1}>
                         {[issued.customer.phone, issued.customer.email].filter(Boolean).join(' · ')}
                       </Text>
@@ -348,11 +355,21 @@ export default function BoxOfficeView() {
               ) : (
                 <View style={{ gap: 6 }}>
                   {chosen.map((s) => (
-                    <View key={s.event_seat_id} style={styles.seatRow}>
-                      <View style={[styles.dot, { backgroundColor: tierColorFor(s.seat_type) }]} />
-                      <Text style={styles.chipText}>{s.section} · Row {s.row_label} · Seat {s.seat_number}</Text>
-                      <Text style={styles.chipPrice}>{formatMoney(s.price)}</Text>
-                      <Pressable onPress={() => toggleSeat(s)} hitSlop={6}><Icon name="x" size={13} color={colors.muted} /></Pressable>
+                    <View key={s.event_seat_id} style={{ gap: 6 }}>
+                      <View style={styles.seatRow}>
+                        <View style={[styles.dot, { backgroundColor: tierColorFor(s.seat_type) }]} />
+                        <Text style={styles.chipText}>{s.section} · Row {s.row_label} · Seat {s.seat_number}</Text>
+                        <Text style={styles.chipPrice}>{formatMoney(s.price)}</Text>
+                        <Pressable onPress={() => toggleSeat(s)} hitSlop={6}><Icon name="x" size={13} color={colors.muted} /></Pressable>
+                      </View>
+                      <Input
+                        icon="user"
+                        placeholder={`Name on badge (optional, defaults to ${name.trim() || 'customer'})`}
+                        value={badgeNames[s.event_seat_id] ?? ''}
+                        onChangeText={(v) => setBadgeNames((p) => ({ ...p, [s.event_seat_id]: v }))}
+                        autoCapitalize="words"
+                        maxLength={80}
+                      />
                     </View>
                   ))}
                 </View>

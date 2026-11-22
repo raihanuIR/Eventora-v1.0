@@ -11,6 +11,7 @@ import { formatMmSs, useCountdown } from '../../hooks/useCountdown';
 import { Container, Page } from '../../components/Layout';
 import { Icon } from '../../components/Icon';
 import { Stepper } from '../../components/Stepper';
+import { AttendeeFields, useAttendeeNames } from '../../components/AttendeeFields';
 import { Button, Card, EmptyState, ErrorText, Skeleton } from '../../components/ui';
 
 function WebCheckout() {
@@ -23,6 +24,7 @@ function WebCheckout() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const attendees = useAttendeeNames(booking, user?.name);
   const [mode, setMode] = useState<'sandbox' | 'redirect' | null>(null);
 
   const left = useCountdown(booking?.status === 'PENDING' ? booking.expires_at : null);
@@ -41,6 +43,7 @@ function WebCheckout() {
     if (!booking) return;
     setBusy(true); setError(null);
     try {
+      await attendees.save();
       const c = await api.checkout(booking.booking_id);
       setMode(c.mode);
       if (c.mode === 'sandbox') {
@@ -59,7 +62,7 @@ function WebCheckout() {
       }
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
-  }, [booking, router]);
+  }, [booking, router, attendees]);
 
   const cancel = async () => {
     if (!booking) return;
@@ -131,6 +134,8 @@ function WebCheckout() {
               {booking.event_date && <View style={styles.iconRow}><Icon name="calendar" size={14} color={colors.muted} /><Text style={styles.muted}>{formatDate(booking.event_date)} · {formatTime(booking.start_time)}</Text></View>}
               <View style={styles.iconRow}><Icon name="map-pin" size={14} color={colors.muted} /><Text style={styles.muted}>{booking.venue_name}{booking.venue_city ? `, ${booking.venue_city}` : ''}</Text></View>
             </Card>
+
+            <AttendeeFields booking={booking} state={attendees} />
 
             <Card style={{ gap: 12 }}>
               <Text style={styles.h2}>Payment</Text>

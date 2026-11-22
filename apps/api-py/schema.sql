@@ -108,6 +108,31 @@ ALTER TABLE venues ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE venues ADD COLUMN IF NOT EXISTS created_by INT REFERENCES users(user_id) ON DELETE SET NULL;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_version TEXT;
+
+-- Reminders / follow-ups (one email per ticket holder per event, tracked so batches can resume)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='events' AND column_name='followup_sent_at') THEN
+    ALTER TABLE events ADD COLUMN reminder_sent_at TIMESTAMPTZ, ADD COLUMN followup_sent_at TIMESTAMPTZ;
+    UPDATE events SET reminder_sent_at = now()
+     WHERE ((event_date + start_time) AT TIME ZONE 'Asia/Dhaka') <= now();
+    UPDATE events SET followup_sent_at = now()
+     WHERE ((event_date + start_time) AT TIME ZONE 'Asia/Dhaka') + interval '6 hours' <= now();
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS event_notifications (
+  event_id INT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('reminder','followup')),
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_event_notifications_sent ON event_notifications(sent_at);
+
+-- Attendee names for printed badges: entered at checkout (booking_items), copied to the ticket on payment,
+-- and editable on the ticket afterwards.
+ALTER TABLE booking_items ADD COLUMN IF NOT EXISTS attendee_name TEXT;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS attendee_name TEXT;
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2) NOT NULL DEFAULT 0;
 -- Refunds are recorded in the app: REFUNDED status + when it happened.
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;

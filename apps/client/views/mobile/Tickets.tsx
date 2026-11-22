@@ -11,6 +11,7 @@ import { Guard } from '../../components/Guard';
 import { Icon } from '../../components/Icon';
 import { LargeTitle } from '../../components/mobile/AppBar';
 import { Badge, Button, EmptyState, Segmented, Skeleton } from '../../components/ui';
+import { TicketNameEditor } from '../../components/TicketNameEditor';
 
 /** Ticket wallet: swipe left/right through your QR tickets. */
 function Wallet() {
@@ -19,6 +20,7 @@ function Wallet() {
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [index, setIndex] = useState(0);
+  const [names, setNames] = useState<Record<number, string | null>>({});
   const listRef = useRef<FlatList>(null);
 
   const load = useCallback(() => {
@@ -56,6 +58,7 @@ function Wallet() {
             horizontal
             data={list}
             keyExtractor={(t) => String(t.ticket_id)}
+            extraData={names}
             showsHorizontalScrollIndicator={false}
             snapToInterval={cardW + 14}
             decelerationRate="fast"
@@ -81,6 +84,7 @@ function Wallet() {
                     <View style={styles.qr}><QRCode value={item.qr_code} size={Math.min(190, cardW - 90)} backgroundColor="#fff" /></View>
                     <Text style={styles.seat}>{seatLabel({ section: item.section ?? '', row_label: item.row_label ?? '', seat_number: item.seat_number ?? 0 })}</Text>
                     <Text style={styles.hint}>{item.seat_type} · Ticket #{item.ticket_id}</Text>
+                    <TicketNameEditor ticket={item} name={item.ticket_id in names ? names[item.ticket_id] : item.attendee_name} onSaved={(n) => setNames((p) => ({ ...p, [item.ticket_id]: n }))} />
                     <View style={styles.codeBox}>
                       <Text selectable style={styles.codeText}>{item.qr_code}</Text>
                     </View>

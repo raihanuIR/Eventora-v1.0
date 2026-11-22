@@ -4,15 +4,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import QRCode from 'react-native-qrcode-svg';
 import type { Ticket } from '@eventora/shared';
 import { formatDate, formatTime, seatLabel } from '../lib/format';
-import { printTicket } from '../lib/print';
+import { printBadges, printTicket } from '../lib/print';
 import { categoryLook, colors, radius, shadow } from '../lib/theme';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Icon } from './Icon';
 import { Badge } from './ui';
+import { TicketNameEditor } from './TicketNameEditor';
 
 export function TicketCard({ ticket }: { ticket: Ticket }) {
   const { isPhone } = useBreakpoint();
   const [copied, setCopied] = useState(false);
+  const [name, setName] = useState<string | null>(ticket.attendee_name ?? null);
   const look = categoryLook(ticket.category);
   const used = ticket.status !== 'VALID';
   const qrId = `web-ticket-qr-${ticket.ticket_id}`;
@@ -27,6 +29,7 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
   const handlePrint = () => {
     printTicket(ticket, 'a4');
   };
+  const handleBadge = () => printBadges([{ ...ticket, attendee_name: name }]);
 
   return (
     <View style={[styles.card, { flexDirection: isPhone ? 'column' : 'row' }, used && { opacity: 0.7 }]}>
@@ -44,12 +47,19 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
             {ticket.seat_type ? <Text style={styles.seatType}>{ticket.seat_type}</Text> : null}
           </View>
         )}
+        <TicketNameEditor ticket={ticket} name={name} onSaved={setName} />
         {Platform.OS === 'web' && (
           <View style={styles.webActions}>
             <Pressable onPress={handlePrint} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>
               <Icon name="printer" size={13} color={colors.textSoft} />
               <Text style={styles.actionText}>Print ticket</Text>
             </Pressable>
+            {ticket.status === 'VALID' && (
+              <Pressable onPress={handleBadge} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>
+                <Icon name="award" size={13} color={colors.textSoft} />
+                <Text style={styles.actionText}>Print badge</Text>
+              </Pressable>
+            )}
             <Pressable onPress={copyCode} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>
               <Icon name={copied ? 'check' : 'copy'} size={13} color={copied ? colors.success : colors.textSoft} />
               <Text style={[styles.actionText, copied && { color: colors.success }]}>{copied ? 'Code copied' : 'Copy code'}</Text>

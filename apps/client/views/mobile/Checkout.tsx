@@ -9,6 +9,7 @@ import { colors, radius, shadow, tierColorFor } from '../../lib/theme';
 import { formatMmSs, useCountdown } from '../../hooks/useCountdown';
 import { Icon } from '../../components/Icon';
 import { AppBar } from '../../components/mobile/AppBar';
+import { AttendeeFields, useAttendeeNames } from '../../components/AttendeeFields';
 import { Button, EmptyState, ErrorText, Skeleton } from '../../components/ui';
 
 /** Android app: checkout. Timer banner, order summary, then a pinned pay button. */
@@ -21,6 +22,7 @@ export default function MobileCheckout() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const attendees = useAttendeeNames(booking, user?.name);
 
   const left = useCountdown(booking?.status === 'PENDING' ? booking.expires_at : null);
   const expired = booking != null && (booking.status !== 'PENDING' || left === 0);
@@ -38,6 +40,7 @@ export default function MobileCheckout() {
     if (!booking) return;
     setBusy(true); setError(null);
     try {
+      await attendees.save();
       const c = await api.checkout(booking.booking_id);
       if (c.mode === 'sandbox') {
         await api.sandboxPay(booking.booking_id, success);
@@ -54,7 +57,7 @@ export default function MobileCheckout() {
       }
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
-  }, [booking, router]);
+  }, [booking, router, attendees]);
 
   const cancel = async () => {
     if (!booking) return;
@@ -106,6 +109,8 @@ export default function MobileCheckout() {
           <View style={styles.row}><Text style={[styles.muted, { flex: 1 }]}>Service fee</Text><Text style={styles.value}>{formatMoney(0)}</Text></View>
           <View style={styles.row}><Text style={[styles.totalLabel, { flex: 1 }]}>Total</Text><Text style={styles.totalValue}>{formatMoney(total)}</Text></View>
         </View>
+
+        <AttendeeFields booking={booking} state={attendees} />
 
         <View style={styles.method}>
           <Icon name="credit-card" size={22} color={colors.primary} />

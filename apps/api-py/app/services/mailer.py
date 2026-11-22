@@ -48,6 +48,21 @@ def _safe(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "", str(text)) or "x"
 
 
+async def qr_attachments(tickets: list[dict]) -> list[Attachment]:
+    """One QR PNG per ticket ({"section","row","seat","qr"}). Returns [] if image generation fails,
+    so the email can still go out without images."""
+    out: list[Attachment] = []
+    try:
+        for t in tickets:
+            if t.get("qr"):
+                png = await asyncio.to_thread(qr_png, t["qr"])
+                out.append((f"ticket-{_safe(t['section'])}-{_safe(t['row'])}{_safe(t['seat'])}.png", png, "png"))
+    except Exception as e:  # noqa: BLE001
+        print("QR generation failed:", e)
+        return []
+    return out
+
+
 async def send_booking_confirmation(booking_id: int) -> None:
     """FR16. Never raises, so a mail failure cannot undo a paid booking."""
     try:
@@ -71,16 +86,12 @@ async def send_booking_confirmation(booking_id: int) -> None:
             f"  - Section {x['section']}, Row {x['row_label']}, Seat {x['seat_number']}" for x in rows
         )
 
-        attachments: list[Attachment] = []
-        try:
-            for x in rows:
-                if x["qr_code"]:
-                    png = await asyncio.to_thread(qr_png, x["qr_code"])
-                    name = f"ticket-{_safe(x['section'])}-{_safe(x['row_label'])}{_safe(x['seat_number'])}.png"
-                    attachments.append((name, png, "png"))
-        except Exception as e:  # noqa: BLE001 - send the email without QR images rather than not at all
-            print("QR generation failed:", e)
-            attachments = []
+        attachments = await qr_attachments(
+            [
+                {"section": x["section"], "row": x["row_label"], "seat": x["seat_number"], "qr": x["qr_code"]}
+                for x in rows
+            ]
+        )
 
         qr_note = (
             "Your QR ticket for each seat is attached to this email. Show it at the entrance.\n\n"
@@ -146,3 +157,40 @@ async def build_cancellation_mails(
     except Exception as e:  # noqa: BLE001
         print("cancellation mail build failed:", e)
         return []
+
+
+def _when(event_date, start_time) -> str:
+    return f"{event_date} {str(start_time)[:5]}"
+
+
+def reminder_text(
+    name: str, title: str, event_date, start_time, venue: str, address: str | None, city: str | None,
+    seats: list[str], web_url: str, has_qr: bool,
+) -> tuple[str, str]:
+    """Day-before reminder. `seats` are pre-formatted lines like "Section A, Row B, Seat 3"."""
+    place = ", ".join(x for x in (venue, address, city) if x)
+    seat_lines = "\n".join(f"  - {s}" for s in seats)
+    qr = (
+        "Your QR ticket for each seat is attached. Show it at the entrance.\n"
+        if has_qr
+        else 'Open the Eventora app and go to "My tickets" to show your QR codes at the entrance.\n'
+    )
+    subject = f"Reminder: {title}"
+    body = (
+        f"Hi {name},\n\nA reminder that {title} is coming up.\n\n"
+        f"When: {_when(event_date, start_time)}\nWhere: {place}\n"
+        f"Your seats:\n{seat_lines}\n\n{qr}\n"
+        "Tip: arrive a little early so entry is smooth.\n"
+        f"\nYour tickets: {web_url.rstrip('/')}\n"
+    )
+    return subject, body
+
+
+def followup_text(name: str, title: str, event_date, web_url: str) -> tuple[str, str]:
+    subject = f"Thanks for joining {title}"
+    body = (
+        f"Hi {name},\n\nThank you for being part of {title} ({event_date}). We hope you had a great time!\n\n"
+        f"Looking for your next event? Browse what's coming up: {web_url.rstrip('/')}\n\n"
+        "See you at the next one,\nThe Eventora team\n"
+    )
+    return subject, body

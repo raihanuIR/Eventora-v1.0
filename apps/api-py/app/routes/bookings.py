@@ -26,6 +26,8 @@ class BoxOfficeBody(BaseModel):
     customer_email: EmailStr
     customer_phone: str = Field(default="", max_length=40)
     payment_method: str = Field(default="CASH")
+    # optional badge names keyed by event_seat_id (blank/missing = the customer's name is used when printing)
+    attendee_names: dict[int, str] = Field(default_factory=dict)
 
 
 # Authorized box-office events + today's shift totals for the signed-in staff/organizer/admin
@@ -144,6 +146,13 @@ async def box_office_sale(body: BoxOfficeBody, user: AuthUser = Depends(require_
     except SeatUnavailableError as e:
         return JSONResponse(status_code=409, content={"error": str(e), "taken": e.taken})
 
+    for seat_id, attendee in body.attendee_names.items():
+        if seat_id in seat_ids:  # ignore names for seats that are not part of this sale
+            await db.execute(
+                "UPDATE booking_items SET attendee_name=$3 WHERE booking_id=$1 AND event_seat_id=$2",
+                booking["booking_id"], seat_id, clean_name(attendee),
+            )
+
     method = "BOX_OFFICE_CARD" if body.payment_method.upper() == "CARD" else "BOX_OFFICE_CASH"
     tx_ref = f"BOX-U{user.user_id}-{secrets.token_hex(5).upper()}"
     confirmed = await confirm_booking(booking["booking_id"], tx_ref, method)
@@ -212,12 +221,43 @@ async def get_booking(booking_id: int, user: AuthUser = Depends(require_auth()))
     if not b:
         raise HTTPException(404, "Not found")
     b["seats"] = await db.fetch(
-        """SELECT es.event_seat_id, s.section, s.row_label, s.seat_number, s.seat_type, bi.price
+        """SELECT es.event_seat_id, s.section, s.row_label, s.seat_number, s.seat_type, bi.price, bi.attendee_name
              FROM booking_items bi JOIN event_seats es USING (event_seat_id) JOIN seats s USING (seat_id)
             WHERE bi.booking_id=$1 ORDER BY s.section, s.row_label, s.seat_number""",
         booking_id,
     )
     return b
+
+
+class AttendeeItem(BaseModel):
+    event_seat_id: int
+    name: str = Field(default="", max_length=80)
+
+
+class AttendeesBody(BaseModel):
+    attendees: list[AttendeeItem] = Field(max_length=MAX_SEATS_PER_BOOKING)
+
+
+def clean_name(raw: str | None) -> str | None:
+    """Single line, collapsed spaces, max 80 chars; empty becomes NULL."""
+    name = " ".join((raw or "").split())[:80]
+    return name or None
+
+
+# Names for the printed badges, entered at checkout. They are copied onto the tickets when payment succeeds.
+@router.patch("/{booking_id}/attendees")
+async def set_attendees(booking_id: int, body: AttendeesBody, user: AuthUser = Depends(require_auth())):
+    b = await db.fetchrow("SELECT user_id, status FROM bookings WHERE booking_id=$1", booking_id)
+    if not b or b["user_id"] != user.user_id:
+        raise HTTPException(404, "Not found")
+    if b["status"] != "PENDING":
+        raise HTTPException(409, "Names can only be set while the order is awaiting payment. Edit them on the ticket afterwards.")
+    for a in body.attendees:
+        await db.execute(
+            "UPDATE booking_items SET attendee_name=$3 WHERE booking_id=$1 AND event_seat_id=$2",
+            booking_id, a.event_seat_id, clean_name(a.name),
+        )
+    return {"ok": True}
 
 
 # Only the owner (or an admin) may cancel a booking.

@@ -9,9 +9,30 @@ from fastapi.responses import JSONResponse
 
 from . import db
 from .config import settings
-from .jobs import expire_holds_loop
+from .jobs import expire_holds_loop, reminders_loop
 from .routes import admin, ai, auth, bookings, events, organizer, payments, roles, staff, tickets, venues
 from .sockets import sio
+
+
+REMINDER_MIGRATION = """DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='events' AND column_name='followup_sent_at') THEN
+    ALTER TABLE events ADD COLUMN reminder_sent_at TIMESTAMPTZ, ADD COLUMN followup_sent_at TIMESTAMPTZ;
+    UPDATE events SET reminder_sent_at = now()
+     WHERE ((event_date + start_time) AT TIME ZONE 'Asia/Dhaka') <= now();
+    UPDATE events SET followup_sent_at = now()
+     WHERE ((event_date + start_time) AT TIME ZONE 'Asia/Dhaka') + interval '6 hours' <= now();
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS event_notifications (
+  event_id INT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('reminder','followup')),
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_event_notifications_sent ON event_notifications(sent_at);
+"""
 
 
 @asynccontextmanager
@@ -51,6 +72,8 @@ async def lifespan(_: FastAPI):
         "ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_status_check",
         "ALTER TABLE payments ADD CONSTRAINT payments_status_check CHECK (status IN ('INITIATED','SUCCESS','FAILED','REFUNDED'))",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE",
+        "ALTER TABLE booking_items ADD COLUMN IF NOT EXISTS attendee_name TEXT",
+        "ALTER TABLE tickets ADD COLUMN IF NOT EXISTS attendee_name TEXT",
         """CREATE TABLE IF NOT EXISTS email_verification_tokens (
              token_hash TEXT PRIMARY KEY,
              user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -60,18 +83,20 @@ async def lifespan(_: FastAPI):
            )""",
     ):
         await db.execute(stmt)
+    await db.execute(REMINDER_MIGRATION)
     if settings.admin_email:
         # Only a VERIFIED account may be promoted, so nobody can claim the admin email by registering with it.
         await db.execute(
             "UPDATE users SET role='ADMIN' WHERE lower(email)=lower($1) AND role <> 'ADMIN' AND email_verified",
             settings.admin_email,
         )
-    task = asyncio.create_task(expire_holds_loop())
+    tasks = [asyncio.create_task(expire_holds_loop()), asyncio.create_task(reminders_loop())]
     print(f"API ready (payments: {settings.payment_provider})")
     try:
         yield
     finally:
-        task.cancel()
+        for t in tasks:
+            t.cancel()
         await db.close()
 
 
