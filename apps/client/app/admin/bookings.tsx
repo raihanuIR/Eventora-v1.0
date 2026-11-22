@@ -71,7 +71,7 @@ export default function AdminBookings() {
             </View>
             {b.status === 'CONFIRMED' && <Badge label={payLabel(b.payment_method)} tone="neutral" />}
             <Text style={styles.total}>{formatMoney(b.total_amount)}</Text>
-            <Badge label={b.status} tone={tone[b.status as keyof typeof tone]} />
+            {b.payment_status === 'REFUNDED' ? <Badge label="Refunded" tone="warning" /> : <Badge label={b.status} tone={tone[b.status as keyof typeof tone]} />}
             {b.status === 'PENDING' && (
               confirm === b.booking_id ? (
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>

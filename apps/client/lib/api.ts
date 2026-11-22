@@ -107,6 +107,7 @@ export const api = {
     request<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(data) }),
   changePassword: (current_password: string, new_password: string) =>
     request<{ ok: boolean }>('/auth/change-password', json({ current_password, new_password })),
+  resendVerification: () => request<{ ok: boolean; already_verified?: boolean }>('/auth/resend-verification', { method: 'POST' }),
   // roles: requests and invitations
   applyOrganizer: (message: string) => request<any>('/roles/requests', json({ message })),
   myRoleRequests: () => request<any[]>('/roles/requests/mine'),

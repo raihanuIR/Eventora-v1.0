@@ -190,6 +190,7 @@ async def mine(user: AuthUser = Depends(require_auth())):
     return await db.fetch(
         """SELECT b.*, e.title AS event_title, e.event_date, e.start_time, e.category, e.image_url,
                   v.name AS venue_name,
+                  (SELECT p.status FROM payments p WHERE p.booking_id=b.booking_id ORDER BY p.payment_id DESC LIMIT 1) AS payment_status,
                   (SELECT COUNT(*) FROM booking_items bi WHERE bi.booking_id=b.booking_id)::int AS seat_count
              FROM bookings b JOIN events e USING (event_id) JOIN venues v USING (venue_id)
             WHERE b.user_id=$1 ORDER BY b.created_at DESC""",
@@ -202,7 +203,8 @@ async def mine(user: AuthUser = Depends(require_auth())):
 async def get_booking(booking_id: int, user: AuthUser = Depends(require_auth())):
     b = await db.fetchrow(
         """SELECT b.*, e.title AS event_title, e.event_date, e.start_time, e.category, e.image_url,
-                  v.name AS venue_name, v.city AS venue_city
+                  v.name AS venue_name, v.city AS venue_city,
+                  (SELECT p.status FROM payments p WHERE p.booking_id=b.booking_id ORDER BY p.payment_id DESC LIMIT 1) AS payment_status
              FROM bookings b JOIN events e USING (event_id) JOIN venues v USING (venue_id)
             WHERE b.booking_id=$1 AND b.user_id=$2""",
         booking_id, user.user_id,

@@ -11,6 +11,8 @@ export interface User {
   email: string;
   phone?: string;
   role: Role;
+  /** false until the email link is opened (or Google sign-in). Absent on older sessions. */
+  email_verified?: boolean;
 }
 
 export interface Venue {
@@ -76,6 +78,8 @@ export interface Booking {
   status: BookingStatus;
   created_at: string;
   expires_at: string;
+  /** latest payment status; REFUNDED once a cancelled booking's money is recorded as returned */
+  payment_status?: PaymentStatus | null;
   // present on the order endpoints
   event_title?: string;
   event_date?: string;

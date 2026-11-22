@@ -9,6 +9,7 @@ import { colors, radius } from '../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
 import { Icon, IconName } from '../../components/Icon';
 import { Badge, Button, EmptyState } from '../../components/ui';
+import { VerifyEmailBanner } from '../../components/VerifyEmailBanner';
 
 function WebAccountHome() {
   const router = useRouter();
@@ -37,6 +38,8 @@ function WebAccountHome() {
   return (
     <>
       <DashHeader title={`Hi, ${user?.name.split(' ')[0]}`} subtitle="Here's what's happening with your bookings." action={<Button title="Find events" icon="search" onPress={() => router.push('/events')} />} />
+
+      <VerifyEmailBanner />
 
       {pending.length > 0 && (
         <Pressable onPress={() => router.push(`/checkout/${pending[0].booking_id}`)} style={styles.alert}>

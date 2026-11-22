@@ -61,7 +61,8 @@ async def bookings(_: AuthUser = Depends(_admin)):
     return await db.fetch(
         """SELECT b.booking_id, b.status, b.total_amount, b.created_at,
                   u.name AS customer_name, u.email, e.title,
-                  (SELECT p.method FROM payments p WHERE p.booking_id=b.booking_id AND p.status='SUCCESS' ORDER BY p.paid_at DESC LIMIT 1) AS payment_method
+                  (SELECT p.method FROM payments p WHERE p.booking_id=b.booking_id AND p.status IN ('SUCCESS','REFUNDED') ORDER BY p.paid_at DESC LIMIT 1) AS payment_method,
+                  (SELECT p.status FROM payments p WHERE p.booking_id=b.booking_id ORDER BY p.payment_id DESC LIMIT 1) AS payment_status
              FROM bookings b JOIN users u USING (user_id) JOIN events e USING (event_id)
             ORDER BY b.created_at DESC LIMIT 200"""
     )

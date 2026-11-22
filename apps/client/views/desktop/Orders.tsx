@@ -5,14 +5,13 @@ import type { Booking, Ticket } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { formatDate, formatMoney, formatTime, seatLabel } from '../../lib/format';
 import { printReceipt } from '../../lib/print';
+import { bookingBadge } from '../../lib/bookingStatus';
 import { colors, desk, radius, tierColorFor } from '../../lib/theme';
 import { Guard } from '../../components/Guard';
 import { Cover } from '../../components/Cover';
 import { Icon } from '../../components/Icon';
 import { Badge, Button, EmptyState, Skeleton } from '../../components/ui';
 
-const tone = { CONFIRMED: 'success', PENDING: 'warning', EXPIRED: 'neutral', CANCELLED: 'danger' } as const;
-const label = { CONFIRMED: 'Confirmed', PENDING: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled' } as const;
 
 type Filter = 'ALL' | 'CONFIRMED' | 'PENDING' | 'OTHER';
 
@@ -48,7 +47,7 @@ function OrderDetailPane({ bookingId, onChanged }: { bookingId: number; onChange
         <Cover category={booking.category} imageUrl={booking.image_url} height={84} iconSize={26} style={{ width: 110, borderRadius: radius.md }} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Badge label={label[booking.status]} tone={tone[booking.status]} />
+            <Badge {...bookingBadge(booking)} />
             <Text style={styles.meta}>Order #{booking.booking_id}</Text>
           </View>
           <Text style={styles.dTitle}>{booking.event_title}</Text>
@@ -165,7 +164,7 @@ function Workspace() {
                   <Text style={styles.rowTitle} numberOfLines={1}>{o.event_title}</Text>
                   <Text style={styles.rowMeta} numberOfLines={1}>#{o.booking_id} · {o.seat_count ?? 0} seats · {formatMoney(o.total_amount)}</Text>
                 </View>
-                <Badge label={label[o.status]} tone={tone[o.status]} />
+                <Badge {...bookingBadge(o)} />
               </Pressable>
             );
           })}

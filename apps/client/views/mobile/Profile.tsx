@@ -6,6 +6,7 @@ import { colors, radius } from '../../lib/theme';
 import { Icon, IconName } from '../../components/Icon';
 import { LargeTitle } from '../../components/mobile/AppBar';
 import { Avatar, Badge, Button, EmptyState } from '../../components/ui';
+import { VerifyEmailBanner } from '../../components/VerifyEmailBanner';
 
 async function checkForMobileUpdate() {
   if (Platform.OS === 'web' || __DEV__) {
@@ -109,6 +110,8 @@ export default function MobileProfile() {
             <Badge label={user.role.charAt(0) + user.role.slice(1).toLowerCase()} tone="primary" />
           </View>
         </View>
+
+        <VerifyEmailBanner />
 
         <Group title="Account" rows={accountRows} />
         {manage.length > 0 && <Group title="Manage" rows={manage} />}

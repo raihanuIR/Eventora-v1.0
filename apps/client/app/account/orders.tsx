@@ -5,12 +5,11 @@ import type { Booking } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { formatDate, formatMoney, formatTime } from '../../lib/format';
 import { colors, radius } from '../../lib/theme';
+import { bookingBadge } from '../../lib/bookingStatus';
 import { Cover } from '../../components/Cover';
 import { DashHeader } from '../../components/Dashboard';
 import { Badge, Button, EmptyState, ErrorText, Segmented, Skeleton } from '../../components/ui';
 
-const tone = { CONFIRMED: 'success', PENDING: 'warning', EXPIRED: 'neutral', CANCELLED: 'danger' } as const;
-const label = { CONFIRMED: 'Confirmed', PENDING: 'Awaiting payment', EXPIRED: 'Expired', CANCELLED: 'Cancelled' } as const;
 type Filter = 'ALL' | 'CONFIRMED' | 'PENDING' | 'OTHER';
 
 function WebOrders() {
@@ -73,7 +72,7 @@ function WebOrders() {
             </View>
             <View style={{ alignItems: 'flex-end', gap: 6 }}>
               <Text style={styles.total}>{formatMoney(o.total_amount)}</Text>
-              <Badge label={label[o.status]} tone={tone[o.status]} />
+              <Badge {...bookingBadge(o)} />
             </View>
           </Pressable>
         ))}
