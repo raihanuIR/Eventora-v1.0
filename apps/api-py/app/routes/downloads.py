@@ -17,9 +17,21 @@ TTL_S = 600
 _cache: dict = {"at": 0.0, "data": None}
 
 
-def _pick(releases: list[dict], test) -> dict | None:
+ANDROID_TAG = "android-latest"  # the one release the Android APK is uploaded to (older APKs elsewhere are ignored)
+
+
+def _version(rel: dict, asset_name: str, from_tag: bool) -> str:
+    if from_tag:
+        return str(rel.get("tag_name", "")).lstrip("v")
+    m = re.search(r"\d+\.\d+\.\d+", f"{rel.get('name') or ''} {asset_name}")
+    return m.group(0) if m else ""
+
+
+def _pick(releases: list[dict], test, only_tag: str | None = None) -> dict | None:
     for rel in releases:
         if rel.get("draft"):
+            continue
+        if only_tag is not None and rel.get("tag_name") != only_tag:
             continue
         for a in rel.get("assets") or []:
             if test(str(a.get("name", ""))):
@@ -31,7 +43,7 @@ def _pick(releases: list[dict], test) -> dict | None:
                     "size": a.get("size", 0),
                     "url": url,
                     "published": (rel.get("published_at") or rel.get("created_at") or "")[:10],
-                    "version": str(rel.get("tag_name", "")).lstrip("v"),
+                    "version": _version(rel, str(a["name"]), only_tag is None),
                 }
     return None
 
@@ -39,7 +51,7 @@ def _pick(releases: list[dict], test) -> dict | None:
 def summarize(releases: list[dict]) -> dict:
     return {
         "windows": _pick(releases, lambda n: bool(re.search(r"setup.*\.exe$", n, re.I))),
-        "android": _pick(releases, lambda n: n.lower().endswith(".apk")),
+        "android": _pick(releases, lambda n: n.lower().endswith(".apk"), only_tag=ANDROID_TAG),
         "releases_page": f"https://github.com/{RELEASES_REPO}/releases",
     }
 

@@ -16,6 +16,8 @@ RELEASES = [
          {"name": "Eventora-Setup-0.1.10.exe.blockmap", "size": 1, "browser_download_url": f"{REL}/v0.1.10/x.blockmap"},
          {"name": "Eventora-Setup-0.1.10.exe", "size": 90_000_000, "browser_download_url": f"{REL}/v0.1.10/Eventora-Setup-0.1.10.exe"},
          {"name": "latest.yml", "size": 1, "browser_download_url": f"{REL}/v0.1.10/latest.yml"}]},
+    {"tag_name": "v0.1.2", "draft": False, "published_at": "2026-11-21T10:00:00Z",   # an OLD apk in a version release
+     "assets": [{"name": "Eventora.apk", "size": 125_000_000, "browser_download_url": f"{REL}/v0.1.2/Eventora.apk"}]},
     {"tag_name": "v0.1.9", "draft": False, "published_at": "2026-11-22T15:00:00Z",
      "assets": [{"name": "Eventora-Setup-0.1.9.exe", "size": 1, "browser_download_url": f"{REL}/v0.1.9/Eventora-Setup-0.1.9.exe"}]},
 ]
@@ -31,6 +33,17 @@ def test_picks_newest_installer_and_apk_and_ignores_blockmap_and_yml():
     assert out["windows"]["name"] == "Eventora-Setup-0.1.10.exe" and out["windows"]["version"] == "0.1.10"
     assert out["windows"]["published"] == "2026-11-22" and out["windows"]["size"] == 90_000_000
     assert out["android"]["name"] == "Eventora.apk" and out["android"]["url"].endswith("/android-latest/Eventora.apk")
+    assert out["android"]["version"] == ""  # no version in the release name or file name
+
+
+def test_android_only_comes_from_the_android_latest_release_never_an_older_apk():
+    only_old = [r for r in RELEASES if r["tag_name"] != "android-latest"]
+    assert dl.summarize(only_old)["android"] is None  # the v0.1.2 apk must not be offered
+
+
+def test_android_version_is_read_from_the_release_name_when_present():
+    rels = [{**RELEASES[0], "name": "Eventora Android 0.2.0"}]
+    assert dl.summarize(rels)["android"]["version"] == "0.2.0"
 
 
 def test_missing_or_draft_releases_give_none_and_foreign_hosts_are_never_returned():

@@ -53,7 +53,7 @@ function DownloadCard({
       {state === 'loading' ? <Text style={styles.meta}>Checking for the latest version…</Text> : null}
       {asset ? (
         <>
-          <Text style={styles.meta}>Version {asset.version} · {mb(asset.size)} · released {formatDate(asset.published.slice(0, 10))}</Text>
+          <Text style={styles.meta}>{asset.version ? `Version ${asset.version}` : 'Latest build'} · {mb(asset.size)} · released {formatDate(asset.published.slice(0, 10))}</Text>
           <Button title={`Download for ${title}`} icon="download" size="lg" onPress={() => open(asset.url)} />
         </>
       ) : null}
