@@ -31,6 +31,10 @@ if ! command -v docker >/dev/null 2>&1; then
   sudo usermod -aG docker "$USER" || true
 fi
 
+# Use plain `docker` when this user may (docker group, or root); otherwise fall back to sudo. This lets a key-based
+# deploy run without a sudo password.
+if docker info >/dev/null 2>&1; then DOCKER="docker"; else DOCKER="sudo docker"; fi
+
 echo "==> [2/5] Preparing environment (.env)..."
 if [ ! -f .env ]; then
   SECRET="$(openssl rand -hex 32)"
@@ -48,22 +52,22 @@ echo "==> [3/5] Pulling latest code & building containers..."
 if [ -d .git ]; then
   git pull --ff-only origin main || true
 fi
-sudo docker compose up --build -d
+$DOCKER compose up --build -d
 
 echo "==> [4/5] Ensuring database schema is initialized (existing data is preserved)..."
 for _ in $(seq 1 20); do
-  if sudo docker compose exec -T db pg_isready -U eventora >/dev/null 2>&1; then
+  if $DOCKER compose exec -T db pg_isready -U eventora >/dev/null 2>&1; then
     break
   fi
   sleep 2
 done
 
-sudo docker compose exec -T db psql -U eventora -d eventora < apps/api-py/schema.sql >/dev/null
+$DOCKER compose exec -T db psql -U eventora -d eventora < apps/api-py/schema.sql >/dev/null
 
-VENUE_COUNT="$(sudo docker compose exec -T db psql -U eventora -d eventora -tAc "SELECT COUNT(*) FROM venues;" | tr -d '[:space:]')"
+VENUE_COUNT="$($DOCKER compose exec -T db psql -U eventora -d eventora -tAc "SELECT COUNT(*) FROM venues;" | tr -d '[:space:]')"
 if [ "${VENUE_COUNT:-0}" = "0" ]; then
   echo "First run detected (0 venues) — seeding initial demo venues and events..."
-  sudo docker compose exec -T api python seed.py
+  $DOCKER compose exec -T api python seed.py
 fi
 
 if [ -n "$DOMAIN" ]; then
