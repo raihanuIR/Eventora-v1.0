@@ -1,14 +1,18 @@
 import asyncio
+import base64
 import hashlib
+import hmac
 import html
 import json
 import secrets
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 import asyncpg
 import bcrypt
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
@@ -227,8 +231,118 @@ async def google_login(body: GoogleAuthBody):
     return {"user": user, "token": sign_token(user["user_id"], user["role"])}
 
 
+_STATE_TTL_S = 600
+_OAUTH_COOKIE = "eventora_oauth"
+
+
+def _client_id() -> str:
+    return settings.google_client_id or "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com"
+
+
+def _sign_state(nonce: str, desktop_port: int) -> str:
+    """state = signed {nonce, desktop port, issue time}. Signed so it cannot be tampered with in the browser."""
+    body = base64.urlsafe_b64encode(json.dumps({"n": nonce, "p": desktop_port, "t": int(time.time())}).encode()).decode().rstrip("=")
+    sig = hmac.new(settings.jwt_secret.encode(), f"oauth-state.{body}".encode(), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def _read_state(state: str) -> dict | None:
+    try:
+        body, sig = state.rsplit(".", 1)
+        expected = hmac.new(settings.jwt_secret.encode(), f"oauth-state.{body}".encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        if int(time.time()) - int(data["t"]) > _STATE_TTL_S:
+            return None
+        return data
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _callback_url() -> str:
+    # Built from configuration, never from request headers (those can be forged).
+    return f"{settings.public_web_url.rstrip('/')}/api/auth/google/callback"
+
+
 @router.get("/google/mobile-start")
 async def google_mobile_start(request: Request, desktop_port: int | None = None):
+    port = desktop_port if desktop_port and 1024 <= desktop_port <= 65535 else 0
+    if not settings.google_client_secret:
+        return _legacy_google_start(request, port)  # old implicit flow until GOOGLE_CLIENT_SECRET is configured
+    nonce = secrets.token_urlsafe(16)
+    params = urllib.parse.urlencode({
+        "client_id": _client_id(),
+        "redirect_uri": _callback_url(),
+        "response_type": "code",  # authorization code: Google returns a one-time code, never a token in the address
+        "scope": "openid email profile",
+        "prompt": "select_account",
+        "state": _sign_state(nonce, port),
+    })
+    resp = RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+    # Ties the sign-in to THIS browser, so an attacker cannot push their own Google login into someone else's app.
+    resp.set_cookie(_OAUTH_COOKIE, nonce, max_age=_STATE_TTL_S, httponly=True, samesite="lax",
+                    secure=settings.public_web_url.startswith("https://"), path="/api/auth/google")
+    return resp
+
+
+def _result_page(title: str, message: str, target: str | None) -> HTMLResponse:
+    """Plain server-rendered page: no script reads anything from the address. The target is built by the server."""
+    link = (f'<a class="btn" href="{html.escape(target, quote=True)}">Open Eventora</a>' if target else
+            '<a class="btn" href="eventora://login">Open Eventora</a>')
+    redirect = ("<script>window.location.replace(" + json.dumps(target).replace("</", "<\\/") + ");</script>") if target else ""
+    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" /><title>{html.escape(title)}</title>
+<style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px}}
+.card{{max-width:340px;width:100%;background:#18181b;border:1px solid #27272a;border-radius:16px;padding:28px 22px}}
+h1{{font-size:19px;margin:0 0 8px}}p{{font-size:13px;color:#a1a1aa;margin:0 0 18px}}
+a.btn{{display:inline-block;padding:12px 22px;border-radius:10px;background:#ec4899;color:#fff;text-decoration:none;font-weight:700;font-size:14px}}</style></head>
+<body><div class="card"><h1>{html.escape(title)}</h1><p>{html.escape(message)}</p>{link}</div>{redirect}</body></html>"""
+    resp = HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+    resp.delete_cookie(_OAUTH_COOKIE, path="/api/auth/google")
+    return resp
+
+
+async def _exchange_code(code: str) -> str:
+    """Server-to-server: trade the one-time code (plus our client secret) for the user's Google access token."""
+    async with httpx.AsyncClient(timeout=15) as client:
+        r = await client.post("https://oauth2.googleapis.com/token", data={
+            "code": code,
+            "client_id": _client_id(),
+            "client_secret": settings.google_client_secret,
+            "redirect_uri": _callback_url(),
+            "grant_type": "authorization_code",
+        })
+    if r.status_code != 200 or not r.json().get("access_token"):
+        raise ValueError("Google did not accept the sign-in code")
+    return r.json()["access_token"]
+
+
+@router.get("/google/callback", response_class=HTMLResponse)
+async def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    if not settings.google_client_secret:
+        raise HTTPException(404, "Not found")
+    data = _read_state(state)
+    cookie = request.cookies.get(_OAUTH_COOKIE, "")
+    if not data or not cookie or not hmac.compare_digest(str(data.get("n", "")).encode(), cookie.encode()):
+        return _result_page("Sign-in expired", "Please start the Google sign-in again from the Eventora app.", None)
+    port = int(data.get("p") or 0)
+
+    def target_for(**q) -> str:
+        qs = urllib.parse.urlencode(q)
+        return f"http://127.0.0.1:{port}/__google_cb?{qs}" if port else f"eventora://google-auth?{qs}"
+
+    if error or not code:
+        return _result_page("Sign-in cancelled", "Tap below to return to Eventora.", target_for(error=error or "cancelled"))
+    try:
+        token = await _exchange_code(code)
+    except Exception as exc:  # noqa: BLE001
+        print("google sign-in: code exchange failed:", exc)
+        return _result_page("Sign-in failed", "Google did not complete the sign-in. Please try again.", target_for(error="exchange_failed"))
+    return _result_page("Returning to Eventora…", "Completing your Google sign-in.", target_for(access_token=token))
+
+
+def _legacy_google_start(request: Request, desktop_port: int):
     client_id = settings.google_client_id or "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com"
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
@@ -240,7 +354,7 @@ async def google_mobile_start(request: Request, desktop_port: int | None = None)
         "scope": "openid email profile",
         "prompt": "select_account",
     }
-    if desktop_port and 1024 <= desktop_port <= 65535:
+    if desktop_port:
         q["state"] = f"desktop:{desktop_port}"
     params = urllib.parse.urlencode(q)
     return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
@@ -248,6 +362,8 @@ async def google_mobile_start(request: Request, desktop_port: int | None = None)
 
 @router.get("/google/mobile-callback", response_class=HTMLResponse)
 async def google_mobile_callback():
+    if settings.google_client_secret:  # the code flow is active: this old token-relay page is switched off
+        raise HTTPException(404, "Not found")
     return r"""<!doctype html>
 <html lang="en">
 <head>

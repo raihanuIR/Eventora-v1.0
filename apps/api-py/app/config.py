@@ -29,6 +29,8 @@ class Settings:
         "GOOGLE_CLIENT_ID",
         "868415687430-7d3bucbgsbecskhmq5pmmsbiiqr9tjms.apps.googleusercontent.com",
     )
+    # Google OAuth "authorization code" sign-in for the phone and Windows apps. Empty = the old (implicit) flow is used.
+    google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
     admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()  # no default: set ADMIN_EMAIL explicitly
     openrouter_api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
 
