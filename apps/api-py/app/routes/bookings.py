@@ -159,7 +159,11 @@ async def box_office_sale(body: BoxOfficeBody, user: AuthUser = Depends(require_
 
     tickets = await db.fetch(
         """SELECT t.*, s.section, s.row_label, s.seat_number, s.seat_type, b.booking_id,
-                  e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name
+                  e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name,
+                  COALESCE((SELECT json_agg(json_build_object('name', sp.name, 'tier', sp.tier, 'logo_url', sp.logo_url)
+                                            ORDER BY CASE sp.tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
+                                                     WHEN 'BRONZE' THEN 3 ELSE 4 END, sp.sort_order, sp.sponsor_id)
+                              FROM event_sponsors sp WHERE sp.event_id = e.event_id), '[]'::json) AS sponsors
              FROM tickets t
              JOIN booking_items bi USING (booking_item_id)
              JOIN bookings b USING (booking_id)

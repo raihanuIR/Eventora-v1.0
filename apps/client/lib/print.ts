@@ -59,6 +59,13 @@ const brandSvg = (size = 34) => `<svg xmlns="http://www.w3.org/2000/svg" width="
   <path d="M9.5 26.5C9.5 23.7 11.4 22.1 14.4 22.1H27C26.4 24.9 24.4 26.5 21.8 26.5H9.5Z" fill="url(#evRibbon)"/>
 </svg>`;
 
+/** One-line 'Sponsored by' text for printed tickets (names only: logos may not finish loading before the print dialog opens). */
+function sponsorLine(t: Ticket, size: number, pad: string): string {
+  const names = (t.sponsors ?? []).map((s) => s.name).filter(Boolean).slice(0, 6);
+  if (!names.length) return '';
+  return `<div style="padding: ${pad}; text-align: center; font-size: ${size}px; color: #71717a; line-height: 1.4; border-top: 1px solid #e4e4e7;">Sponsored by <b style="color: #3f3f46;">${names.map(esc).join(' · ')}</b></div>`;
+}
+
 function ensurePrintSupport(pageRule: string) {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
   let style = document.getElementById(STYLE_ID);
@@ -273,6 +280,7 @@ export function printCustomerTicket(ticket: Ticket) {
         </div>
       </div>
 
+      ${sponsorLine(ticket, 12, '10px 34px')}
       <!-- Bottom A4 Footer -->
       <div style="background: #0f0f12; color: #a1a1aa; padding: 14px 34px; display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
         <span>Eventora Ticketing Platform · Verified Digital Pass</span>
@@ -355,6 +363,7 @@ function renderCounterTicketCard(ticket: Ticket, customer?: TicketCustomerInfo):
           </div>
         </div>
       </div>
+      ${sponsorLine(ticket, 9, '6px 10px')}
     </div>
   `;
 }

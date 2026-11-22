@@ -6,6 +6,7 @@ import { useAuth } from '../../../lib/auth';
 import { formatDate, formatMoney, formatTime, seatLabel } from '../../../lib/format';
 import { CATEGORIES, colors, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../../components/Dashboard';
+import { SponsorsPanel } from '../../../components/SponsorsPanel';
 import { Badge, Button, Chip, EmptyState, ErrorText, Input, SuccessText } from '../../../components/ui';
 
 export default function ManageEvent() {
@@ -174,6 +175,8 @@ export default function ManageEvent() {
           </View>
         </Panel>
       )}
+
+      {!cancelled && <SponsorsPanel eventId={e.event_id} />}
 
       {!cancelled && (
         <Panel title="Danger zone">

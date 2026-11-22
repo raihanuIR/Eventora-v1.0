@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from .. import db
 from ..auth import AuthUser, require_auth
 from ..config import settings
+from ..services import media
 from ..services.booking import release_booking
 from ..services.mailer import build_cancellation_mails
 from .roles import notify
@@ -293,6 +294,7 @@ async def event_manage(event_id: int, user: AuthUser = Depends(_user)):
             ORDER BY t.issued_at DESC""",
         event_id,
     )
+    e["sponsors"] = await _sponsors(event_id)
     return e
 
 
@@ -352,3 +354,112 @@ async def organizer_payouts(user: AuthUser = Depends(_user)):
         },
         "payouts": history,
     }
+
+
+# ---- sponsors ---------------------------------------------------------------
+MAX_SPONSORS = 20
+_TIER_RE = "^(TITLE|GOLD|SILVER|BRONZE|PARTNER)$"
+
+
+async def _sponsors(event_id: int):
+    return await db.fetch(
+        """SELECT sponsor_id, name, tier, logo_url, link_url, sort_order FROM event_sponsors
+            WHERE event_id=$1 ORDER BY CASE tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
+                     WHEN 'BRONZE' THEN 3 ELSE 4 END, sort_order, sponsor_id""",
+        event_id,
+    )
+
+
+def _clean_url(value: str | None) -> str | None:
+    try:
+        return media.clean_http_url(value)
+    except media.MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+class SponsorBody(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    tier: str = Field(default="PARTNER", pattern=_TIER_RE)
+    logo_url: str | None = Field(default=None, max_length=500)
+    link_url: str | None = Field(default=None, max_length=500)
+    sort_order: int = Field(default=0, ge=0, le=1000)
+
+
+class SponsorEditBody(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    tier: str | None = Field(default=None, pattern=_TIER_RE)
+    logo_url: str | None = Field(default=None, max_length=500)
+    link_url: str | None = Field(default=None, max_length=500)
+    sort_order: int | None = Field(default=None, ge=0, le=1000)
+
+
+class LogoUploadBody(BaseModel):
+    data: str = Field(min_length=20, max_length=2_300_000)  # base64 / data URL of a PNG, JPG or WebP
+
+
+@router.get("/events/{event_id}/sponsors")
+async def list_sponsors(event_id: int, user: AuthUser = Depends(_user)):
+    await _own_event(event_id, user)
+    return {"sponsors": await _sponsors(event_id), "upload_enabled": media.configured()}
+
+
+@router.post("/events/{event_id}/sponsors", status_code=201)
+async def add_sponsor(event_id: int, body: SponsorBody, user: AuthUser = Depends(_user)):
+    await _own_event(event_id, user)
+    count = await db.fetchval("SELECT COUNT(*) FROM event_sponsors WHERE event_id=$1", event_id)
+    if count >= MAX_SPONSORS:
+        raise HTTPException(409, f"An event can have at most {MAX_SPONSORS} sponsors")
+    return await db.fetchrow(
+        """INSERT INTO event_sponsors (event_id, name, tier, logo_url, link_url, sort_order)
+           VALUES ($1,$2,$3,$4,$5,$6) RETURNING sponsor_id, name, tier, logo_url, link_url, sort_order""",
+        event_id, body.name.strip(), body.tier, _clean_url(body.logo_url), _clean_url(body.link_url), body.sort_order,
+    )
+
+
+@router.patch("/events/{event_id}/sponsors/{sponsor_id}")
+async def edit_sponsor(event_id: int, sponsor_id: int, body: SponsorEditBody, user: AuthUser = Depends(_user)):
+    await _own_event(event_id, user)
+    changes = body.model_dump(exclude_unset=True)
+    if "name" in changes:
+        if changes["name"] is None:
+            raise HTTPException(400, "Name is required")
+        changes["name"] = changes["name"].strip()
+    for key in ("logo_url", "link_url"):
+        if key in changes:
+            changes[key] = _clean_url(changes[key])
+    if "tier" in changes and changes["tier"] is None:
+        raise HTTPException(400, "Tier is required")
+    if "sort_order" in changes and changes["sort_order"] is None:
+        changes.pop("sort_order")
+    if not changes:
+        raise HTTPException(400, "Nothing to change")
+    sets = ", ".join(f"{k}=${i + 3}" for i, k in enumerate(changes))  # keys come from the model, not the client
+    row = await db.fetchrow(
+        f"UPDATE event_sponsors SET {sets} WHERE sponsor_id=$1 AND event_id=$2 "
+        "RETURNING sponsor_id, name, tier, logo_url, link_url, sort_order",
+        sponsor_id, event_id, *changes.values(),
+    )
+    if not row:
+        raise HTTPException(404, "Sponsor not found")
+    return row
+
+
+@router.delete("/events/{event_id}/sponsors/{sponsor_id}")
+async def delete_sponsor(event_id: int, sponsor_id: int, user: AuthUser = Depends(_user)):
+    await _own_event(event_id, user)
+    deleted = await db.fetchval(
+        "DELETE FROM event_sponsors WHERE sponsor_id=$1 AND event_id=$2 RETURNING sponsor_id", sponsor_id, event_id
+    )
+    if not deleted:
+        raise HTTPException(404, "Sponsor not found")
+    return {"ok": True}
+
+
+@router.post("/sponsor-logo")
+async def upload_sponsor_logo(body: LogoUploadBody, user: AuthUser = Depends(_user)):
+    """Uploads a logo to the image host and returns its https URL (the client then saves it on the sponsor)."""
+    try:
+        data = media.decode_data_url(body.data)
+        return {"url": await media.upload_logo(data)}
+    except media.MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc

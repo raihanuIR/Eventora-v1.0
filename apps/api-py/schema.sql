@@ -129,6 +129,18 @@ CREATE TABLE IF NOT EXISTS event_notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_event_notifications_sent ON event_notifications(sent_at);
 
+CREATE TABLE IF NOT EXISTS event_sponsors (
+  sponsor_id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  tier TEXT NOT NULL DEFAULT 'PARTNER' CHECK (tier IN ('TITLE','GOLD','SILVER','BRONZE','PARTNER')),
+  logo_url TEXT,
+  link_url TEXT,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_event_sponsors_event ON event_sponsors(event_id);
+
 -- Attendee names for printed badges: entered at checkout (booking_items), copied to the ticket on payment,
 -- and editable on the ticket afterwards.
 ALTER TABLE booking_items ADD COLUMN IF NOT EXISTS attendee_name TEXT;

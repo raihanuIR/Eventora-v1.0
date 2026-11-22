@@ -54,6 +54,12 @@ async def event_detail(event_id: int):
             WHERE es.event_id=$1 GROUP BY s.seat_type ORDER BY MIN(es.price) DESC""",
         event_id,
     )
+    e["sponsors"] = await db.fetch(
+        """SELECT sponsor_id, name, tier, logo_url, link_url FROM event_sponsors
+            WHERE event_id=$1 ORDER BY CASE tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
+                     WHEN 'BRONZE' THEN 3 ELSE 4 END, sort_order, sponsor_id""",
+        event_id,
+    )
     return e
 
 

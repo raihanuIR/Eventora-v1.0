@@ -8,6 +8,7 @@ import { formatDate, formatMoney, formatTime, isPast } from '../../lib/format';
 import { colors, radius, shadow, tierColorFor } from '../../lib/theme';
 import { availability } from '../../components/EventCard';
 import { Cover } from '../../components/Cover';
+import { SponsorStrip } from '../../components/SponsorStrip';
 import { Icon, IconName } from '../../components/Icon';
 import { AppBar } from '../../components/mobile/AppBar';
 import { Badge, Button, EmptyState, Skeleton } from '../../components/ui';
@@ -75,6 +76,13 @@ export default function MobileEventDetail() {
 
           <Text style={styles.h}>About</Text>
           <Text style={styles.body}>{event.description}</Text>
+
+          {event.sponsors?.length ? (
+            <>
+              <Text style={styles.h}>Sponsors</Text>
+              <SponsorStrip sponsors={event.sponsors} />
+            </>
+          ) : null}
 
           <Text style={styles.h}>Tickets</Text>
           <View style={styles.tiers}>

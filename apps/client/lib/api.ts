@@ -1,4 +1,6 @@
-import type { Booking, EventDetail, EventSeat, EventSummary, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
+import type { Booking, EventDetail, EventSeat, EventSummary, Sponsor, SponsorTier, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
+
+export interface SponsorInput { name: string; tier: SponsorTier; logo_url?: string; link_url?: string; sort_order?: number }
 import { API_URL } from './config';
 
 let authToken: string | null = null;
@@ -103,6 +105,12 @@ export const api = {
   cancelEvent: (id: number) => request<{ ok: boolean }>(`/organizer/events/${id}/cancel`, { method: 'POST' }),
   organizerStats: () => request<any>('/organizer/stats'),
   manageEvent: (id: number) => request<any>(`/organizer/events/${id}`),
+  sponsors: (eventId: number) => request<{ sponsors: Sponsor[]; upload_enabled: boolean }>(`/organizer/events/${eventId}/sponsors`),
+  addSponsor: (eventId: number, data: SponsorInput) => request<Sponsor>(`/organizer/events/${eventId}/sponsors`, json(data)),
+  updateSponsor: (eventId: number, id: number, data: Partial<SponsorInput>) =>
+    request<Sponsor>(`/organizer/events/${eventId}/sponsors/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteSponsor: (eventId: number, id: number) => request<{ ok: boolean }>(`/organizer/events/${eventId}/sponsors/${id}`, { method: 'DELETE' }),
+  uploadSponsorLogo: (data: string) => request<{ url: string }>('/organizer/sponsor-logo', json({ data })),
   // account
   me: () => request<User>('/auth/me'),
   updateProfile: (data: { name?: string; phone?: string }) =>

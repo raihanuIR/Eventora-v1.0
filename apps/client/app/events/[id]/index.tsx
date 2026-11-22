@@ -8,6 +8,7 @@ import { colors, radius, shadow, tierColorFor } from '../../../lib/theme';
 import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { Container, Grid, Page, SectionTitle } from '../../../components/Layout';
 import { Cover } from '../../../components/Cover';
+import { SponsorStrip } from '../../../components/SponsorStrip';
 import { EventCard, availability } from '../../../components/EventCard';
 import { Icon, IconName } from '../../../components/Icon';
 import { Badge, Button, Card, EmptyState, Skeleton } from '../../../components/ui';
@@ -135,6 +136,13 @@ function WebEventPage() {
                 );
               })}
             </Card>
+
+            {event.sponsors?.length ? (
+              <Card style={{ gap: 14 }}>
+                <Text style={styles.h2}>Sponsors</Text>
+                <SponsorStrip sponsors={event.sponsors} />
+              </Card>
+            ) : null}
 
             <Pressable onPress={() => router.push(`/venues/${event.venue.venue_id}`)}>
               {({ hovered }: any) => (

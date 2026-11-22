@@ -32,6 +32,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32-chars}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
       PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       SMTP_HOST: ${SMTP_HOST:-}

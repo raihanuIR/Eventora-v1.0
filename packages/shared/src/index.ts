@@ -55,9 +55,21 @@ export interface PriceTier {
   available: number;
 }
 
+export type SponsorTier = 'TITLE' | 'GOLD' | 'SILVER' | 'BRONZE' | 'PARTNER';
+
+export interface Sponsor {
+  sponsor_id: number;
+  name: string;
+  tier: SponsorTier;
+  logo_url?: string | null;
+  link_url?: string | null;
+  sort_order?: number;
+}
+
 export interface EventDetail extends EventSummary {
   organizer_name: string;
   tiers: PriceTier[];
+  sponsors?: Sponsor[];
 }
 
 export interface EventSeat {
@@ -113,6 +125,8 @@ export interface Ticket {
   attendee_name?: string | null;
   /** the account holder (staff lookups only) */
   customer_name?: string;
+  /** the event's sponsors, printed at the foot of tickets */
+  sponsors?: { name: string; tier: SponsorTier; logo_url?: string | null }[];
 }
 
 /** How long a seat stays held during checkout (seconds). FR6 / FR8 */
