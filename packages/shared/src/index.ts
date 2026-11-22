@@ -125,6 +125,9 @@ export interface Ticket {
   attendee_name?: string | null;
   /** the account holder (staff lookups only) */
   customer_name?: string;
+  /** the holder's own rating/comment for the event (set after check-in) */
+  feedback_rating?: number | null;
+  feedback_comment?: string | null;
   /** the event's sponsors, printed at the foot of tickets */
   sponsors?: { name: string; tier: SponsorTier; logo_url?: string | null }[];
 }
@@ -139,6 +142,7 @@ export const SOCKET_EVENTS = {
   JOIN_EVENT: 'event:join',
   LEAVE_EVENT: 'event:leave',
   SEAT_UPDATE: 'seat:update',
+  ENGAGE_UPDATE: 'engage:update',
 } as const;
 
 export interface SeatUpdatePayload {
@@ -150,3 +154,30 @@ export interface SeatUpdatePayload {
 /** Redis key used for the temporary seat lock. */
 export const seatLockKey = (eventId: number, eventSeatId: number) =>
   `lock:event:${eventId}:seat:${eventSeatId}`;
+
+/** Live Q&A and polls (GET /events/:id/engage). */
+export interface PollOption { option_id: number; label: string; votes: number }
+export interface Poll {
+  poll_id: number;
+  question: string;
+  status: 'OPEN' | 'CLOSED';
+  options: PollOption[];
+  my_vote: number | null;
+  total_votes: number;
+}
+export interface LiveQuestion {
+  question_id: number;
+  body: string;
+  answered: boolean;
+  created_at: string;
+  author: string;
+  mine: boolean;
+  upvotes: number;
+  i_upvoted: boolean;
+}
+export interface Engagement {
+  can_participate: boolean;
+  can_manage: boolean;
+  polls: Poll[];
+  questions: LiveQuestion[];
+}

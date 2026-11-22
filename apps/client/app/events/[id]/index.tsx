@@ -72,6 +72,7 @@ function WebEventPage() {
       <View style={{ height: 6 }} />
       <Button title={reason ?? 'Select seats'} size="lg" disabled={unavailable} onPress={goSeats} iconRight={unavailable ? undefined : 'arrow-right'} />
       <Button title={shared ? 'Link copied!' : 'Share event'} size="sm" variant="ghost" icon={shared ? 'check' : 'share-2'} onPress={shareEvent} />
+      {event.status === 'PUBLISHED' && <Button title="Live Q&A and polls" size="sm" variant="ghost" icon="message-circle" onPress={() => router.push(`/events/${event.event_id}/live`)} />}
       <View style={styles.noteRow}><Icon name="lock" size={13} color={colors.muted} /><Text style={styles.note}>Seats are held for 10 minutes while you pay.</Text></View>
     </Card>
   );

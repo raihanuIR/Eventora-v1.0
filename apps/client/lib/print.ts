@@ -460,6 +460,42 @@ export function printBadges(tickets: Ticket[]) {
   );
 }
 
+/** Certificate of attendance for a checked-in ticket (A4 portrait). */
+export function printCertificate(t: Ticket, holderName: string) {
+  if (t.status !== 'USED') return;
+  const look = categoryLook(t.category);
+  const [c1, c2] = look.colors;
+  const name = (t.attendee_name || holderName || 'Guest').trim();
+  const nameSize = name.length > 34 ? 30 : name.length > 22 ? 38 : 48;
+  const when = t.event_date ? formatDate(t.event_date) : '';
+  triggerPrint(
+    `<div style="width: 100%; min-height: 270mm; border: 3px solid ${c1}; border-radius: 6mm; padding: 5mm; display: flex;">
+      <div style="flex: 1; border: 1px solid #d4d4d8; border-radius: 4mm; padding: 16mm 14mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          ${brandSvg(34)}
+          <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">Event<span style="color: ${c1};">ora</span></span>
+        </div>
+        <div>
+          <div style="font-size: 15px; font-weight: 800; letter-spacing: 6px; color: ${c1};">CERTIFICATE</div>
+          <div style="font-size: 15px; letter-spacing: 3px; color: #52525b; margin-top: 4px;">OF ATTENDANCE</div>
+          <div style="height: 3px; width: 70mm; margin: 14mm auto; background: linear-gradient(90deg, ${c1}, ${c2}); border-radius: 2px;"></div>
+          <div style="font-size: 14px; color: #52525b;">This is to certify that</div>
+          <div style="font-size: ${nameSize}px; font-weight: 800; line-height: 1.15; margin: 8mm 0; word-break: break-word;">${esc(name)}</div>
+          <div style="font-size: 14px; color: #52525b;">attended</div>
+          <div style="font-size: 26px; font-weight: 800; line-height: 1.2; margin: 6mm 0 4mm; word-break: break-word;">${esc(t.event_title ?? '')}</div>
+          <div style="font-size: 14px; color: #52525b; line-height: 1.6;">${esc(when)}${t.venue_name ? `<br/>${esc(t.venue_name)}` : ''}</div>
+        </div>
+        <div style="width: 100%;">
+          ${sponsorLine(t, 11, '8px 0')}
+          <div style="font-size: 10px; color: #a1a1aa; margin-top: 8px;">Verified by Eventora ticket check-in · Ticket #${esc(t.ticket_id)}</div>
+        </div>
+      </div>
+    </div>`,
+    'size: A4 portrait; margin: 10mm;',
+    'a4',
+  );
+}
+
 /** Unified entry point: defaults to full A4 for customers, or compact 80mm for counter printing. */
 export function printTicket(ticket: Ticket, format: TicketPrintFormat = 'a4') {
   if (format === 'counter') return printCounterTicket(ticket);

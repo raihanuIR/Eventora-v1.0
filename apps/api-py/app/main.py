@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from . import db
 from .config import settings
 from .jobs import expire_holds_loop, reminders_loop
-from .routes import admin, ai, auth, bookings, events, organizer, payments, roles, staff, tickets, venues
+from .routes import admin, ai, auth, bookings, engagement, events, organizer, payments, roles, staff, tickets, venues
 from .sockets import sio
 
 
@@ -44,6 +44,55 @@ CREATE TABLE IF NOT EXISTS event_sponsors (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_event_sponsors_event ON event_sponsors(event_id);
+CREATE TABLE IF NOT EXISTS event_feedback (
+  ticket_id INT PRIMARY KEY REFERENCES tickets(ticket_id) ON DELETE CASCADE,
+  event_id INT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_event_feedback_event ON event_feedback(event_id);
+CREATE TABLE IF NOT EXISTS polls (
+  poll_id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  question TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','CLOSED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  closed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_polls_event ON polls(event_id);
+CREATE TABLE IF NOT EXISTS poll_options (
+  option_id SERIAL PRIMARY KEY,
+  poll_id INT NOT NULL REFERENCES polls(poll_id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  position INT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_poll_options_poll ON poll_options(poll_id);
+CREATE TABLE IF NOT EXISTS poll_votes (
+  poll_id INT NOT NULL REFERENCES polls(poll_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  option_id INT NOT NULL REFERENCES poll_options(option_id) ON DELETE CASCADE,
+  voted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (poll_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_poll_votes_option ON poll_votes(option_id);
+CREATE TABLE IF NOT EXISTS questions (
+  question_id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  answered BOOLEAN NOT NULL DEFAULT FALSE,
+  hidden BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_questions_event ON questions(event_id);
+CREATE TABLE IF NOT EXISTS question_upvotes (
+  question_id INT NOT NULL REFERENCES questions(question_id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  PRIMARY KEY (question_id, user_id)
+);
 """
 
 
@@ -141,7 +190,7 @@ async def health():
     return {"ok": True}
 
 
-for module in (auth, events, venues, bookings, payments, tickets, roles, organizer, staff, admin, ai):
+for module in (auth, events, venues, bookings, payments, tickets, roles, organizer, staff, admin, ai, engagement):
     app.include_router(module.router)
 
 # Run this one: it serves the REST API and Socket.IO on the same port.

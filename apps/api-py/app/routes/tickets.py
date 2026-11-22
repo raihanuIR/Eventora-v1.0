@@ -75,7 +75,9 @@ async def my_tickets(user: AuthUser = Depends(require_auth())):
                   COALESCE((SELECT json_agg(json_build_object('name', sp.name, 'tier', sp.tier, 'logo_url', sp.logo_url)
                                             ORDER BY CASE sp.tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
                                                      WHEN 'BRONZE' THEN 3 ELSE 4 END, sp.sort_order, sp.sponsor_id)
-                              FROM event_sponsors sp WHERE sp.event_id = e.event_id), '[]'::json) AS sponsors
+                              FROM event_sponsors sp WHERE sp.event_id = e.event_id), '[]'::json) AS sponsors,
+                  (SELECT f.rating FROM event_feedback f WHERE f.ticket_id = t.ticket_id) AS feedback_rating,
+                  (SELECT f.comment FROM event_feedback f WHERE f.ticket_id = t.ticket_id) AS feedback_comment
              FROM tickets t
              JOIN booking_items bi USING (booking_item_id)
              JOIN bookings b USING (booking_id)
@@ -166,3 +168,31 @@ async def update_ticket(ticket_id: int, body: TicketNameBody, user: AuthUser = D
     name = " ".join((body.attendee_name or "").split())[:80] or None
     await db.execute("UPDATE tickets SET attendee_name=$2 WHERE ticket_id=$1", ticket_id, name)
     return {"ticket_id": ticket_id, "attendee_name": name}
+
+
+class FeedbackBody(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+# After check-in, the ticket holder rates the event (one rating per ticket; sending again updates it).
+@router.put("/{ticket_id}/feedback")
+async def leave_feedback(ticket_id: int, body: FeedbackBody, user: AuthUser = Depends(require_auth())):
+    row = await db.fetchrow(
+        """SELECT t.status, b.user_id, b.event_id FROM tickets t
+             JOIN booking_items bi USING (booking_item_id) JOIN bookings b USING (booking_id)
+            WHERE t.ticket_id=$1""",
+        ticket_id,
+    )
+    if not row or row["user_id"] != user.user_id:  # feedback is the attendee's own, admins don't write it for them
+        raise HTTPException(404, "Not found")
+    if row["status"] != "USED":
+        raise HTTPException(409, "You can rate an event after you have been checked in")
+    comment = (body.comment or "").strip() or None
+    await db.execute(
+        """INSERT INTO event_feedback (ticket_id, event_id, user_id, rating, comment)
+           VALUES ($1,$2,$3,$4,$5)
+           ON CONFLICT (ticket_id) DO UPDATE SET rating=EXCLUDED.rating, comment=EXCLUDED.comment, updated_at=now()""",
+        ticket_id, row["event_id"], user.user_id, body.rating, comment,
+    )
+    return {"ticket_id": ticket_id, "rating": body.rating, "comment": comment}

@@ -295,6 +295,16 @@ async def event_manage(event_id: int, user: AuthUser = Depends(_user)):
         event_id,
     )
     e["sponsors"] = await _sponsors(event_id)
+    summary = await db.fetchrow(
+        "SELECT COALESCE(ROUND(AVG(rating)::numeric, 2), 0)::float AS avg, COUNT(*)::int AS n FROM event_feedback WHERE event_id=$1", event_id
+    )
+    e["rating_avg"], e["rating_count"] = summary["avg"], summary["n"]
+    e["feedback"] = await db.fetch(
+        """SELECT f.rating, f.comment, f.updated_at, COALESCE(NULLIF(t.attendee_name, ''), u.name) AS name
+             FROM event_feedback f JOIN tickets t USING (ticket_id) JOIN users u ON u.user_id = f.user_id
+            WHERE f.event_id=$1 ORDER BY f.updated_at DESC LIMIT 30""",
+        event_id,
+    )
     return e
 
 

@@ -1,6 +1,6 @@
 import socketio
 
-from .constants import SOCKET_JOIN_EVENT, SOCKET_LEAVE_EVENT, SOCKET_SEAT_UPDATE
+from .constants import SOCKET_ENGAGE_UPDATE, SOCKET_JOIN_EVENT, SOCKET_LEAVE_EVENT, SOCKET_SEAT_UPDATE
 
 # NFR4: real-time seat map. Same event names as the Node API, so the client is unchanged.
 sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*")
@@ -22,3 +22,12 @@ async def emit_seat_update(event_id: int, event_seat_ids: list[int], status: str
         {"event_id": event_id, "event_seat_ids": event_seat_ids, "status": status},
         room=f"event:{event_id}",
     )
+
+
+async def emit_engage_update(event_id: int) -> None:
+    """Tells the event room that polls or questions changed. Deliberately payload-free: clients re-fetch through the
+    authenticated API, so only ticket holders ever receive the content."""
+    try:
+        await sio.emit(SOCKET_ENGAGE_UPDATE, {"event_id": event_id}, room=f"event:{event_id}")
+    except Exception:  # noqa: BLE001  # a socket hiccup must never fail the write that already succeeded
+        pass

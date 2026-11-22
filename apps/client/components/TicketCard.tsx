@@ -10,6 +10,7 @@ import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Icon } from './Icon';
 import { Badge } from './ui';
 import { TicketNameEditor } from './TicketNameEditor';
+import { FeedbackBox } from './FeedbackBox';
 
 export function TicketCard({ ticket }: { ticket: Ticket }) {
   const { isPhone } = useBreakpoint();
@@ -48,6 +49,7 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
           </View>
         )}
         <TicketNameEditor ticket={ticket} name={name} onSaved={setName} />
+        <FeedbackBox ticket={ticket} name={name} />
         {Platform.OS === 'web' && (
           <View style={styles.webActions}>
             <Pressable onPress={handlePrint} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>

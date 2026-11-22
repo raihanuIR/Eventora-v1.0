@@ -12,6 +12,7 @@ import { Guard } from '../../components/Guard';
 import { Icon } from '../../components/Icon';
 import { Badge, Button, EmptyState, Segmented } from '../../components/ui';
 import { TicketNameEditor } from '../../components/TicketNameEditor';
+import { FeedbackBox } from '../../components/FeedbackBox';
 
 function Workspace() {
   const router = useRouter();
@@ -98,6 +99,7 @@ function Workspace() {
                   <Text style={styles.dMeta}>{current.seat_type} · Ticket #{current.ticket_id}</Text>
                 </View>
                 <TicketNameEditor key={current.ticket_id} ticket={current} name={current.ticket_id in names ? names[current.ticket_id] : current.attendee_name} onSaved={(n) => setNames((p) => ({ ...p, [current.ticket_id]: n }))} />
+                <FeedbackBox key={`fb-${current.ticket_id}`} ticket={current} name={current.ticket_id in names ? names[current.ticket_id] : current.attendee_name} />
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
                   <Button
                     title={isCounterRole ? 'Print counter pass (80mm)' : 'Print A4 ticket (Ctrl+P)'}

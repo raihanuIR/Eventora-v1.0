@@ -1,4 +1,4 @@
-import type { Booking, EventDetail, EventSeat, EventSummary, Sponsor, SponsorTier, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
+import type { Booking, Engagement, EventDetail, EventSeat, EventSummary, Sponsor, SponsorTier, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
 
 export interface SponsorInput { name: string; tier: SponsorTier; logo_url?: string; link_url?: string; sort_order?: number }
 import { API_URL } from './config';
@@ -119,6 +119,21 @@ export const api = {
     request<{ ok: boolean }>('/auth/change-password', json({ current_password, new_password })),
   setAttendees: (bookingId: number, attendees: { event_seat_id: number; name: string }[]) =>
     request<{ ok: boolean }>(`/bookings/${bookingId}/attendees`, { method: 'PATCH', body: JSON.stringify({ attendees }) }),
+  leaveFeedback: (ticketId: number, rating: number, comment: string) =>
+    request<{ ticket_id: number; rating: number; comment: string | null }>(`/tickets/${ticketId}/feedback`, { method: 'PUT', body: JSON.stringify({ rating, comment }) }),
+  engage: (eventId: number) => request<Engagement>(`/events/${eventId}/engage`),
+  createPoll: (eventId: number, question: string, options: string[]) =>
+    request<{ poll_id: number }>(`/events/${eventId}/polls`, json({ question, options })),
+  setPollStatus: (eventId: number, pollId: number, status: 'OPEN' | 'CLOSED') =>
+    request<{ ok: boolean }>(`/events/${eventId}/polls/${pollId}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  deletePoll: (eventId: number, pollId: number) => request<{ ok: boolean }>(`/events/${eventId}/polls/${pollId}`, { method: 'DELETE' }),
+  votePoll: (eventId: number, pollId: number, option_id: number) =>
+    request<{ ok: boolean }>(`/events/${eventId}/polls/${pollId}/vote`, json({ option_id })),
+  askQuestion: (eventId: number, body: string) => request<{ question_id: number }>(`/events/${eventId}/questions`, json({ body })),
+  upvoteQuestion: (eventId: number, id: number) => request<{ upvoted: boolean }>(`/events/${eventId}/questions/${id}/upvote`, { method: 'POST' }),
+  moderateQuestion: (eventId: number, id: number, data: { answered?: boolean; hidden?: boolean }) =>
+    request<{ ok: boolean }>(`/events/${eventId}/questions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteQuestion: (eventId: number, id: number) => request<{ ok: boolean }>(`/events/${eventId}/questions/${id}`, { method: 'DELETE' }),
   updateTicketName: (ticketId: number, attendee_name: string) =>
     request<{ ticket_id: number; attendee_name: string | null }>(`/tickets/${ticketId}`, { method: 'PATCH', body: JSON.stringify({ attendee_name }) }),
   resendVerification: () => request<{ ok: boolean; already_verified?: boolean }>('/auth/resend-verification', { method: 'POST' }),

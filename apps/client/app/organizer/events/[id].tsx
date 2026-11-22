@@ -93,6 +93,7 @@ export default function ManageEvent() {
         action={<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Badge label={e.status} tone={e.status === 'PUBLISHED' ? 'success' : cancelled ? 'danger' : 'neutral'} />
           <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
+          {e.status === 'PUBLISHED' && <Button title="Live Q&A and polls" size="sm" variant="secondary" icon="message-circle" onPress={() => router.push(`/events/${e.event_id}/live`)} />}
           <Button title="View public page" size="sm" variant="ghost" icon="external-link" onPress={() => router.push(`/events/${e.event_id}`)} />
         </View>}
       />
@@ -104,6 +105,7 @@ export default function ManageEvent() {
         <StatCard icon="tag" label="Sold" value={`${sold} / ${total}`} hint={`${total ? Math.round((sold / total) * 100) : 0}% of seats`} />
         <StatCard icon="check-circle" label="Checked in" value={`${checkedIn} / ${sold}`} tone="accent" hint={`${sold ? Math.round((checkedIn / sold) * 100) : 0}% arrived`} />
         <StatCard icon="clock" label="Held right now" value={String(held)} tone="warning" hint="In checkout" />
+        <StatCard icon="star" label="Rating" value={e.rating_count ? `${Number(e.rating_avg).toFixed(1)} / 5` : '–'} tone="accent" hint={e.rating_count ? `${e.rating_count} review${e.rating_count === 1 ? '' : 's'}` : 'No reviews yet'} />
       </StatRow>
 
       <Panel title="Sales by ticket type" pad={false}>
@@ -175,6 +177,20 @@ export default function ManageEvent() {
           </View>
         </Panel>
       )}
+
+      {e.feedback?.length ? (
+        <Panel title="Attendee feedback" pad={false}>
+          {e.feedback.map((f: any, i: number) => (
+            <View key={i} style={[styles.trow, { alignItems: 'flex-start' }]}>
+              <Text style={[styles.name, { color: colors.warning, minWidth: 64 }]}>{'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.name}>{f.name}</Text>
+                {f.comment ? <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>{f.comment}</Text> : null}
+              </View>
+            </View>
+          ))}
+        </Panel>
+      ) : null}
 
       {!cancelled && <SponsorsPanel eventId={e.event_id} />}
 

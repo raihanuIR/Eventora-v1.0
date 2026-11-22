@@ -84,6 +84,10 @@ export default function MobileEventDetail() {
             </>
           ) : null}
 
+          {event.status === 'PUBLISHED' && (
+            <Button title="Live Q&A and polls" variant="ghost" size="sm" icon="message-circle" onPress={() => router.push(`/events/${event.event_id}/live`)} style={{ marginTop: 16, alignSelf: 'flex-start' }} />
+          )}
+
           <Text style={styles.h}>Tickets</Text>
           <View style={styles.tiers}>
             {event.tiers.map((t, i) => {
