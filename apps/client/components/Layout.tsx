@@ -161,6 +161,7 @@ export function SiteFooter() {
             <Text style={styles.footHead}>Help</Text>
             <FooterLink label="How it works" to="/how-it-works" />
             <FooterLink label="FAQ" to="/faq" />
+            <FooterLink label="Download the app" to="/download" />
             <FooterLink label="Contact us" to="/contact" />
           </View>
           <View style={styles.footCol}>

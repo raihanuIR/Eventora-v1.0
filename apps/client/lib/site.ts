@@ -1,3 +1,6 @@
+// Where the Windows installer and Android APK are published (public GitHub repo).
+export const RELEASES_REPO = 'raihanuIR/Eventora-Releases';
+
 // Edit these to match your real organisation.
 export const SITE = {
   name: 'Eventora',

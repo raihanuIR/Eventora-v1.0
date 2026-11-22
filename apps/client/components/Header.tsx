@@ -22,6 +22,7 @@ const NAV = [
   { label: 'Venues', to: '/venues' },
   { label: 'Eventora AI', to: '/ai' },
   { label: 'How it works', to: '/how-it-works' },
+  { label: 'Download', to: '/download' },
 ];
 
 const isActive = (path: string, to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(to + '/'));

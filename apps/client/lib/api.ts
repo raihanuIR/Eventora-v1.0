@@ -1,5 +1,8 @@
 import type { Booking, Engagement, EventDetail, EventSeat, EventSummary, Sponsor, SponsorTier, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
 
+export interface DownloadAsset { name: string; size: number; url: string; published: string; version: string }
+export interface DownloadInfo { windows: DownloadAsset | null; android: DownloadAsset | null; releases_page: string; unavailable?: boolean }
+
 export interface SponsorInput { name: string; tier: SponsorTier; logo_url?: string; link_url?: string; sort_order?: number }
 import { API_URL } from './config';
 
@@ -121,6 +124,7 @@ export const api = {
     request<{ ok: boolean }>(`/bookings/${bookingId}/attendees`, { method: 'PATCH', body: JSON.stringify({ attendees }) }),
   leaveFeedback: (ticketId: number, rating: number, comment: string) =>
     request<{ ticket_id: number; rating: number; comment: string | null }>(`/tickets/${ticketId}/feedback`, { method: 'PUT', body: JSON.stringify({ rating, comment }) }),
+  downloads: () => request<DownloadInfo>('/downloads'),
   engage: (eventId: number) => request<Engagement>(`/events/${eventId}/engage`),
   createPoll: (eventId: number, question: string, options: string[]) =>
     request<{ poll_id: number }>(`/events/${eventId}/polls`, json({ question, options })),
