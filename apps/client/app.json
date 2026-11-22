@@ -3,7 +3,7 @@
     "name": "Eventora",
     "slug": "eventora",
     "scheme": "eventora",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "runtimeVersion": { "policy": "appVersion" },
     "updates": {
       "url": "https://u.expo.dev/db150ff1-119f-4fc2-8703-5e56915e5490",

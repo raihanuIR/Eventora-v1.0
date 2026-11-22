@@ -10,7 +10,7 @@ const QRCodeLib: { create: (text: string, opts?: any) => { modules: { size: numb
 const STYLE_ID = 'eventora-print-style';
 const SHEET_ID = 'eventora-print-sheet';
 
-export type TicketPrintFormat = 'a4' | 'counter';
+export type TicketPrintFormat = 'a4' | 'a4-landscape' | 'counter';
 export interface TicketCustomerInfo { name?: string; email?: string; phone?: string }
 
 function esc(s: unknown): string {
@@ -120,8 +120,31 @@ function buildStandaloneHtml(bodyHtml: string, pageRule: string): string {
 </html>`;
 }
 
+// Page sizes in points (1/72 inch) for the phone's PDF renderer.
+const PAGE_PT: Record<TicketPrintFormat, [number, number]> = { a4: [595, 842], 'a4-landscape': [842, 595], counter: [227, 440] };
+
+/** Phones: render the same HTML to a PDF and hand it to the share sheet (save, send, or print from there). */
+async function printOnPhone(html: string, format: TicketPrintFormat) {
+  try {
+    // required lazily: these are native modules, absent from older installed builds
+    const Print = require('expo-print');
+    const Sharing = require('expo-sharing');
+    const [width, height] = PAGE_PT[format];
+    const { uri } = await Print.printToFileAsync({ html, width, height });
+    if (await Sharing.isAvailableAsync()) {
+      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Eventora' });
+    }
+  } catch {
+    /* module missing in this build, or the share sheet was dismissed */
+  }
+}
+
 function triggerPrint(html: string, pageRule: string, format: TicketPrintFormat) {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  if (Platform.OS !== 'web') {
+    void printOnPhone(buildStandaloneHtml(html, pageRule), format);
+    return;
+  }
+  if (typeof window === 'undefined') return;
   const bridge = (window as any).eventoraDesktop;
   if (bridge?.printHtml) {
     bridge.printHtml(buildStandaloneHtml(html, pageRule), format).catch(() => {});
@@ -460,39 +483,94 @@ export function printBadges(tickets: Ticket[]) {
   );
 }
 
-/** Certificate of attendance for a checked-in ticket (A4 portrait). */
+/** Corner flourish for the certificate frame (drawn once, rotated into the four corners). */
+const certCorner = (color: string, rot: number, pos: string) => `
+  <svg width="46" height="46" viewBox="0 0 60 60" style="position: absolute; ${pos} transform: rotate(${rot}deg);">
+    <path d="M2 58V2H58" fill="none" stroke="${color}" stroke-width="1.6"/>
+    <path d="M9 58V9H58" fill="none" stroke="${color}" stroke-width="0.6"/>
+    <path d="M2 26A24 24 0 0 0 26 2" fill="none" stroke="${color}" stroke-width="0.9"/>
+    <circle cx="9" cy="9" r="3.2" fill="${color}"/>
+  </svg>`;
+
+/** Gold "verified" seal. */
+const certSeal = (accent: string) => `
+  <svg width="104" height="104" viewBox="0 0 100 100">
+    <defs><radialGradient id="evSeal" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f6e3a1"/><stop offset="0.55" stop-color="#d4a73c"/><stop offset="1" stop-color="#9a7421"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="47" fill="url(#evSeal)"/>
+    <circle cx="50" cy="50" r="47" fill="none" stroke="#9a7421" stroke-width="1.2" stroke-dasharray="2.2 2.2"/>
+    <circle cx="50" cy="50" r="37" fill="none" stroke="#fff6d6" stroke-width="1.4"/>
+    <polygon transform="translate(50 45) scale(0.82) translate(-50 -46)" points="50,24 55.6,41 73.5,41 59,51.6 64.5,68.6 50,58.2 35.5,68.6 41,51.6 26.5,41 44.4,41" fill="#fff6d6" stroke="${accent}" stroke-width="0.8"/>
+    <text x="50" y="74" text-anchor="middle" font-family="Georgia, serif" font-size="7.2" font-weight="700" letter-spacing="1.6" fill="#6b4f10">VERIFIED</text>
+  </svg>`;
+
+/**
+ * Certificate of attendance for a checked-in ticket, A4 landscape. The desktop window and phone PDF both honour the
+ * landscape page; browsers follow the @page rule.
+ */
 export function printCertificate(t: Ticket, holderName: string) {
   if (t.status !== 'USED') return;
-  const look = categoryLook(t.category);
-  const [c1, c2] = look.colors;
+  const [c1] = categoryLook(t.category).colors;
+  const gold = '#b8923a';
   const name = (t.attendee_name || holderName || 'Guest').trim();
-  const nameSize = name.length > 34 ? 30 : name.length > 22 ? 38 : 48;
+  const nameSize = name.length > 40 ? 34 : name.length > 28 ? 42 : name.length > 18 ? 52 : 60;
+  const title = t.event_title ?? '';
+  const titleSize = title.length > 60 ? 20 : title.length > 36 ? 25 : 30;
   const when = t.event_date ? formatDate(t.event_date) : '';
+  const serif = 'Georgia, "Times New Roman", serif';
   triggerPrint(
-    `<div style="width: 100%; min-height: 270mm; border: 3px solid ${c1}; border-radius: 6mm; padding: 5mm; display: flex;">
-      <div style="flex: 1; border: 1px solid #d4d4d8; border-radius: 4mm; padding: 16mm 14mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          ${brandSvg(34)}
-          <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">Event<span style="color: ${c1};">ora</span></span>
-        </div>
-        <div>
-          <div style="font-size: 15px; font-weight: 800; letter-spacing: 6px; color: ${c1};">CERTIFICATE</div>
-          <div style="font-size: 15px; letter-spacing: 3px; color: #52525b; margin-top: 4px;">OF ATTENDANCE</div>
-          <div style="height: 3px; width: 70mm; margin: 14mm auto; background: linear-gradient(90deg, ${c1}, ${c2}); border-radius: 2px;"></div>
-          <div style="font-size: 14px; color: #52525b;">This is to certify that</div>
-          <div style="font-size: ${nameSize}px; font-weight: 800; line-height: 1.15; margin: 8mm 0; word-break: break-word;">${esc(name)}</div>
-          <div style="font-size: 14px; color: #52525b;">attended</div>
-          <div style="font-size: 26px; font-weight: 800; line-height: 1.2; margin: 6mm 0 4mm; word-break: break-word;">${esc(t.event_title ?? '')}</div>
-          <div style="font-size: 14px; color: #52525b; line-height: 1.6;">${esc(when)}${t.venue_name ? `<br/>${esc(t.venue_name)}` : ''}</div>
-        </div>
-        <div style="width: 100%;">
-          ${sponsorLine(t, 11, '8px 0')}
-          <div style="font-size: 10px; color: #a1a1aa; margin-top: 8px;">Verified by Eventora ticket check-in · Ticket #${esc(t.ticket_id)}</div>
+    `<div style="position: relative; width: 297mm; height: 209mm; overflow: hidden; box-sizing: border-box; padding: 8mm; background: #fffdf7; font-family: ${serif}; color: #1c1917;">
+      <div style="position: absolute; inset: 0; background: radial-gradient(circle at 0% 0%, ${c1}14, transparent 38%), radial-gradient(circle at 100% 100%, ${c1}14, transparent 38%);"></div>
+      <div style="position: relative; height: 100%; border: 1.4mm solid ${c1}; box-sizing: border-box; padding: 2.4mm;">
+        <div style="position: relative; height: 100%; border: 0.4mm solid ${gold}; box-sizing: border-box; padding: 9mm 18mm 8mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;">
+          ${certCorner(gold, 0, 'top: 1.5mm; left: 1.5mm;')}
+          ${certCorner(gold, 90, 'top: 1.5mm; right: 1.5mm;')}
+          ${certCorner(gold, 180, 'bottom: 1.5mm; right: 1.5mm;')}
+          ${certCorner(gold, 270, 'bottom: 1.5mm; left: 1.5mm;')}
+
+          <div style="display: flex; align-items: center; gap: 8px; font-family: Inter, 'Segoe UI', Arial, sans-serif;">
+            ${brandSvg(28)}
+            <span style="font-size: 19px; font-weight: 800; letter-spacing: -0.4px;">Event<span style="color: ${c1};">ora</span></span>
+          </div>
+
+          <div>
+            <div style="font-size: 46px; font-weight: 700; letter-spacing: 11px; color: ${c1}; line-height: 1; padding-left: 11px;">CERTIFICATE</div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 9px;">
+              <span style="height: 1px; width: 38mm; background: linear-gradient(90deg, transparent, ${gold});"></span>
+              <span style="font-size: 13px; letter-spacing: 6px; color: ${gold}; font-weight: 700; padding-left: 6px;">OF ATTENDANCE</span>
+              <span style="height: 1px; width: 38mm; background: linear-gradient(90deg, ${gold}, transparent);"></span>
+            </div>
+          </div>
+
+          <div style="width: 100%;">
+            <div style="font-size: 14px; font-style: italic; color: #57534e;">This certificate is proudly presented to</div>
+            <div style="font-size: ${nameSize}px; font-style: italic; font-weight: 400; line-height: 1.12; margin: 3mm auto 2mm; max-width: 235mm; word-break: break-word; color: #1c1917;">${esc(name)}</div>
+            <div style="height: 1.5px; width: 150mm; margin: 0 auto 3.5mm; background: linear-gradient(90deg, transparent, ${gold}, transparent);"></div>
+            <div style="font-size: 14px; font-style: italic; color: #57534e;">in recognition of attending</div>
+            <div style="font-size: ${titleSize}px; font-weight: 700; line-height: 1.2; margin: 2mm auto 1.5mm; max-width: 230mm; word-break: break-word;">${esc(title)}</div>
+            <div style="font-size: 13px; color: #57534e; letter-spacing: 0.3px;">${esc(when)}${t.venue_name ? ` &nbsp;·&nbsp; ${esc(t.venue_name)}` : ''}</div>
+          </div>
+
+          <div style="width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 10mm;">
+            <div style="width: 62mm; text-align: center;">
+              <div style="font-size: 22px; font-style: italic; color: ${c1}; line-height: 1;">Eventora</div>
+              <div style="border-top: 0.4mm solid #78716c; margin-top: 2mm; padding-top: 1.5mm; font-size: 10px; letter-spacing: 1.5px; color: #78716c;">ISSUED BY</div>
+            </div>
+            <div>${certSeal(c1)}</div>
+            <div style="width: 62mm; text-align: center;">
+              <div style="font-size: 15px; line-height: 1.2; padding-bottom: 1mm;">${esc(when)}</div>
+              <div style="border-top: 0.4mm solid #78716c; margin-top: 2mm; padding-top: 1.5mm; font-size: 10px; letter-spacing: 1.5px; color: #78716c;">DATE OF EVENT</div>
+            </div>
+          </div>
+
+          <div style="width: 100%; font-family: Inter, 'Segoe UI', Arial, sans-serif;">
+            ${sponsorLine(t, 10.5, '1.5mm 0 0')}
+            <div style="font-size: 9px; color: #a8a29e; margin-top: 1.5mm; letter-spacing: 0.4px;">Verified by Eventora ticket check-in &nbsp;·&nbsp; Ticket #${esc(t.ticket_id)}</div>
+          </div>
         </div>
       </div>
     </div>`,
-    'size: A4 portrait; margin: 10mm;',
-    'a4',
+    'size: A4 landscape; margin: 0;',
+    'a4-landscape',
   );
 }
 

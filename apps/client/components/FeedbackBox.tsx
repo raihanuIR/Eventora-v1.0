@@ -55,12 +55,10 @@ export function FeedbackBox({ ticket, name }: { ticket: Ticket; name?: string | 
         <Pressable onPress={save} disabled={busy || saved} style={[styles.btn, { backgroundColor: colors.primary }, (busy || saved) && { opacity: 0.55 }]}>
           <Text style={[styles.btnText, { color: '#fff' }]}>{saved ? 'Saved' : busy ? 'Saving…' : 'Send feedback'}</Text>
         </Pressable>
-        {Platform.OS === 'web' && (
-          <Pressable onPress={() => printCertificate(ticket, name || user?.name || '')} style={styles.btn}>
-            <Icon name="award" size={13} color={colors.textSoft} />
-            <Text style={styles.btnText}>Print certificate</Text>
-          </Pressable>
-        )}
+        <Pressable onPress={() => printCertificate(ticket, name || user?.name || '')} style={styles.btn}>
+          <Icon name="award" size={13} color={colors.textSoft} />
+          <Text style={styles.btnText}>{Platform.OS === 'web' ? 'Print certificate' : 'Certificate PDF'}</Text>
+        </Pressable>
       </View>
     </View>
   );

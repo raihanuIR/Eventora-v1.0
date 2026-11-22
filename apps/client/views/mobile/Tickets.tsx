@@ -13,6 +13,7 @@ import { LargeTitle } from '../../components/mobile/AppBar';
 import { Badge, Button, EmptyState, Segmented, Skeleton } from '../../components/ui';
 import { TicketNameEditor } from '../../components/TicketNameEditor';
 import { FeedbackBox } from '../../components/FeedbackBox';
+import { printBadges, printTicket } from '../../lib/print';
 
 /** Ticket wallet: swipe left/right through your QR tickets. */
 function Wallet() {
@@ -91,6 +92,10 @@ function Wallet() {
                       <Text selectable style={styles.codeText}>{item.qr_code}</Text>
                     </View>
                     <Text style={styles.hint}>Show this code at the entrance</Text>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                      <Button title="Ticket PDF" icon="file-text" size="sm" variant="ghost" onPress={() => printTicket(item, 'a4')} />
+                      {item.status === 'VALID' && <Button title="Badge PDF" icon="award" size="sm" variant="ghost" onPress={() => printBadges([{ ...item, attendee_name: item.ticket_id in names ? names[item.ticket_id] : item.attendee_name }])} />}
+                    </View>
                   </View>
                 </View>
               );
