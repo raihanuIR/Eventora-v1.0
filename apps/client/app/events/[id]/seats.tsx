@@ -14,6 +14,7 @@ import { useSeats } from '../../../hooks/useSeats';
 import { Container, Page } from '../../../components/Layout';
 import { SeatMap, stageLabelFor } from '../../../components/SeatMap';
 import { Stepper } from '../../../components/Stepper';
+import { SeatSheet } from '../../../components/SeatSheet';
 import { BestSeatsPicker, Toast } from '../../../components/SeatTools';
 import { Button, Card, ErrorText, Skeleton } from '../../../components/ui';
 
@@ -124,15 +125,7 @@ function WebSeatsPage() {
     <Page
       footer={false}
       overlay={<Toast message={toast} onDone={clearToast} />}
-      bottomBar={isPhone ? (
-        <View style={styles.bar}>
-          <View>
-            <Text style={styles.muted}>{chosen.length} {chosen.length === 1 ? 'seat' : 'seats'}</Text>
-            <Text style={styles.barTotal}>{formatMoney(total)}</Text>
-          </View>
-          <Button title={user ? 'Checkout' : 'Log in'} onPress={proceed} disabled={chosen.length === 0} loading={busy} style={{ flex: 1, marginLeft: 16 }} />
-        </View>
-      ) : undefined}
+      bottomBar={isPhone ? <SeatSheet chosen={chosen} total={total} error={null} loggedIn={!!user} busy={busy} onRemove={remove} onContinue={proceed} /> : undefined}
     >
       <Container>
         <Stepper current={2} />
@@ -156,19 +149,6 @@ function WebSeatsPage() {
             )}
             {event ? <View style={{ marginTop: 16 }}><WhereCard venue={event.venue} mapHeight={140} title="Where" /></View> : null}
             {isPhone && error ? <View style={{ marginTop: 12 }}><ErrorText>{error}</ErrorText></View> : null}
-            {isPhone && chosen.length > 0 && (
-              <Card style={{ marginTop: 16, gap: 8 }}>
-                <Text style={styles.h2}>Your seats</Text>
-                {chosen.map((s) => (
-                  <View key={s.event_seat_id} style={styles.seatRow}>
-                    <View style={[styles.dot, { backgroundColor: tierColorFor(s.seat_type) }]} />
-                    <Text style={[styles.seatName, { flex: 1 }]}>{s.section} · {s.row_label}{s.seat_number}</Text>
-                    <Text style={styles.seatPrice}>{formatMoney(s.price)}</Text>
-                    <Pressable onPress={() => remove(s.event_seat_id)} hitSlop={8}><Text style={styles.remove}>✕</Text></Pressable>
-                  </View>
-                ))}
-              </Card>
-            )}
           </View>
           {!isPhone && <View style={{ width: isDesktop ? 340 : '100%' }}><View style={{ position: isDesktop ? ('sticky' as any) : 'relative', top: 16 }}>{Summary}</View></View>}
         </View>

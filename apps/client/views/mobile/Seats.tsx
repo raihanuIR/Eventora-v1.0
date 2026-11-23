@@ -11,6 +11,7 @@ import { useSeats } from '../../hooks/useSeats';
 import { SeatMap, stageLabelFor } from '../../components/SeatMap';
 import { Icon } from '../../components/Icon';
 import { BestSeatsPicker, Toast } from '../../components/SeatTools';
+import { SeatSheet } from '../../components/SeatSheet';
 import { AppBar } from '../../components/mobile/AppBar';
 import { Button, ErrorText, Skeleton } from '../../components/ui';
 
@@ -95,35 +96,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
         ) : null}
       </View>
 
-      <View style={styles.sheet}>
-        <View style={styles.grab} />
-        {error ? <View style={{ marginBottom: 8 }}><ErrorText>{error}</ErrorText></View> : null}
-        {chosen.length === 0 ? (
-          <View style={styles.hint}>
-            <Icon name="info" size={16} color={colors.muted} />
-            <Text style={styles.hintText}>Tap seats to choose. Up to {MAX_SEATS_PER_BOOKING} per booking.</Text>
-          </View>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-            {chosen.map((s) => (
-              <Pressable key={s.event_seat_id} onPress={() => remove(s.event_seat_id)} style={styles.chip}>
-                <View style={[styles.dot, { backgroundColor: tierColorFor(s.seat_type) }]} />
-                <Text style={styles.chipText}>{s.section} · {s.row_label}{s.seat_number}</Text>
-                <Text style={styles.chipPrice}>{formatMoney(s.price)}</Text>
-                <Icon name="x" size={14} color={colors.muted} />
-              </Pressable>
-            ))}
-          </ScrollView>
-        )}
-        <View style={styles.cta}>
-          <View>
-            <Text style={styles.count}>{chosen.length} {chosen.length === 1 ? 'seat' : 'seats'}</Text>
-            <Text style={styles.total}>{formatMoney(total)}</Text>
-          </View>
-          <Button title={user ? 'Continue' : 'Log in to continue'} size="lg" onPress={proceed} disabled={chosen.length === 0} loading={busy} iconRight="arrow-right" style={{ flex: 1, marginLeft: 18 }} />
-        </View>
-        <Text style={styles.note}>We hold your seats for 10 minutes after you continue.</Text>
-      </View>
+      <SeatSheet chosen={chosen} total={total} error={error} loggedIn={!!user} busy={busy} onRemove={remove} onContinue={proceed} />
     </View>
   );
 }
