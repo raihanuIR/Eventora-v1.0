@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../lib/theme';
+import { colors as lightColors, darkTheme, font, radius } from '../lib/theme';
+
+const colors = { ...lightColors, ...darkTheme };
 import type { ScanKind } from '../lib/scanFeedback';
 import type { GateEvent, GateScan, ScanOutcome } from '../hooks/useGate';
 import { Icon, IconName } from './Icon';
@@ -142,7 +144,7 @@ const styles = StyleSheet.create({
   count: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
   countLabel: { fontSize: 13, fontWeight: '500', color: colors.muted },
   countNums: { fontSize: 16, color: colors.muted },
-  countBig: { fontSize: 32, fontWeight: '800', color: colors.text },
+  countBig: { fontSize: 64, fontFamily: font.display, color: colors.text, lineHeight: 68 },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.success },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },

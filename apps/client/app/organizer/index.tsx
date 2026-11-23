@@ -4,11 +4,12 @@ import { useRouter } from 'expo-router';
 import { api, type OrganizerStats } from '../../lib/api';
 import { statusLabel, statusTone } from '../../lib/eventStatus';
 import { formatDate, formatMoney, formatTime } from '../../lib/format';
-import { colors, radius } from '../../lib/theme';
+import { colors, font, radius } from '../../lib/theme';
+import { DateBlock } from '../../components/DateBlock';
 import { BarChart } from '../../components/BarChart';
 import { ChecklistCard, checklistDone } from '../../components/ChecklistCard';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
-import { Badge, Button, EmptyState, ErrorText } from '../../components/ui';
+import { Badge, Button, EmptyState, ErrorText, Skeleton } from '../../components/ui';
 
 /** One event row: a sold progress bar, a status chip, and (on the day) a Live now chip with links to scanning and Q&A. */
 export function EventRow({ e, onOpen, onScan, onQa }: { e: any; onOpen: () => void; onScan: () => void; onQa: () => void }) {
@@ -16,6 +17,7 @@ export function EventRow({ e, onOpen, onScan, onQa }: { e: any; onOpen: () => vo
   return (
     <View style={styles.rowWrap}>
       <Pressable onPress={onOpen} style={({ hovered }: any) => [styles.row, hovered && { backgroundColor: colors.surfaceAlt }]} accessibilityRole="link">
+        <View style={{ width: 64 }}><DateBlock date={String(e.event_date).slice(0, 10)} size={28} showWeekday={false} /></View>
         <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <Text style={styles.name} numberOfLines={1}>{e.title}</Text>
@@ -74,17 +76,25 @@ export default function OrganizerHome() {
       />
       <ErrorText>{error}</ErrorText>
       {stats && !checklistDone(stats.checklist) ? <ChecklistCard checklist={stats.checklist} onGo={checklistGo} /> : null}
+      {/* hero: revenue first, with the 14-day trend beside it */}
+      <View style={styles.hero}>
+        <View style={styles.heroLeft}>
+          <Text style={styles.heroLabel}>Revenue</Text>
+          <Text style={styles.heroValue}>{formatMoney(stats?.revenue ?? 0)}</Text>
+          <Text style={styles.muted}>{stats ? `${stats.tickets_sold} ${stats.tickets_sold === 1 ? 'ticket' : 'tickets'} sold, ${fill}% of ${stats.tickets_total} seats` : ''}</Text>
+        </View>
+        <View style={styles.heroRight}>
+          <Text style={styles.heroLabel}>Tickets sold, last 14 days</Text>
+          {!stats ? <Skeleton height={150} /> : anySales ? <BarChart data={trend} height={150} /> : (
+            <EmptyState icon="share-2" title="No sales in the last 14 days" text="Share your event link to get the first booking." action={newest && newest.status === 'PUBLISHED' ? <Button title="Open share kit" variant="secondary" size="sm" onPress={() => go(`/organizer/events/${newest.event_id}`)} /> : undefined} />
+          )}
+        </View>
+      </View>
       <StatRow>
-        <StatCard label="Revenue" value={formatMoney(stats?.revenue ?? 0)} />
-        <StatCard label="Tickets sold" value={String(stats?.tickets_sold ?? 0)} hint={`${fill}% of ${stats?.tickets_total ?? 0} seats`} />
+        <StatCard label="Tickets sold" value={String(stats?.tickets_sold ?? 0)} hint={`${fill}% sell-through`} />
         <StatCard label="Upcoming events" value={String(stats?.upcoming ?? 0)} />
+        <StatCard label="Seats left" value={String(Math.max(0, (stats?.tickets_total ?? 0) - (stats?.tickets_sold ?? 0)))} />
       </StatRow>
-
-      <Panel title="Tickets sold, last 14 days">
-        {!stats ? <Text style={styles.muted}>Loading…</Text> : anySales ? <BarChart data={trend} /> : (
-          <Text style={styles.muted}>No tickets sold in the last 14 days. Sales show up here as they happen.</Text>
-        )}
-      </Panel>
 
       <Panel title="Your events" action={<Button title="See all" size="sm" variant="quiet" onPress={() => go('/organizer/events')} />} pad={false}>
         {events == null ? <Text style={[styles.muted, { padding: 20 }]}>Loading…</Text> : events.length === 0 ? (
@@ -101,6 +111,11 @@ export default function OrganizerHome() {
 
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 13 },
+  hero: { flexDirection: 'row', flexWrap: 'wrap', gap: 24, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 24 },
+  heroLeft: { flexBasis: 240, flexGrow: 1, gap: 6, justifyContent: 'center' },
+  heroRight: { flexBasis: 360, flexGrow: 2, gap: 8, minWidth: 280 },
+  heroLabel: { fontSize: 13, color: colors.muted, fontWeight: '500' },
+  heroValue: { fontFamily: font.display, fontSize: 44, color: colors.text, letterSpacing: -1 },
   rowWrap: { paddingBottom: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 14 },
   name: { fontWeight: '600', color: colors.text, fontSize: 15, flexShrink: 1 },

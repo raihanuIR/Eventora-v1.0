@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { colors, desk, radius } from '../lib/theme';
+import { colors as lightColors, darkTheme, font, radius } from '../lib/theme';
+
+// the whole gate is a dark surface: easy to read at arm's length, in a dim hall
+const colors = { ...lightColors, ...darkTheme };
 import { useGate, type ScanOutcome } from '../hooks/useGate';
 import { Guard } from '../components/Guard';
 import { Icon } from '../components/Icon';
@@ -72,7 +75,7 @@ function MobileScannerBody() {
         {gate.events === null ? (
           <View style={{ gap: 12 }}><Skeleton height={64} /><Skeleton height={84} /><Skeleton height={72} /></View>
         ) : gate.events.length === 0 ? (
-          <EmptyState icon="calendar" title="No events assigned for today" text={gate.error ?? 'When an organizer you work for has an event today, it shows up here.'} action={<Button title="Check again" variant="secondary" onPress={() => void gate.refresh()} />} />
+          <EmptyState dark icon="calendar" title="No event today" text={gate.error ?? 'No event is assigned to you today. It will appear here when there is one.'} action={<Button title="Check again" variant="secondary" onPress={() => void gate.refresh()} />} />
         ) : (
           <>
             <EventPicker events={gate.events} selected={gate.eventId} onSelect={gate.setEventId} />
@@ -116,14 +119,14 @@ function DesktopScannerBody() {
         <View style={styles.deskMain}>
           <View style={styles.deskHead}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.deskTitle}>Entry gate</Text>
-              <Text style={styles.deskSub}>Scan with a USB barcode reader, or type the code and press Enter.</Text>
+              <Text style={styles.deskTitle}>{gate.events?.find((x) => x.event_id === gate.eventId)?.title ?? 'Entry gate'}</Text>
+              <Text style={styles.deskSub}>Scan with the camera, a barcode reader, or type the code.</Text>
             </View>
             <MuteButton muted={gate.muted} onPress={gate.toggleMute} />
           </View>
 
           {gate.events === null ? <Skeleton height={64} /> : gate.events.length === 0 ? (
-            <EmptyState icon="calendar" title="No events assigned for today" text={gate.error ?? 'When an organizer you work for has an event today, it shows up here.'} />
+            <EmptyState dark icon="calendar" title="No event today" text={gate.error ?? 'No event is assigned to you today. It will appear here when there is one.'} />
           ) : (
             <View style={{ gap: 12 }}>
               <EventPicker events={gate.events} selected={gate.eventId} onSelect={gate.setEventId} />
@@ -153,8 +156,7 @@ function DesktopScannerBody() {
             ) : (
               <>
                 <Icon name="maximize" size={56} color={colors.muted} />
-                <Text style={[styles.deskResultTitle, { color: colors.text }]}>Ready to scan</Text>
-                <Text style={[styles.deskResultText, { color: colors.muted }]}>The answer shows here in big letters so the gate is easy to read from a distance.</Text>
+                <Text style={[styles.deskResultTitle, { color: colors.text }]}>Ready for the next guest</Text>
               </>
             )}
           </View>
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
   listCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 4 },
 
-  deskWrap: { flex: 1, flexDirection: 'row', backgroundColor: desk.workspace, padding: 24, gap: 20, minHeight: 640 },
+  deskWrap: { flex: 1, flexDirection: 'row', backgroundColor: darkTheme.bg, padding: 24, gap: 20, minHeight: 640 },
   deskMain: { flex: 1, gap: 16 },
   deskHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   deskTitle: { fontSize: 24, fontWeight: '700', color: colors.text },

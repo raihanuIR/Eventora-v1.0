@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api, type AdminActivity } from '../../lib/api';
 import { formatMoney, timeAgo } from '../../lib/format';
-import { colors, radius } from '../../lib/theme';
+import { colors, font, radius } from '../../lib/theme';
 import { BarChart } from '../../components/BarChart';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
 import { Icon, IconName } from '../../components/Icon';
@@ -56,8 +56,12 @@ export default function AdminHome() {
           <Icon name="arrow-right" size={16} color={colors.primary} />
         </Pressable>
       )}
+      <Pressable onPress={go('/admin/reports')} style={styles.hero} accessibilityRole="link" accessibilityLabel="Total revenue, open reports">
+        <Text style={styles.heroLabel}>Total revenue</Text>
+        <Text style={styles.heroValue}>{formatMoney(s?.revenue ?? 0)}</Text>
+        <Text style={styles.muted}>{s ? `${s.orders} confirmed orders, ${s.tickets} tickets issued` : ''}</Text>
+      </Pressable>
       <StatRow>
-        <StatCard icon="dollar-sign" label="Total revenue" value={formatMoney(s?.revenue ?? 0)} tone="success" onPress={go('/admin/reports')} />
         <StatCard icon="shopping-bag" label="Confirmed orders" value={String(s?.orders ?? 0)} onPress={go('/admin/bookings')} />
         <StatCard icon="tag" label="Tickets issued" value={String(s?.tickets ?? 0)} tone="accent" onPress={go('/admin/bookings')} />
       </StatRow>
@@ -71,7 +75,7 @@ export default function AdminHome() {
         title={`Revenue, last ${range} days`}
         action={<Segmented<Range> value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }]} />}
       >
-        {s ? <BarChart data={s.daily.map((d: any) => ({ day: d.day, value: Number(d.revenue) }))} format={formatMoney} /> : <Text style={styles.muted}>Loading…</Text>}
+        {s ? <BarChart data={s.daily.map((d: any) => ({ day: d.day, value: Number(d.revenue) }))} format={formatMoney} unit="in sales" /> : <Text style={styles.muted}>Loading…</Text>}
       </Panel>
       <Panel title="Recent activity" pad={false}>
         {feed === null ? <Text style={[styles.muted, { padding: 20 }]}>Loading…</Text> : feed.length === 0 ? (
@@ -89,6 +93,9 @@ export default function AdminHome() {
 }
 
 const styles = StyleSheet.create({
+  hero: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 24, gap: 6 },
+  heroLabel: { fontSize: 13, color: colors.muted, fontWeight: '500' },
+  heroValue: { fontFamily: font.display, fontSize: 48, color: colors.text, letterSpacing: -1 },
   muted: { color: colors.muted },
   val: { fontSize: 10, color: colors.muted, marginBottom: 3 },
   day: { fontSize: 10, color: colors.muted, textAlign: 'center' },

@@ -170,12 +170,12 @@ export function Skeleton({ height = 16, width = '100%', style }: { height?: numb
   return <View style={[{ height, width: width as any, backgroundColor: colors.surfaceAlt, borderRadius: 8 }, style]} />;
 }
 
-export function EmptyState({ icon = 'inbox', title, text, action }: { icon?: IconName; title: string; text?: string; action?: React.ReactNode }) {
+export function EmptyState({ icon = 'inbox', title, text, action, dark }: { icon?: IconName; title: string; text?: string; action?: React.ReactNode; dark?: boolean }) {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Icon name={icon} size={26} color={colors.primary} /></View>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {text ? <Text style={styles.emptyText}>{text}</Text> : null}
+      <View style={[styles.emptyIcon, dark && { backgroundColor: 'rgba(255,255,255,0.12)' }]}><Icon name={icon} size={26} color={dark ? colors.gold : colors.primary} /></View>
+      <Text style={[styles.emptyTitle, dark && { color: '#fff' }]}>{title}</Text>
+      {text ? <Text style={[styles.emptyText, dark && { color: 'rgba(255,255,255,0.72)' }]}>{text}</Text> : null}
       {action ? <View style={{ marginTop: 8 }}>{action}</View> : null}
     </View>
   );
