@@ -51,7 +51,7 @@ export default function NewVenue() {
 
   return (
     <>
-      <DashHeader title="New venue" subtitle="Describe the venue, then lay out its seating sections." />
+      <DashHeader title="New venue" subtitle="Name the place, then draw its seating sections." />
       <Panel title="1. Venue details">
         <Input label="Venue name" placeholder="e.g. City Auditorium" value={name} onChangeText={setName} />
         <View style={{ flexDirection: 'row', gap: 10 }}>

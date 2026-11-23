@@ -217,7 +217,7 @@ export default function NewEvent() {
 
   return (
     <>
-      <DashHeader title="New event" subtitle="Add the details, then set a price for each seat type." />
+      <DashHeader title="New event" subtitle="Tell guests what it is, then price each seat type." />
       <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}>
         {form}
         {isDesktop ? (

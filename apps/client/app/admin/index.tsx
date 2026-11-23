@@ -44,6 +44,7 @@ export default function AdminHome() {
     <>
       <DashHeader
         title="Overview"
+        subtitle={(s?.pending_requests ?? 0) > 0 ? `${s.pending_requests} ${s.pending_requests === 1 ? 'item needs' : 'items need'} review` : undefined}
         action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />}
       />
       {error && <Text style={{ color: colors.danger }}>{error}</Text>}

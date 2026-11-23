@@ -1,44 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMode } from '../lib/mode';
 import { getItem, setItem } from '../lib/storage';
-import { colors, radius } from '../lib/theme';
+import { colors, darkTheme, font, radius } from '../lib/theme';
 import { BrandLogo } from './Brand';
 import { Button } from './ui';
-import { Icon, IconName } from './Icon';
+import { HoldArt, SeatGridArt, TicketArt } from './OnboardingArt';
 
 const KEY = 'onboarded';
 
-interface Slide { icon: IconName; title: string; text: string; colors: [string, string]; chips: { icon: IconName; label: string }[] }
+interface Slide { key: 'seats' | 'hold' | 'ticket'; title: string; text: string }
 
 const SLIDES: Slide[] = [
-  {
-    icon: 'search', colors: ['#e11d48', '#9f1239'], title: 'Find events you will love',
-    text: 'Concerts, tech talks, sports and more. Search, filter by category, and see what is on near you.',
-    chips: [{ icon: 'music', label: 'Music' }, { icon: 'cpu', label: 'Tech' }, { icon: 'flag', label: 'Sports' }],
-  },
-  {
-    icon: 'grid', colors: ['#7c3aed', '#4c1d95'], title: 'Pick your exact seat',
-    text: 'See the live seat map, choose where you sit, and watch seats update in real time as others book.',
-    chips: [{ icon: 'clock', label: '10 min hold' }, { icon: 'zap', label: 'Live map' }],
-  },
-  {
-    icon: 'smartphone', colors: ['#0891b2', '#155e75'], title: 'Tickets that live on your phone',
-    text: 'Pay securely and get a QR ticket straight away, with your name on it. Show it at the door and walk in.',
-    chips: [{ icon: 'check-circle', label: 'Instant QR' }, { icon: 'user', label: 'Your name' }],
-  },
-  {
-    icon: 'message-circle', colors: ['#ea580c', '#9a3412'], title: 'Join in during the event',
-    text: 'Vote in live polls, ask questions and upvote others, then rate the event and get your certificate.',
-    chips: [{ icon: 'bar-chart-2', label: 'Live polls' }, { icon: 'award', label: 'Certificate' }],
-  },
-  {
-    icon: 'briefcase', colors: ['#059669', '#065f46'], title: 'Hosting an event?',
-    text: 'Organizers can sell tickets, run the box office, scan entry with staff, and follow sales and ratings live.',
-    chips: [{ icon: 'dollar-sign', label: 'Sales' }, { icon: 'maximize', label: 'QR scan' }],
-  },
+  { key: 'seats', title: 'Pick your exact seat', text: 'No guessing, no random assignment. You see the map and choose where you sit.' },
+  { key: 'hold', title: 'Held while you pay', text: 'We hold your seats for 10 minutes while you pay.' },
+  { key: 'ticket', title: 'Walk in with your phone', text: 'Show your QR at the door. That is all.' },
 ];
 
 /** True when this is a fresh install of the phone or Windows app: show the intro once. */
@@ -92,13 +69,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const iconSize = Math.min(210, Math.max(130, height * 0.26));
-
   return (
     <View style={[styles.root, { paddingTop: desktop ? 0 : insets.top, paddingBottom: Math.max(insets.bottom, 16) }]}>
       {desktop ? <View style={[styles.dragBar, drag]} /> : null}
       <View style={[styles.top, desktop && { paddingTop: 12, paddingRight: 150 }]}>
-        <View style={noDrag}><BrandLogo size="md" /></View>
+        <View style={noDrag}><BrandLogo size="md" light /></View>
         {!last && (
           <Pressable onPress={onDone} hitSlop={10} style={noDrag} accessibilityRole="button" accessibilityLabel="Skip intro">
             <Text style={styles.skip}>Skip</Text>
@@ -118,19 +93,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}
       >
         {SLIDES.map((s) => (
-          <View key={s.title} style={[styles.page, { width, height: areaH || undefined }]}>
+          <View key={s.key} style={[styles.page, { width, height: areaH || undefined }]}>
             <View style={styles.content}>
-              <LinearGradient colors={s.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.art, { width: iconSize, height: iconSize, borderRadius: iconSize * 0.28 }]}>
-                <View style={[styles.ring, { width: iconSize * 0.74, height: iconSize * 0.74, borderRadius: iconSize * 0.37 }]} />
-                <Icon name={s.icon} size={iconSize * 0.4} color="#fff" />
-              </LinearGradient>
-              <View style={styles.chips}>
-                {s.chips.map((c) => (
-                  <View key={c.label} style={styles.chip}>
-                    <Icon name={c.icon} size={13} color={s.colors[0]} />
-                    <Text style={[styles.chipText, { color: s.colors[1] }]}>{c.label}</Text>
-                  </View>
-                ))}
+              <View style={{ marginBottom: 8, alignItems: 'center' }}>
+                {s.key === 'seats' ? <SeatGridArt size={Math.min(280, width - 80)} /> : s.key === 'hold' ? <HoldArt width={Math.min(300, width - 60)} /> : <TicketArt width={Math.min(300, width - 60)} />}
               </View>
               <Text style={styles.title}>{s.title}</Text>
               <Text style={styles.text}>{s.text}</Text>
@@ -142,7 +108,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <View style={styles.footer}>
         <View style={styles.dots}>
           {SLIDES.map((s, i) => (
-            <Pressable key={s.title} onPress={() => go(i)} hitSlop={8} accessibilityLabel={`Go to slide ${i + 1}`}>
+            <Pressable key={s.key} onPress={() => go(i)} hitSlop={8} accessibilityLabel={`Go to slide ${i + 1}`}>
               <View style={[styles.dot, i === index && styles.dotActive]} />
             </Pressable>
           ))}
@@ -164,10 +130,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.surface },
+  root: { flex: 1, backgroundColor: darkTheme.bg },
   dragBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 52 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 10 },
-  skip: { fontSize: 15, fontWeight: '700', color: colors.muted },
+  skip: { fontSize: 15, fontWeight: '600', color: 'rgba(255,255,255,0.75)', minHeight: 44, lineHeight: 44 },
   page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   content: { width: '100%', maxWidth: 520, alignItems: 'center', gap: 16 },
   art: { alignItems: 'center', justifyContent: 'center', marginBottom: 6, overflow: 'hidden' },
@@ -175,12 +141,12 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surfaceAlt, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { fontSize: 12, fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.5, marginTop: 6 },
-  text: { fontSize: 16, lineHeight: 24, color: colors.muted, textAlign: 'center' },
+  title: { fontSize: 32, fontFamily: font.display, color: '#fff', textAlign: 'center', letterSpacing: -0.6, marginTop: 6 },
+  text: { fontSize: 16, lineHeight: 24, color: 'rgba(255,255,255,0.75)', textAlign: 'center', maxWidth: 360 },
   footer: { alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingTop: 10 },
   dots: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.3)' },
   dotActive: { width: 26, backgroundColor: colors.primary },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  hint: { fontSize: 12, color: colors.muted },
+  hint: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
 });

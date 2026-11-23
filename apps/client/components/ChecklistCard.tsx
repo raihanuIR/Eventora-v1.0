@@ -13,7 +13,7 @@ export const checklistDone = (c?: Checklist | null) => !!c && c.venues > 0 && c.
  */
 export function ChecklistCard({ checklist, onGo }: { checklist: Checklist; onGo: (to: string) => void }) {
   const steps = [
-    { done: checklist.venues > 0, title: 'Add a venue', text: 'Describe where it happens and lay out the seats.', to: '/organizer/venues/new' },
+    { done: checklist.venues > 0, title: 'Add a venue', text: 'Add the place and its seats.', to: '/organizer/venues/new' },
     { done: checklist.events > 0, title: 'Create an event', text: 'Set the date, the cover picture and a price for each seat type.', to: '/organizer/events/new' },
     { done: checklist.published > 0, title: 'Publish it', text: 'Drafts are only visible to you. Publish to put it on sale.', to: '/organizer/events' },
     { done: checklist.shared > 0, title: 'Share it', text: 'Copy the link or share the QR code to get the first booking.', to: '/organizer/events' },

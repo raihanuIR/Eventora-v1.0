@@ -101,7 +101,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
         {chosen.length === 0 ? (
           <View style={styles.hint}>
             <Icon name="info" size={16} color={colors.muted} />
-            <Text style={styles.hintText}>Tap seats on the map. Pick up to {MAX_SEATS_PER_BOOKING}.</Text>
+            <Text style={styles.hintText}>Tap seats to choose. Up to {MAX_SEATS_PER_BOOKING} per booking.</Text>
           </View>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
@@ -122,7 +122,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
           </View>
           <Button title={user ? 'Continue' : 'Log in to continue'} size="lg" onPress={proceed} disabled={chosen.length === 0} loading={busy} iconRight="arrow-right" style={{ flex: 1, marginLeft: 18 }} />
         </View>
-        <Text style={styles.note}>Seats are held for 10 minutes once you continue.</Text>
+        <Text style={styles.note}>We hold your seats for 10 minutes after you continue.</Text>
       </View>
     </View>
   );

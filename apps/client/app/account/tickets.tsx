@@ -40,7 +40,7 @@ function WebTickets() {
 
   return (
     <>
-      <DashHeader title="My tickets" subtitle="Show the QR code at the entrance. Each code works once." action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
+      <DashHeader title="My tickets" subtitle="Show this at the door. Each ticket scans once." action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
       <Segmented value={tab} onChange={setTab} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past & used' }]} />
       <ErrorText>{error}</ErrorText>
       {tickets == null && !error && <View style={{ gap: 12 }}><Skeleton height={150} /><Skeleton height={150} /></View>}

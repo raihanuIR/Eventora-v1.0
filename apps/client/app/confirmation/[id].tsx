@@ -69,7 +69,7 @@ export default function Confirmation() {
         </View>
 
         <Text style={styles.h2}>Your tickets</Text>
-        <Text style={styles.muted}>Show the QR code at the entrance. Each code works once.</Text>
+        <Text style={styles.muted}>Show this at the door. Each ticket scans once.</Text>
         <View style={{ gap: 14, marginTop: 14 }}>
           {tickets.map((t, i) => <FadeSlide key={t.ticket_id} index={i}><TicketCard ticket={t} siblings={tickets} /></FadeSlide>)}
         </View>

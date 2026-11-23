@@ -7,7 +7,7 @@ export default function AdminLayout() {
   return (
     <DashboardShell
       title="Admin"
-      subtitle="Platform management"
+      subtitle="Admin"
       items={[
         { label: 'Overview', to: '/admin', icon: 'home', exact: true },
         { label: 'Users', to: '/admin/users', icon: 'users' },

@@ -10,7 +10,7 @@ export default function OrganizerLayout() {
   return (
     <DashboardShell
       title={isAdmin ? 'Admin' : 'Organizer'}
-      subtitle={isAdmin ? 'Platform management' : 'Manage your events'}
+      subtitle={isAdmin ? 'Admin' : 'Your events'}
       items={
         isAdmin
           ? [
