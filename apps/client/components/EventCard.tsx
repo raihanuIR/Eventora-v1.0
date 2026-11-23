@@ -23,7 +23,7 @@ export function EventCard({ event, onPress }: { event: EventSummary; onPress: ()
     <Pressable onPress={onPress} accessibilityRole="link" style={{ flex: 1 }}>
       {({ hovered }: any) => (
         <View style={[styles.card, hovered && styles.hover]}>
-          <Cover category={event.category} imageUrl={event.image_url} height={180} hovered={hovered} shade>
+          <Cover category={event.category} imageUrl={event.image_url} seed={event.event_id} height={180} hovered={hovered} shade>
             <View style={styles.date}>
               <Text style={styles.dateDay}>{day}</Text>
               <Text style={styles.dateMonth}>{month}</Text>

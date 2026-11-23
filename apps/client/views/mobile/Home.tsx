@@ -107,7 +107,7 @@ export default function MobileHome() {
             const { day, month } = dayMonth(item.event_date);
             return (
               <Pressable onPress={() => router.push(`/events/${item.event_id}`)} style={[styles.feature, { width: cardW }]}>
-                <Cover category={item.category} imageUrl={item.image_url} height={230} shade style={{ borderRadius: radius.xl }}>
+                <Cover category={item.category} imageUrl={item.image_url} seed={item.event_id} height={230} shade style={{ borderRadius: radius.xl }}>
                   <View style={styles.fDate}><Text style={styles.fDay}>{day}</Text><Text style={styles.fMonth}>{month}</Text></View>
                   <View style={styles.fBottom}>
                     <Badge label={item.category} tone="dark" />
@@ -145,7 +145,7 @@ export default function MobileHome() {
             contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
             renderItem={({ item }) => (
               <Pressable onPress={() => router.push(`/venues/${item.venue_id}`)} style={styles.venue}>
-                <Cover category="Other" imageUrl={item.image_url} height={120} shade style={{ borderRadius: radius.lg }}>
+                <Cover category="Other" imageUrl={item.image_url} seed={item.venue_id} height={120} shade style={{ borderRadius: radius.lg }}>
                   <View style={styles.vText}>
                     <Text style={styles.vName} numberOfLines={1}>{item.name}</Text>
                     <Text style={styles.vSub}>{item.upcoming_events ?? 0} events</Text>

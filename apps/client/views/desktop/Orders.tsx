@@ -44,7 +44,7 @@ function OrderDetailPane({ bookingId, onChanged }: { bookingId: number; onChange
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 18, maxWidth: 860 }}>
       <View style={styles.dHead}>
-        <Cover category={booking.category} imageUrl={booking.image_url} height={84} iconSize={26} style={{ width: 110, borderRadius: radius.md }} />
+        <Cover category={booking.category} imageUrl={booking.image_url} seed={booking.event_id} height={84} style={{ width: 110, borderRadius: radius.md }} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Badge {...bookingBadge(booking)} />

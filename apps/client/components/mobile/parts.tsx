@@ -23,7 +23,7 @@ export function EventRow({ event, onPress }: { event: EventSummary; onPress: () 
   const avail = availability(event);
   return (
     <Pressable onPress={onPress} android_ripple={{ color: colors.surfaceAlt }} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
-      <Cover category={event.category} imageUrl={event.image_url} height={92} iconSize={30} style={styles.thumb}>
+      <Cover category={event.category} imageUrl={event.image_url} seed={event.event_id} height={92} style={styles.thumb}>
         <View style={styles.dateChip}>
           <Text style={styles.dateDay}>{day}</Text>
           <Text style={styles.dateMonth}>{month}</Text>

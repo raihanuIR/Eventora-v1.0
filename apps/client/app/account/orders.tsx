@@ -64,7 +64,7 @@ function WebOrders() {
       <View style={{ gap: 12 }}>
         {shown.map((o) => (
           <Pressable key={o.booking_id} onPress={() => open(o)} style={({ hovered }: any) => [styles.row, hovered && { borderColor: colors.primary }]}>
-            <Cover category={o.category} imageUrl={o.image_url} height={84} iconSize={26} style={{ width: 84, borderRadius: radius.md }} />
+            <Cover category={o.category} imageUrl={o.image_url} seed={o.event_id} height={84} style={{ width: 84, borderRadius: radius.md }} />
             <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
               <Text style={styles.name} numberOfLines={1}>{o.event_title}</Text>
               <Text style={styles.muted}>{o.event_date ? `${formatDate(o.event_date)} · ${formatTime(o.start_time)}` : ''}</Text>

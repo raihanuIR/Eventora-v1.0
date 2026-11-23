@@ -27,7 +27,7 @@ export default function VenuePage() {
 
   return (
     <Page>
-      <Cover category="Other" imageUrl={venue.image_url} height={isPhone ? 260 : 340} shade>
+      <Cover category="Other" imageUrl={venue.image_url} seed={venue.venue_id} height={isPhone ? 260 : 340} shade>
         <Container style={styles.banner}>
           <Pressable onPress={() => router.push('/venues')} style={styles.back}><Icon name="arrow-left" size={15} color="#fff" /><Text style={styles.backText}>All venues</Text></Pressable>
           <View style={{ gap: 8 }}>

@@ -17,6 +17,7 @@ export function ImageUploadField({ label, value, onChange, kind = 'cover', error
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [warn, setWarn] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const input = useRef<any>(null);
 
@@ -33,8 +34,20 @@ export function ImageUploadField({ label, value, onChange, kind = 'cover', error
   const handleFile = async (file?: File | null) => {
     if (!file) return;
     if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) { setProblem('Choose a PNG, JPG or WebP picture'); return; }
-    setBusy(true); setProblem(null);
-    try { await upload(await shrinkFile(file)); } catch (e) { setProblem((e as Error).message); setBusy(false); }
+    setBusy(true); setProblem(null); setWarn(null);
+    try {
+      // a gentle check (never blocks): small or oddly shaped pictures look soft or get cropped on the event card
+      if (typeof createImageBitmap === 'function') {
+        const bmp = await createImageBitmap(file).catch(() => null);
+        if (bmp) {
+          const off = Math.abs(bmp.width / bmp.height - 16 / 9) > 0.35;
+          if (bmp.width < 1200) setWarn('This picture is small and may look soft. Best at 1600 x 900.');
+          else if (off) setWarn('This picture is not widescreen, so the edges will be cropped on the event card.');
+          bmp.close?.();
+        }
+      }
+      await upload(await shrinkFile(file));
+    } catch (e) { setProblem((e as Error).message); setBusy(false); }
   };
 
   const pickOnPhone = async () => {
@@ -72,6 +85,8 @@ export function ImageUploadField({ label, value, onChange, kind = 'cover', error
         </View>,
       )}
       {web && React.createElement('input', { ref: input, type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' }, onChange: (e: any) => { void handleFile(e.target.files?.[0]); e.target.value = ''; } })}
+      <Text style={styles.sub}>Best at 1600 x 900 (16:9). PNG, JPG or WebP, up to 2 MB.</Text>
+      {warn ? <Text style={styles.warn}>{warn}</Text> : null}
       {problem ? <Text style={styles.error}>{problem}</Text> : null}
       {error && !problem ? <Text style={styles.error}>{error}</Text> : null}
       <Pressable onPress={() => setLinkOpen((o) => !o)} accessibilityRole="button" hitSlop={6}>
@@ -89,6 +104,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 8, paddingVertical: 22 },
   hint: { color: colors.muted, fontSize: 13, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' },
+  sub: { color: colors.muted, fontSize: 12 },
+  warn: { color: colors.warning, fontSize: 12 },
   error: { color: colors.danger, fontSize: 12 },
   link: { color: colors.primary, fontSize: 13, fontWeight: '600' },
 });

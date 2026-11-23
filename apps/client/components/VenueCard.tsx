@@ -14,7 +14,7 @@ export function VenueCard({ venue, onPress }: { venue: VenueLite; onPress: () =>
     <Pressable onPress={onPress} accessibilityRole="link" style={{ flex: 1 }}>
       {({ hovered }: any) => (
         <View style={[styles.card, hovered && styles.hover]}>
-          <Cover category="Other" imageUrl={venue.image_url} height={170} hovered={hovered} shade>
+          <Cover category="Other" imageUrl={venue.image_url} seed={venue.venue_id} height={170} hovered={hovered} shade>
             <View style={styles.overlay}>
               <Text style={styles.name}>{venue.name}</Text>
               <View style={styles.row}><Icon name="map-pin" size={13} color="rgba(255,255,255,0.85)" /><Text style={styles.sub}>{venue.city}</Text></View>

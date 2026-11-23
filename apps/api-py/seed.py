@@ -7,6 +7,9 @@ import asyncio
 import datetime as dt
 
 import asyncpg
+import json
+from pathlib import Path
+
 import bcrypt
 
 from app.config import settings
@@ -125,7 +128,17 @@ async def main() -> None:
             "INSERT INTO seats (venue_id,section,row_label,seat_number,seat_type) VALUES ($1,$2,$3,$4,$5)", seats
         )
 
+    # the owner's own posters: seed_images.json maps an event title to an image address and wins over the built-in picture
+    overrides: dict = {}
+    img_file = Path(__file__).with_name("seed_images.json")
+    if img_file.exists():
+        overrides = json.loads(img_file.read_text(encoding="utf-8"))
+        print(f"Using {len(overrides)} poster(s) from seed_images.json")
+    else:
+        print("no seed_images.json: using the built-in pictures")
+
     for title, category, venue, date, time, image, desc, prices in EVENTS:
+        image = overrides.get(title, image)
         event_id = await conn.fetchval(
             """INSERT INTO events (organizer_id,venue_id,title,description,event_date,start_time,status,category,image_url)
                VALUES ($1,$2,$3,$4,$5,$6,'PUBLISHED',$7,$8) RETURNING event_id""",

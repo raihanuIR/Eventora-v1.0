@@ -4,7 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { EventDetail, EventSummary } from '@eventora/shared';
 import { api } from '../../../lib/api';
 import { formatDate, formatMoney, formatTime, isPast } from '../../../lib/format';
-import { colors, radius, shadow, tierColorFor } from '../../../lib/theme';
+import { colors, font, radius, shadow, tierColorFor } from '../../../lib/theme';
+import { DateBlock } from '../../../components/DateBlock';
 import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { Container, Grid, Page, SectionTitle } from '../../../components/Layout';
 import { Cover } from '../../../components/Cover';
@@ -92,7 +93,7 @@ function WebEventPage() {
       ) : undefined}
     >
       {/* Banner */}
-      <Cover category={event.category} imageUrl={event.image_url} height={isPhone ? 300 : 400} shade iconSize={90}>
+      <Cover category={event.category} imageUrl={event.image_url} seed={event.event_id} height={isPhone ? 280 : 440} shade>
         <Container style={styles.bannerInner}>
           <View style={{ gap: 12 }}>
             <Pressable onPress={() => router.push('/events')} style={styles.back}>
@@ -101,11 +102,13 @@ function WebEventPage() {
           </View>
           <View style={{ gap: 12 }}>
             <Badge label={event.category} tone="dark" />
-            <Text style={[styles.title, isPhone && { fontSize: 30, lineHeight: 36 }]}>{event.title}</Text>
-            <View style={styles.chips}>
-              <Chip icon="calendar" text={formatDate(event.event_date)} />
-              <Chip icon="clock" text={formatTime(event.start_time)} />
-              <Chip icon="map-pin" text={`${event.venue.name}, ${event.venue.city}`} />
+            <Text style={[styles.title, isPhone && { fontSize: 28, lineHeight: 33 }]}>{event.title}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap' }}>
+              <DateBlock date={event.event_date} size={isPhone ? 36 : 48} onDark />
+              <View style={{ gap: 6, paddingBottom: 4 }}>
+                <View style={styles.chip}><Icon name="clock" size={14} color="#fff" /><Text style={styles.chipText}>{formatTime(event.start_time)}</Text></View>
+                <View style={styles.chip}><Icon name="map-pin" size={14} color="#fff" /><Text style={styles.chipText}>{event.venue.name}, {event.venue.city}</Text></View>
+              </View>
             </View>
           </View>
         </Container>
@@ -205,7 +208,7 @@ const styles = StyleSheet.create({
   bannerInner: { flex: 1, justifyContent: 'space-between', paddingTop: 20, paddingBottom: 28 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(11,16,32,0.55)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
   backText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  title: { color: '#fff', fontSize: 46, lineHeight: 52, fontWeight: '700', letterSpacing: -1.2, maxWidth: 800 },
+  title: { color: '#fff', fontSize: 48, lineHeight: 54, fontFamily: font.display, letterSpacing: -1, maxWidth: 800 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   chipText: { color: '#fff', fontWeight: '600', fontSize: 13 },

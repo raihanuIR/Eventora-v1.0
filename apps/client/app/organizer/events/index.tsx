@@ -74,7 +74,7 @@ export default function OrganizerEvents() {
           return (
             <View key={e.event_id} style={{ gap: 8 }}>
             <Pressable onPress={() => router.push(`/organizer/events/${e.event_id}`)} style={({ hovered }: any) => [styles.row, hovered && { borderColor: colors.primary }]}>
-              <Cover category={e.category} imageUrl={e.image_url} height={84} iconSize={26} style={{ width: 84, borderRadius: radius.md }} />
+              <Cover category={e.category} imageUrl={e.image_url} seed={e.event_id} height={84} style={{ width: 84, borderRadius: radius.md }} />
               <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={styles.name} numberOfLines={1}>{e.title}</Text>

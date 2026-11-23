@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { EventDetail } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { formatDate, formatMoney, formatTime, isPast } from '../../lib/format';
-import { colors, radius, shadow, tierColorFor } from '../../lib/theme';
+import { colors, font, radius, shadow, tierColorFor } from '../../lib/theme';
+import { DateBlock } from '../../components/DateBlock';
 import { availability } from '../../components/EventCard';
 import { Cover } from '../../components/Cover';
 import { SponsorStrip } from '../../components/SponsorStrip';
@@ -47,7 +48,7 @@ export default function MobileEventDetail() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 110 }}>
-        <Cover category={event.category} imageUrl={event.image_url} height={310} shade iconSize={80} style={{ marginTop: -insets.top, paddingTop: insets.top }}>
+        <Cover category={event.category} imageUrl={event.image_url} seed={event.event_id} height={310} shade style={{ marginTop: -insets.top, paddingTop: insets.top }}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/events'))} style={[styles.round, { top: insets.top + 10 }]} hitSlop={8}>
             <Icon name="arrow-left" size={22} color="#fff" />
           </Pressable>
@@ -70,7 +71,10 @@ export default function MobileEventDetail() {
           <Text style={styles.by}>by {event.organizer_name}</Text>
 
           <View style={{ gap: 14, marginTop: 18 }}>
-            <InfoRow icon="calendar" title={formatDate(event.event_date)} text={formatTime(event.start_time)} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <DateBlock date={event.event_date} size={40} />
+              <View><Text style={styles.by}>{formatDate(event.event_date)}</Text><Text style={styles.by}>{formatTime(event.start_time)}</Text></View>
+            </View>
             <Pressable onPress={() => router.push(`/venues/${event.venue.venue_id}`)}>
               <InfoRow icon="map-pin" title={event.venue.name} text={`${event.venue.address}, ${event.venue.city}`} />
             </Pressable>
@@ -137,7 +141,7 @@ const styles = StyleSheet.create({
   roundRight: { position: 'absolute', right: 16, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(11,16,32,0.55)', alignItems: 'center', justifyContent: 'center' },
   sheet: { marginTop: -28, backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 16 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.8, marginTop: 12, lineHeight: 33 },
+  title: { fontSize: 28, fontFamily: font.display, color: colors.text, letterSpacing: -0.6, marginTop: 12, lineHeight: 33 },
   by: { color: colors.muted, marginTop: 4 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   infoIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },

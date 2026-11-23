@@ -97,7 +97,7 @@ export default function OrganizerVenues() {
           return (
           <View key={v.venue_id} style={styles.card}>
             <View style={styles.row}>
-              <Cover category="Other" imageUrl={v.image_url} height={84} iconSize={26} style={{ width: 84, borderRadius: radius.md }} />
+              <Cover category="Other" imageUrl={v.image_url} seed={v.venue_id} height={84} style={{ width: 84, borderRadius: radius.md }} />
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={styles.name}>{v.name}</Text>

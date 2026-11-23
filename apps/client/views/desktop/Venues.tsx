@@ -26,7 +26,7 @@ function VenuePane({ venueId }: { venueId: number }) {
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 18 }}>
       <View style={styles.vHead}>
-        <Cover category="Other" imageUrl={venue.image_url} height={96} iconSize={28} style={{ width: 140, borderRadius: radius.md }} />
+        <Cover category="Other" imageUrl={venue.image_url} seed={venue.venue_id} height={96} style={{ width: 140, borderRadius: radius.md }} />
         <View style={{ flex: 1, gap: 5 }}>
           <Text style={styles.vTitle}>{venue.name}</Text>
           <View style={styles.row}><Icon name="map-pin" size={13} color={colors.muted} /><Text style={styles.meta}>{venue.address}, {venue.city}</Text></View>

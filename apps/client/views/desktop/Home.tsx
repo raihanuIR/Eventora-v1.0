@@ -177,7 +177,7 @@ export default function DesktopHome() {
               const avail = availability(e);
               return (
                 <Pressable key={e.event_id} onPress={() => router.push(`/events/${e.event_id}`)} style={({ hovered }: any) => [styles.eventCard, hovered && { borderColor: colors.primary }]}>
-                  <Cover category={e.category} imageUrl={e.image_url} height={124} shade iconSize={32}>
+                  <Cover category={e.category} imageUrl={e.image_url} seed={e.event_id} height={124} shade>
                     <View style={styles.cardTop}>
                       <Badge label={e.category} tone="dark" />
                       <View style={styles.datePill}><Text style={styles.datePillText}>{day} {month}</Text></View>

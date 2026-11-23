@@ -76,7 +76,7 @@ function EventPane({ eventId, onOpenCheckout }: { eventId: number; onOpenCheckou
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 16 }}>
         {/* header */}
         <View style={styles.eHead}>
-          <Cover category={event.category} imageUrl={event.image_url} height={84} iconSize={26} style={{ width: 120, borderRadius: radius.md }} />
+          <Cover category={event.category} imageUrl={event.image_url} seed={event.event_id} height={84} style={{ width: 120, borderRadius: radius.md }} />
           <View style={{ flex: 1, gap: 5 }}>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
               <Badge label={event.category} tone="primary" />
