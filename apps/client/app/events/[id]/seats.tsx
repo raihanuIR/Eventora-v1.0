@@ -6,11 +6,13 @@ import { api, ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { formatDate, formatMoney, formatTime } from '../../../lib/format';
 import { clearSelection, loadSelection, saveSelection } from '../../../lib/selection';
-import { colors, radius, shadow, tierColorFor } from '../../../lib/theme';
+import { colors, font, radius, shadow, tierColorFor } from '../../../lib/theme';
+import { Perforation } from '../../../components/Perforation';
+import { WhereCard } from '../../../components/WhereCard';
 import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { useSeats } from '../../../hooks/useSeats';
 import { Container, Page } from '../../../components/Layout';
-import { SeatMap } from '../../../components/SeatMap';
+import { SeatMap, stageLabelFor } from '../../../components/SeatMap';
 import { Stepper } from '../../../components/Stepper';
 import { BestSeatsPicker, Toast } from '../../../components/SeatTools';
 import { Button, Card, ErrorText, Skeleton } from '../../../components/ui';
@@ -87,7 +89,7 @@ function WebSeatsPage() {
     <Card style={styles.summary}>
       <Text style={styles.h2}>Your seats</Text>
       {chosen.length === 0 ? (
-        <Text style={styles.muted}>Tap seats on the map to add them. You can pick up to {MAX_SEATS_PER_BOOKING}.</Text>
+        <Text style={styles.muted}>Tap seats to choose. Up to {MAX_SEATS_PER_BOOKING} per booking.</Text>
       ) : (
         chosen.map((s) => (
           <View key={s.event_seat_id} style={styles.seatRow}>
@@ -101,6 +103,7 @@ function WebSeatsPage() {
           </View>
         ))
       )}
+      <View style={{ marginHorizontal: -20 }}><Perforation notchColor={colors.bg} /></View>
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>Total</Text>
         <Text style={styles.totalValue}>{formatMoney(total)}</Text>
@@ -113,7 +116,7 @@ function WebSeatsPage() {
         disabled={chosen.length === 0}
         loading={busy}
       />
-      <Text style={styles.note}>Your seats are reserved for 10 minutes once you continue.</Text>
+      <Text style={styles.note}>We hold your seats for 10 minutes after you continue.</Text>
     </Card>
   );
 
@@ -149,8 +152,9 @@ function WebSeatsPage() {
             <ErrorText>{loadError}</ErrorText>
             {seats.length > 0 ? <View style={{ marginBottom: 12 }}><BestSeatsPicker seats={seats} selected={chosen} onPick={(ids) => { setError(null); setSelected(new Set(ids)); }} /></View> : null}
             {loading && !seats.length ? <Skeleton height={420} style={{ borderRadius: radius.lg }} /> : (
-              <SeatMap seats={seats} selected={selected} onToggle={toggle} height={isPhone ? 420 : 640} />
+              <SeatMap seats={seats} selected={selected} onToggle={toggle} height={isPhone ? 520 : 680} curve={event?.venue.seat_curve} stageLabel={stageLabelFor(event?.category)} seatSize={isPhone ? 36 : 28} />
             )}
+            {event ? <View style={{ marginTop: 16 }}><WhereCard venue={event.venue} mapHeight={140} title="Where" /></View> : null}
             {isPhone && error ? <View style={{ marginTop: 12 }}><ErrorText>{error}</ErrorText></View> : null}
             {isPhone && chosen.length > 0 && (
               <Card style={{ marginTop: 16, gap: 8 }}>
@@ -185,9 +189,9 @@ const styles = StyleSheet.create({
   seatName: { fontWeight: '700', color: colors.text, fontSize: 14 },
   seatPrice: { fontWeight: '600', color: colors.text },
   remove: { color: colors.muted, fontSize: 14, paddingHorizontal: 4 },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalLabel: { fontWeight: '700', color: colors.textSoft },
-  totalValue: { fontSize: 26, fontWeight: '800', color: colors.text },
+  totalValue: { fontSize: 28, fontFamily: font.display, color: colors.text },
   note: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, padding: 14, borderTopWidth: 1, borderTopColor: colors.border, ...shadow.lift },
   barTotal: { fontSize: 20, fontWeight: '800', color: colors.text },

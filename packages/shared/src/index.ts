@@ -29,6 +29,8 @@ export interface Venue {
   longitude?: number | null;
   /** gate, parking, landmark, nearest bus stop (up to 500 characters) */
   arrival_notes?: string | null;
+  /** how much seat rows bow toward the stage: 0 flat, 1 strongly curved */
+  seat_curve?: number | null;
 }
 
 export interface VenueDetail extends Venue {

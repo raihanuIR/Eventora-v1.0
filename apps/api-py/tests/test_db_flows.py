@@ -547,6 +547,45 @@ async def _venue_geo():
 test_venue_geo_flow = _venue_geo
 
 
+# ---- seat map shape: aisles and curved rows ----
+@with_app
+async def _seat_shape():
+    from app import db
+    from app.routes import events, organizer, venues
+
+    org = _user(1, "ORGANIZER")
+    S = organizer.SectionSpec
+
+    def bad(fn):
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001
+            return type(e).__name__ == "ValidationError"
+        return False
+
+    # an aisle has to fall between two seats; curve is 0..1
+    assert bad(lambda: S(section="A", rows=1, seats_per_row=6, aisles=[6]))
+    assert bad(lambda: S(section="A", rows=1, seats_per_row=6, aisles=[0]))
+    assert bad(lambda: organizer.VenueBody(name="H", sections=[S(section="A", rows=1, seats_per_row=6)], seat_curve=1.5))
+
+    body = organizer.VenueBody(name="Curved Hall", sections=[S(section="A", rows=2, seats_per_row=6, aisles=[3, 3]), S(section="B", rows=1, seats_per_row=4)], seat_curve=0.4)
+    v = await organizer.create_venue(body, org)
+    vid = v["venue_id"]
+    assert float((await venues.venue_detail(vid))["seat_curve"]) == 0.4
+
+    ev = await db.fetchval("""INSERT INTO events (organizer_id,venue_id,title,event_date,start_time,status) VALUES (1,$1,'Shaped','2030-01-01','19:00','PUBLISHED') RETURNING event_id""", vid)
+    await db.execute("INSERT INTO event_seats (event_id,seat_id,price) SELECT $1, seat_id, 100 FROM seats WHERE venue_id=$2", ev, vid)
+    seats = await events.event_seats(ev)
+    a = [s for s in seats if s["section"] == "A"]
+    b = [s for s in seats if s["section"] == "B"]
+    assert a and all(list(s["gap_after"]) == [3] for s in a)  # duplicates collapse
+    assert b and all(s["gap_after"] is None for s in b)  # no aisle data: today's plain grid
+    assert float((await events.event_detail(ev))["venue"]["seat_curve"]) == 0.4
+
+
+test_seat_shape_flow = _seat_shape
+
+
 async def _uploads(org, png, seen):
     import base64
 

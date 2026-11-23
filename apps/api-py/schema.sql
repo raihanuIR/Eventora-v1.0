@@ -286,3 +286,12 @@ END $$;
 
 -- Organizer home: remember when an event's link was first copied or shared (the "share it" checklist step).
 ALTER TABLE events ADD COLUMN IF NOT EXISTS shared_at TIMESTAMPTZ;
+
+-- Seat map shape: optional aisles (seat numbers after which a gap is drawn) and how much the rows curve toward the stage.
+ALTER TABLE seats ADD COLUMN IF NOT EXISTS gap_after INT[];
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS seat_curve NUMERIC(3,2) NOT NULL DEFAULT 0;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'venues_curve_chk') THEN
+    ALTER TABLE venues ADD CONSTRAINT venues_curve_chk CHECK (seat_curve >= 0 AND seat_curve <= 1);
+  END IF;
+END $$;

@@ -8,7 +8,7 @@ CATEGORIES = ["Concert", "Tech", "Sports", "Theatre", "Comedy", "Festival", "Oth
 
 _VENUE = """json_build_object('venue_id',v.venue_id,'name',v.name,'address',v.address,
                               'city',v.city,'capacity',v.capacity,
-                              'latitude',v.latitude::float,'longitude',v.longitude::float,'arrival_notes',v.arrival_notes)"""
+                              'latitude',v.latitude::float,'longitude',v.longitude::float,'arrival_notes',v.arrival_notes,'seat_curve',v.seat_curve::float)"""
 
 _STATS = """(SELECT MIN(price) FROM event_seats es WHERE es.event_id=e.event_id) AS min_price,
             (SELECT MAX(price) FROM event_seats es WHERE es.event_id=e.event_id) AS max_price,
@@ -69,7 +69,7 @@ async def event_detail(event_id: int):
 async def event_seats(event_id: int):
     return await db.fetch(
         """SELECT es.event_seat_id, s.seat_id, s.section, s.row_label, s.seat_number, s.seat_type,
-                  es.price, es.status
+                  es.price, es.status, s.gap_after
              FROM event_seats es JOIN seats s USING (seat_id)
             WHERE es.event_id=$1 ORDER BY s.section, s.row_label, s.seat_number""",
         event_id,

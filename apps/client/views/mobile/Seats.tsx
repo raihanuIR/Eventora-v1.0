@@ -8,7 +8,7 @@ import { formatDate, formatMoney, formatTime } from '../../lib/format';
 import { clearSelection, loadSelection, saveSelection } from '../../lib/selection';
 import { colors, radius, shadow, tierColorFor } from '../../lib/theme';
 import { useSeats } from '../../hooks/useSeats';
-import { SeatMap } from '../../components/SeatMap';
+import { SeatMap, stageLabelFor } from '../../components/SeatMap';
 import { Icon } from '../../components/Icon';
 import { BestSeatsPicker, Toast } from '../../components/SeatTools';
 import { AppBar } from '../../components/mobile/AppBar';
@@ -91,7 +91,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
         <ErrorText>{loadError}</ErrorText>
         {seats.length > 0 ? <View style={{ marginBottom: 8 }}><BestSeatsPicker seats={seats} selected={chosen} onPick={(ids) => { setError(null); setSelected(new Set(ids)); }} /></View> : null}
         {loading && !seats.length ? <Skeleton height={380} style={{ borderRadius: radius.lg }} /> : mapH > 120 ? (
-          <SeatMap seats={seats} selected={selected} onToggle={toggle} height={mapH} />
+          <SeatMap seats={seats} selected={selected} onToggle={toggle} height={mapH} fill curve={event?.venue.seat_curve} stageLabel={stageLabelFor(event?.category)} seatSize={36} />
         ) : null}
       </View>
 

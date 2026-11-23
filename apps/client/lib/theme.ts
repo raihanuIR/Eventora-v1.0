@@ -84,7 +84,7 @@ export const tierColorFor = (type: string) => tierColor[type] ?? '#64748b';
 export const seatState = {
   HELD: '#fcd34d',
   BOOKED: '#d5dae5',
-  SELECTED: '#0b1020',
+  SELECTED: '#0f0d14',
 };
 
 export const CATEGORIES = ['Concert', 'Tech', 'Sports', 'Theatre', 'Comedy', 'Festival', 'Other'] as const;

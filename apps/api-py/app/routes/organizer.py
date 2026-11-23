@@ -44,6 +44,14 @@ class SectionSpec(BaseModel):
     rows: int = Field(ge=1, le=50)
     seats_per_row: int = Field(ge=1, le=100)
     seat_type: str = "REGULAR"
+    aisles: list[int] = []  # seat numbers after which the map leaves a gap, e.g. [6, 14]
+
+    @model_validator(mode="after")
+    def _aisles(self):
+        if any(a < 1 or a >= self.seats_per_row for a in self.aisles):
+            raise ValueError("An aisle must come after a seat and before the last seat of the row")
+        self.aisles = sorted(set(self.aisles))
+        return self
 
 
 def _check_geo(lat: float | None, lng: float | None) -> None:
@@ -62,6 +70,7 @@ class VenueBody(BaseModel):
     latitude: float | None = None
     longitude: float | None = None
     arrival_notes: str | None = Field(default=None, max_length=500)  # gate, parking, landmark, nearest bus stop
+    seat_curve: float = Field(default=0, ge=0, le=1)  # 0 flat rows, 1 strongly curved
     sections: list[SectionSpec] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -81,19 +90,19 @@ async def create_venue(body: VenueBody, user: AuthUser = Depends(_user)):
         async with db.get_pool().acquire() as conn:
             async with conn.transaction():
                 v = await conn.fetchrow(
-                    "INSERT INTO venues (name,address,city,capacity,description,image_url,created_by,latitude,longitude,arrival_notes) "
-                    "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",
+                    "INSERT INTO venues (name,address,city,capacity,description,image_url,created_by,latitude,longitude,arrival_notes,seat_curve) "
+                    "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *",
                     body.name, body.address, body.city, capacity, body.description, body.image_url, user.user_id,
-                    body.latitude, body.longitude, (body.arrival_notes or "").strip() or None,
+                    body.latitude, body.longitude, (body.arrival_notes or "").strip() or None, body.seat_curve,
                 )
                 seats = [
-                    (v["venue_id"], sec.section, row_label(r), n, sec.seat_type)
+                    (v["venue_id"], sec.section, row_label(r), n, sec.seat_type, sec.aisles or None)
                     for sec in body.sections
                     for r in range(sec.rows)
                     for n in range(1, sec.seats_per_row + 1)
                 ]
                 await conn.executemany(
-                    "INSERT INTO seats (venue_id,section,row_label,seat_number,seat_type) VALUES ($1,$2,$3,$4,$5)",
+                    "INSERT INTO seats (venue_id,section,row_label,seat_number,seat_type,gap_after) VALUES ($1,$2,$3,$4,$5,$6)",
                     seats,
                 )
     except asyncpg.UniqueViolationError:

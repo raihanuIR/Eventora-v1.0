@@ -86,6 +86,17 @@ EVENTS = [
 ]
 
 
+# gentle bow toward the stage in the two auditoriums; the open-air theatre stays flat
+CURVE = {"BUBT Auditorium": 0.3, "Dhaka Arena": 0.3}
+
+
+def _aisles(per_row: int) -> list[int] | None:
+    """Realistic aisles for the demo layouts: one in the middle of mid-size rows, two in long rows."""
+    if per_row >= 14:
+        return [4, per_row - 4]
+    return [per_row // 2] if per_row >= 8 else None
+
+
 async def main() -> None:
     if settings.is_prod:
         # Demo accounts all share a public password, and this script empties every table: never in production.
@@ -117,15 +128,16 @@ async def main() -> None:
                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING venue_id""",
             name, address, city, capacity, description, image, admin, *GEO[name],
         )
+        await conn.execute("UPDATE venues SET seat_curve = $2 WHERE venue_id = $1", vid, CURVE.get(name, 0))
         venue_ids[name] = vid
         seats = [
-            (vid, section, chr(65 + r), n, seat_type)
+            (vid, section, chr(65 + r), n, seat_type, _aisles(per_row))
             for section, rows, per_row, seat_type in sections
             for r in range(rows)
             for n in range(1, per_row + 1)
         ]
         await conn.executemany(
-            "INSERT INTO seats (venue_id,section,row_label,seat_number,seat_type) VALUES ($1,$2,$3,$4,$5)", seats
+            "INSERT INTO seats (venue_id,section,row_label,seat_number,seat_type,gap_after) VALUES ($1,$2,$3,$4,$5,$6)", seats
         )
 
     # the owner's own posters: seed_images.json maps an event title to an image address and wins over the built-in picture
