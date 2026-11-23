@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from . import db
 from .config import settings
 from .jobs import expire_holds_loop, reminders_loop
-from .routes import admin, ai, auth, bookings, downloads, engagement, events, organizer, payments, roles, staff, tickets, venues
+from .routes import admin, ai, auth, bookings, downloads, engagement, events, gate, organizer, payments, roles, staff, tickets, venues
 from .sockets import sio
 
 
@@ -203,7 +203,7 @@ async def health():
     return {"ok": True}
 
 
-for module in (auth, events, venues, bookings, payments, tickets, roles, organizer, staff, admin, ai, engagement, downloads):
+for module in (auth, events, venues, bookings, payments, tickets, roles, organizer, staff, admin, ai, engagement, downloads, gate):
     app.include_router(module.router)
 
 # Run this one: it serves the REST API and Socket.IO on the same port.

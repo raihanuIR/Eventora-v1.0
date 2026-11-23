@@ -5,6 +5,7 @@ export interface DownloadInfo { windows: DownloadAsset | null; android: Download
 
 export interface SponsorInput { name: string; tier: SponsorTier; logo_url?: string; link_url?: string; sort_order?: number }
 import { API_URL } from './config';
+import type { GateEvent, GateScan } from '../hooks/useGate';
 
 let authToken: string | null = null;
 export const setAuthToken = (t: string | null) => { authToken = t; };
@@ -91,11 +92,15 @@ export const api = {
     request<(Ticket & { customer_name?: string; customer_email?: string; customer_phone?: string })[]>(
       `/tickets/lookup?q=${encodeURIComponent(q)}${eventId ? `&event_id=${eventId}` : ''}`,
     ),
-  validateTicket: (qr_code: string) =>
-    request<{ valid: boolean; event?: string; seat?: string; seat_type?: string; customer_name?: string; ticket_id?: number; used_at?: string }>(
+  validateTicket: (qr_code: string, event_id?: number) =>
+    request<{ valid: boolean; code?: string; event?: string; seat?: string; seat_type?: string; customer_name?: string; holder?: string; attendee_name?: string | null; ticket_id?: number; used_at?: string }>(
       '/tickets/validate',
-      json({ qr_code }),
+      json({ qr_code, event_id }),
     ),
+  // entry gate (staff)
+  gateToday: () => request<GateEvent[]>('/gate/today'),
+  gateStats: (eventId: number) => request<{ sold: number; checked_in: number }>(`/gate/events/${eventId}/stats`),
+  gateScans: (eventId: number) => request<GateScan[]>(`/gate/events/${eventId}/scans`),
   // organizer (FR13)
   organizerVenues: () => request<any[]>('/organizer/venues'),
   createVenue: (data: unknown) => request<any>('/organizer/venues', json(data)),

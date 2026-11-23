@@ -283,3 +283,80 @@ async def _password_reset():
 
 
 test_password_reset_flow = _password_reset
+
+
+# ---- entry gate: scan results and today's events ------------------------------------------------
+@with_app
+async def _gate():
+    import json
+
+    from app import db
+    from app.routes import gate, tickets
+
+    await db.execute("INSERT INTO users (user_id,name,email,password_hash,role) VALUES (10,'Root','root@x.com','h','ADMIN')")
+    staff, staff2, admin = _user(6, "STAFF"), _user(9, "STAFF"), _user(10, "ADMIN")  # staff 6 is assigned to organizer 1
+    V = tickets.ValidateBody
+
+    def body(resp):
+        return json.loads(resp.body)
+
+    await _ticket(2, 1, seat=1); await _ticket(3, 1, seat=2)
+    await _ticket(2, 1, "CANCELLED", seat=3)
+    await _ticket(8, 3, seat=1)  # a ticket for the cancelled event
+    qr = lambda user, ev, seat: f"q{user}-{ev}-{seat}"
+
+    r = await tickets.validate(V(qr_code="nope"), staff)
+    assert r.status_code == 409 and body(r)["code"] == "INVALID" and body(r)["error"] == "Invalid ticket code"
+    ok = await tickets.validate(V(qr_code=qr(2, 1, 1), event_id=1), staff)
+    assert ok["valid"] and ok["code"] == "VALID" and ok["holder"] == "Ana Rahman" and ok["ticket_id"]
+    again = body(await tickets.validate(V(qr_code=qr(2, 1, 1), event_id=1), staff))
+    assert again["code"] == "ALREADY_USED" and again["used_by"] == "Staffy" and again["used_at"] and "Already checked in at" in again["error"]
+    assert await db.fetchval("SELECT COUNT(*) FROM tickets WHERE status='USED'") == 1  # a repeat scan changes nothing
+    first_time = await db.fetchval("SELECT used_at FROM tickets WHERE qr_code=$1", qr(2, 1, 1))
+    await tickets.validate(V(qr_code=qr(2, 1, 1)), staff)
+    assert await db.fetchval("SELECT used_at FROM tickets WHERE qr_code=$1", qr(2, 1, 1)) == first_time
+
+    wrong = await tickets.validate(V(qr_code=qr(3, 1, 2), event_id=4), staff)
+    assert wrong.status_code == 409 and body(wrong)["code"] == "WRONG_EVENT" and body(wrong)["ticket_event"] == "Live"
+    assert await db.fetchval("SELECT status FROM tickets WHERE qr_code=$1", qr(3, 1, 2)) == "VALID"  # wrong event: not checked in
+    stranger = await tickets.validate(V(qr_code=qr(3, 1, 2), event_id=4), staff2)
+    assert stranger.status_code == 403 and "ticket_event" not in body(stranger) and "Live" not in str(body(stranger))
+    assert body(await tickets.validate(V(qr_code=qr(2, 1, 3)), staff))["reason"] == "TICKET_CANCELLED"
+    assert body(await tickets.validate(V(qr_code=qr(8, 3, 1)), staff))["reason"] == "EVENT_CANCELLED"
+    assert (await tickets.validate(V(qr_code=qr(3, 1, 2)), admin))["valid"]  # no event chosen: any assigned event works; admin may scan anything
+
+    # ---- today's events
+    today_ev = await db.fetchval(
+        """INSERT INTO events (organizer_id,venue_id,title,event_date,start_time,status) VALUES (1,1,'Tonight',
+             ((now() AT TIME ZONE 'Asia/Dhaka') + interval '1 hour')::date, ((now() AT TIME ZONE 'Asia/Dhaka') + interval '1 hour')::time, 'PUBLISHED')
+           RETURNING event_id""")
+    await db.execute("INSERT INTO event_seats (event_id,seat_id,price,status) SELECT $1,seat_id,500,'BOOKED' FROM seats", today_ev)
+    await _ticket(2, today_ev, seat=1); await _ticket(3, today_ev, "USED", seat=2); await _ticket(8, today_ev, seat=3)
+    await db.execute("UPDATE tickets SET used_at = now(), validated_by = 6 WHERE status='USED' AND qr_code=$1", qr(3, today_ev, 2))
+    await db.execute("UPDATE events SET event_date = '2020-01-01' WHERE event_id=4")  # long past, must not appear
+
+    mine = await gate.today(staff)
+    assert [e["title"] for e in mine] == ["Tonight"] and mine[0]["live"] is True
+    assert mine[0]["sold"] == 3 and mine[0]["checked_in"] == 1
+    assert await gate.today(staff2) == []  # not assigned to this organizer
+    assert "Tonight" in [e["title"] for e in await gate.today(admin)]
+
+    st = await gate.stats(today_ev, staff)
+    assert st == {"sold": 3, "checked_in": 1}
+    assert await _code(gate.stats(today_ev, staff2)) == 403 and await _code(gate.stats(99999, staff)) == 404
+
+    scans = await gate.recent_scans(today_ev, staff)
+    assert len(scans) == 1 and scans[0]["holder"] == "Bob Khan" and scans[0]["scanned_by"] == "Staffy" and "Seat" in scans[0]["seat"]
+    for n in range(4, 8):  # more than the limit -> newest first, capped at 10
+        await _ticket(2 + (n % 2), today_ev, "USED", seat=n)
+    await db.execute("UPDATE tickets t SET used_at = now() - make_interval(secs => t.ticket_id) WHERE status='USED' AND used_at IS NULL")
+    scans = await gate.recent_scans(today_ev, staff)
+    assert len(scans) <= gate.RECENT_LIMIT and scans == sorted(scans, key=lambda x: x["used_at"], reverse=True)
+
+    # an event that ended long ago is not offered
+    await db.execute("UPDATE events SET start_time = '03:00', event_date = ((now() AT TIME ZONE 'Asia/Dhaka') - interval '2 days')::date WHERE event_id=$1", today_ev)
+    assert await gate.today(staff) == []
+
+
+test_gate_flow = _gate
+

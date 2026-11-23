@@ -40,6 +40,8 @@ export default function BoxOfficeView() {
   const [badgeNames, setBadgeNames] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false); // "3 seats, ৳2,400, Cash. Issue?" before any money is recorded
+  const [nameKey, setNameKey] = useState(0); // bumping this re-focuses the customer name field for the next sale
 
   // Last completed counter sale (displays exact visual tickets ready to print)
   const [issued, setIssued] = useState<{ tickets: Ticket[]; customer: TicketCustomerInfo; total: number } | null>(null);
@@ -94,10 +96,22 @@ export default function BoxOfficeView() {
   const total = chosen.reduce((sum, s) => sum + Number(s.price), 0);
   const availableCount = useMemo(() => seats.filter((s) => s.status === 'AVAILABLE').length, [seats]);
 
+  const askConfirm = () => {
+    if (!selectedId || chosen.length === 0) return;
+    if (name.trim().length < 2) { setError('Enter the customer name.'); return; }
+    if (!email.trim().includes('@')) { setError('Enter a valid customer email.'); return; }
+    setError(null);
+    setConfirming(true);
+  };
+
+  // the sheet closes by itself if the seat choice is emptied or changed while it is open
+  useEffect(() => { setConfirming(false); }, [selectedSeats, method, selectedId]);
+
   const sellTickets = async () => {
     if (!selectedId || chosen.length === 0) return;
     if (name.trim().length < 2) { setError('Enter the customer name.'); return; }
     if (!email.trim().includes('@')) { setError('Enter a valid customer email.'); return; }
+    setConfirming(false);
     setBusy(true);
     setError(null);
     try {
@@ -123,6 +137,8 @@ export default function BoxOfficeView() {
   };
 
   const resetSale = () => {
+    setNameKey((k) => k + 1);
+    setConfirming(false);
     setIssued(null);
     setBadgeNames({});
     setName('');
@@ -142,6 +158,10 @@ export default function BoxOfficeView() {
           </View>
           {shift && (
             <View style={styles.shiftPills}>
+              <View style={[styles.shiftPill, styles.shiftPillTotal]}>
+                <Text style={styles.shiftKicker}>TODAY TOTAL</Text>
+                <Text style={styles.shiftVal}>{formatMoney(Number(shift.cash_total) + Number(shift.card_total))}</Text>
+              </View>
               <View style={styles.shiftPill}>
                 <Text style={styles.shiftKicker}>TODAY CASH</Text>
                 <Text style={styles.shiftVal}>{formatMoney(shift.cash_total)}</Text>
@@ -330,7 +350,7 @@ export default function BoxOfficeView() {
               <Text style={styles.sub}>Fill customer details and click seats on the map to issue tickets.</Text>
             </View>
 
-            <Input label="Customer name" icon="user" placeholder="Full name" value={name} onChangeText={setName} />
+            <Input key={`name-${nameKey}`} autoFocus label="Customer name" icon="user" placeholder="Full name" value={name} onChangeText={setName} />
             <Input label="Email address" icon="mail" placeholder="customer@example.com" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
             <Input label="Contact number" icon="phone" placeholder="+880 1XXX-XXXXXX" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
 
@@ -382,14 +402,27 @@ export default function BoxOfficeView() {
 
             <ErrorText>{error}</ErrorText>
 
-            <Button
-              title={chosen.length > 0 ? `Sell & Issue (${formatMoney(total)})` : 'Select seats to sell'}
-              icon="check-circle"
-              size="lg"
-              loading={busy}
-              disabled={chosen.length === 0 || !name.trim() || !email.trim()}
-              onPress={sellTickets}
-            />
+            {confirming ? (
+              <View style={styles.confirm}>
+                <Text style={styles.confirmTitle}>
+                  Issue {chosen.length} {chosen.length === 1 ? 'seat' : 'seats'} · {formatMoney(total)} · {method === 'CASH' ? 'Cash' : 'Card / POS'}?
+                </Text>
+                <Text style={styles.sub}>For {name.trim()} ({email.trim()}). The payment is recorded when you confirm.</Text>
+                <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+                  <Button title="Back" variant="ghost" onPress={() => setConfirming(false)} />
+                  <Button title="Confirm & issue" icon="check-circle" size="lg" loading={busy} onPress={sellTickets} />
+                </View>
+              </View>
+            ) : (
+              <Button
+                title={chosen.length > 0 ? `Sell & Issue (${formatMoney(total)})` : 'Select seats to sell'}
+                icon="check-circle"
+                size="lg"
+                loading={busy}
+                disabled={chosen.length === 0 || !name.trim() || !email.trim()}
+                onPress={askConfirm}
+              />
+            )}
           </ScrollView>
         )}
       </View>
@@ -398,6 +431,9 @@ export default function BoxOfficeView() {
 }
 
 const styles = StyleSheet.create({
+  shiftPillTotal: { borderWidth: 1, borderColor: colors.primary },
+  confirm: { gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.surface },
+  confirmTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20, paddingVertical: 12, backgroundColor: desk.pane, borderBottomWidth: 1, borderBottomColor: desk.line },
   shiftPills: { flexDirection: 'row', gap: 8 },
   shiftPill: { backgroundColor: desk.workspace, borderWidth: 1, borderColor: desk.line, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 5 },

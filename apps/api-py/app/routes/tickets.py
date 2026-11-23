@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -92,20 +94,31 @@ async def my_tickets(user: AuthUser = Depends(require_auth())):
 
 class ValidateBody(BaseModel):
     qr_code: str = ""
+    event_id: int | None = None  # the event the gate is working; a ticket for another event is rejected as WRONG_EVENT
+
+
+def _reject(status: int, code: str, message: str, **extra):
+    """Every refusal carries a machine code (the gate screen maps it to a colour) and the old `error` text."""
+    return JSONResponse(status_code=status, content={"valid": False, "code": code, "error": message, **extra})
+
+
+def _dhaka_clock(ts) -> str | None:
+    return ts.astimezone(ZoneInfo("Asia/Dhaka")).strftime("%H:%M") if ts else None
 
 
 # FR15: staff validates a ticket. Staff may only scan tickets of organizers they work for (admins: any).
 @router.post("/validate")
 async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("STAFF", "ADMIN"))):
     info = await db.fetchrow(
-        """SELECT t.status AS ticket_status, t.used_at, t.attendee_name,
-                  e.organizer_id, e.title, e.status AS event_status,
-                  u.name AS customer_name,
+        """SELECT t.ticket_id, t.status AS ticket_status, t.used_at, t.attendee_name,
+                  e.event_id, e.organizer_id, e.title, e.status AS event_status,
+                  u.name AS customer_name, vu.name AS used_by,
                   s.section, s.row_label, s.seat_number, s.seat_type
              FROM tickets t
              JOIN booking_items bi USING (booking_item_id)
              JOIN bookings b USING (booking_id)
              JOIN users u ON u.user_id = b.user_id
+             LEFT JOIN users vu ON vu.user_id = t.validated_by
              JOIN event_seats es ON es.event_seat_id = bi.event_seat_id
              JOIN seats s ON s.seat_id = es.seat_id
              JOIN events e ON e.event_id = b.event_id
@@ -113,32 +126,42 @@ async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("ST
         body.qr_code,
     )
     if not info:
-        return JSONResponse(status_code=409, content={"valid": False, "error": "Invalid ticket code"})
+        return _reject(409, "INVALID", "Invalid ticket code")
     if info["event_status"] == "CANCELLED":
-        return JSONResponse(status_code=409, content={"valid": False, "error": "This event was cancelled"})
+        return _reject(409, "INVALID", "This event was cancelled", reason="EVENT_CANCELLED")
     if user.role != "ADMIN":
         allowed = await db.fetchval(
             "SELECT EXISTS(SELECT 1 FROM staff_assignments WHERE staff_id=$1 AND (organizer_id IS NULL OR organizer_id=$2))",
             user.user_id, info["organizer_id"],
         )
         if not allowed:
-            return JSONResponse(status_code=403, content={"valid": False, "error": "This ticket is for an event you are not assigned to"})
+            return _reject(403, "INVALID", "This ticket is for an event you are not assigned to", reason="NOT_ASSIGNED")
+    # checked after the assignment test, so a stranger's ticket never reveals which event it belongs to
+    if body.event_id is not None and info["event_id"] != body.event_id:
+        return _reject(409, "WRONG_EVENT", f"This ticket is for {info['title']}", ticket_event=info["title"], ticket_event_id=info["event_id"])
     if info["ticket_status"] == "CANCELLED":
-        return JSONResponse(status_code=409, content={"valid": False, "error": "This ticket was cancelled"})
+        return _reject(409, "INVALID", "This ticket was cancelled", reason="TICKET_CANCELLED")
     if info["ticket_status"] == "USED":
-        at = info["used_at"].strftime("%H:%M") if info["used_at"] else None
+        at = _dhaka_clock(info["used_at"])
         msg = f"Already checked in at {at}" if at else "Ticket was already used"
-        return JSONResponse(status_code=409, content={"valid": False, "error": msg})
+        return _reject(
+            409, "ALREADY_USED", msg,
+            used_at=info["used_at"].isoformat() if info["used_at"] else None, used_by=info["used_by"],
+            holder=info["attendee_name"] or info["customer_name"],
+        )
     t = await db.fetchrow(
         """UPDATE tickets SET status='USED', used_at=now(), validated_by=$2
             WHERE qr_code=$1 AND status='VALID' RETURNING ticket_id, used_at""",
         body.qr_code, user.user_id,
     )
-    if not t:
-        return JSONResponse(status_code=409, content={"valid": False, "error": "Ticket was already used"})
+    if not t:  # lost a race with another scanner: same answer as a repeat scan
+        return _reject(409, "ALREADY_USED", "Ticket was already used", holder=info["attendee_name"] or info["customer_name"])
     seat = f"{info['section']} · Row {info['row_label']} · Seat {info['seat_number']}"
     return {
         "valid": True,
+        "code": "VALID",
+        "ticket_id": info["ticket_id"],
+        "holder": info["attendee_name"] or info["customer_name"],
         "event": info["title"],
         "seat": seat,
         "seat_type": info["seat_type"],
