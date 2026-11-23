@@ -87,7 +87,7 @@ function ensurePrintSupport(pageRule: string) {
       body > *:not(#${SHEET_ID}) { display: none !important; }
       #${SHEET_ID} {
         display: block !important;
-        font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-family: Inter, -apple-system, "Segoe UI", "Noto Sans Bengali", "Nirmala UI", Vrinda, Roboto, Helvetica, Arial, sans-serif;
         color: #09090b;
       }
     }
@@ -111,7 +111,7 @@ function buildStandaloneHtml(bodyHtml: string, pageRule: string): string {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; background: #ffffff;
-    font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: Inter, -apple-system, "Segoe UI", "Noto Sans Bengali", "Nirmala UI", Vrinda, Roboto, Helvetica, Arial, sans-serif;
     color: #09090b;
   }
 </style>
@@ -178,7 +178,7 @@ export function printCustomerTicket(ticket: Ticket) {
     <div style="width: 100%; min-height: 268mm; display: flex; flex-direction: column; justify-content: space-between; border-radius: 20px; overflow: hidden; border: 1.5px solid #e4e4e7; background: #ffffff;">
       <div>
         <!-- Full-Width Graphite & Crimson Hero Header -->
-        <div style="background: linear-gradient(135deg, #0f0f12 0%, #2b121b 52%, #881337 100%); padding: 28px 34px 32px; color: #ffffff;">
+        <div style="background: #0f0d14; padding: 28px 34px 32px; color: #ffffff;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
             <div style="display: flex; align-items: center; gap: 12px;">
               ${brandSvg(38)}
@@ -255,7 +255,11 @@ export function printCustomerTicket(ticket: Ticket) {
           </div>
 
           <!-- Horizontal Perforated Cut Line -->
-          <div style="border-top: 2px dashed #d4d4d8; margin: 4px 0;"></div>
+          <div style="position: relative; margin: 4px -34px;">
+            <div style="border-top: 2px dashed #d4d4d8; margin: 0 14px;"></div>
+            <div style="position: absolute; left: -10px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: #f7f5f2; border: 1.5px solid #e4e4e7;"></div>
+            <div style="position: absolute; right: -10px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: #f7f5f2; border: 1.5px solid #e4e4e7;"></div>
+          </div>
 
           <!-- Centerpiece QR Entry Block -->
           <div style="background: #fafafa; border: 1.5px solid #e4e4e7; border-radius: 18px; padding: 28px; display: flex; align-items: center; justify-content: space-between; gap: 28px;">

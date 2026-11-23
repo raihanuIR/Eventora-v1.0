@@ -68,7 +68,7 @@ function WebTickets() {
                 <Text style={styles.compactText}>{g.length} tickets: {g.slice(0, 3).map((t) => (t.section ? seatLabel({ section: t.section, row_label: t.row_label ?? '', seat_number: t.seat_number ?? 0 }) : `#${t.ticket_id}`)).join(', ')} and more</Text>
                 <Text style={styles.compactLink}>Show all</Text>
               </Pressable>
-            ) : g.map((t) => <TicketCard key={t.ticket_id} ticket={t} />)}
+            ) : g.map((t) => <TicketCard key={t.ticket_id} ticket={t} siblings={g} />)}
           </View>
         ))}
       </View>

@@ -7,7 +7,9 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate, formatTime, isPast, seatLabel } from '../../lib/format';
 import { printBadges, printTicket } from '../../lib/print';
-import { colors, desk, radius } from '../../lib/theme';
+import { colors, desk, font, radius } from '../../lib/theme';
+import { DateBlock } from '../../components/DateBlock';
+import { Perforation } from '../../components/Perforation';
 import { Guard } from '../../components/Guard';
 import { Icon } from '../../components/Icon';
 import { Badge, Button, EmptyState, Segmented } from '../../components/ui';
@@ -88,10 +90,13 @@ function Workspace() {
         {current ? (
           <ScrollView contentContainerStyle={styles.detailWrap}>
             <View style={styles.detail}>
-              <View style={{ flex: 1, gap: 8 }}>
+              <View style={{ flex: 1, gap: 8, padding: 28 }}>
                 <Badge label={current.category ?? 'Event'} tone="primary" />
                 <Text style={styles.dTitle}>{current.event_title}</Text>
-                <View style={styles.line}><Icon name="calendar" size={14} color={colors.muted} /><Text style={styles.dMeta}>{current.event_date ? `${formatDate(current.event_date)} · ${formatTime(current.start_time)}` : ''}</Text></View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                  {current.event_date ? <DateBlock date={current.event_date} size={36} /> : null}
+                  <Text style={styles.dMeta}>{current.event_date ? `${formatDate(current.event_date)} · ${formatTime(current.start_time)}` : ''}</Text>
+                </View>
                 <View style={styles.line}><Icon name="map-pin" size={14} color={colors.muted} /><Text style={styles.dMeta}>{current.venue_name}</Text></View>
                 <View style={styles.seatBox}>
                   <Text style={styles.seatLabel}>SEAT</Text>
@@ -117,9 +122,11 @@ function Workspace() {
                   <Button title={copied ? 'Copied!' : 'Copy code'} icon={copied ? 'check' : 'copy'} size="sm" variant="ghost" onPress={copyCode} />
                 </View>
               </View>
+              <View style={{ backgroundColor: colors.ink }}><Perforation orientation="vertical" notchColor={desk.workspace} lineColor="#3d3946" /></View>
               <View style={styles.qrCol}>
-                <View nativeID="desk-ticket-qr" style={[styles.qr, current.status !== 'VALID' && { opacity: 0.35 }]}><QRCode value={current.qr_code} size={210} backgroundColor="#fff" /></View>
-                <Text style={styles.qrHint}>{current.status === 'VALID' ? 'Show this code at the entrance' : `This ticket is ${current.status.toLowerCase()}`}</Text>
+                <View nativeID="desk-ticket-qr" style={[styles.qr, current.status !== 'VALID' && { opacity: 0.3 }]}><QRCode value={current.qr_code} size={190} backgroundColor="#fff" /></View>
+                <Text style={styles.stubNo}>#{current.ticket_id}</Text>
+                <Text style={styles.qrHint}>{current.status === 'VALID' ? 'Show this at the entrance' : current.status === 'USED' ? 'Used' : 'Cancelled'}</Text>
               </View>
             </View>
           </ScrollView>
@@ -145,14 +152,15 @@ const styles = StyleSheet.create({
   rowMeta: { fontSize: 11, color: colors.muted, marginTop: 2 },
   empty: { padding: 24, textAlign: 'center', color: colors.muted },
   detailWrap: { padding: 28 },
-  detail: { flexDirection: 'row', gap: 32, backgroundColor: desk.pane, borderRadius: radius.lg, borderWidth: 1, borderColor: desk.line, padding: 28, maxWidth: 860 },
-  dTitle: { fontSize: 26, fontWeight: '600', color: colors.text, letterSpacing: -0.6 },
+  detail: { flexDirection: 'row', backgroundColor: desk.pane, borderRadius: radius.lg, borderWidth: 1, borderColor: desk.line, maxWidth: 880 },
+  dTitle: { fontSize: 28, fontFamily: font.display, color: colors.text, letterSpacing: -0.5 },
   dMeta: { fontSize: 13, color: colors.muted },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   seatBox: { marginTop: 14, backgroundColor: desk.workspace, borderRadius: radius.md, padding: 16, gap: 3, alignSelf: 'flex-start', minWidth: 220 },
   seatLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 1, color: colors.muted },
-  seat: { fontSize: 20, fontWeight: '600', color: colors.text },
-  qrCol: { alignItems: 'center', gap: 10 },
-  qr: { padding: 14, backgroundColor: '#fff', borderRadius: radius.lg, borderWidth: 1, borderColor: desk.line },
-  qrHint: { fontSize: 12, color: colors.muted },
+  seat: { fontSize: 22, fontFamily: font.display, color: colors.text },
+  qrCol: { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.ink, padding: 28, width: 260, borderTopRightRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  stubNo: { fontFamily: font.displayMedium, fontSize: 16, color: '#fff' },
+  qr: { padding: 14, backgroundColor: '#fff', borderRadius: radius.lg },
+  qrHint: { fontSize: 12, color: 'rgba(255,255,255,0.72)' },
 });

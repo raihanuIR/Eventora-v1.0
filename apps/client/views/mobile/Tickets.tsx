@@ -113,7 +113,7 @@ function Wallet() {
           </View>
         </>
       )}
-      <QrModal ticket={bigQr} onClose={() => setBigQr(null)} />
+      <QrModal ticket={bigQr} siblings={bigQr ? (tickets ?? []).filter((t) => t.booking_id === bigQr.booking_id && t.status === 'VALID') : undefined} onClose={() => setBigQr(null)} />
     </View>
   );
 }
