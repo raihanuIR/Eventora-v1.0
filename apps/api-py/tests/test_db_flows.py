@@ -15,7 +15,7 @@ import pytest
 
 from app import auth as _auth
 
-REAL_PASSWORD_CHANGED_SINCE = _auth.password_changed_since  # the shared fixture stubs the module attribute
+REAL_SESSION_STATE = _auth.session_state  # the shared fixture stubs the module attribute
 
 URL = os.environ.get("TEST_DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
@@ -263,10 +263,10 @@ async def _password_reset():
     assert row["email_verified"] is True
 
     # the token issued before the reset is refused; a fresh one works
-    assert await REAL_PASSWORD_CHANGED_SINCE(2, jwt.decode(old_token, settings.jwt_secret, algorithms=["HS256"])["iat"]) is True
+    assert (await REAL_SESSION_STATE(2, jwt.decode(old_token, settings.jwt_secret, algorithms=["HS256"])["iat"]))["revoked"] is True
     fresh = auth.sign_token(2, "CUSTOMER")
-    assert await REAL_PASSWORD_CHANGED_SINCE(2, jwt.decode(fresh, settings.jwt_secret, algorithms=["HS256"])["iat"]) is False
-    assert await REAL_PASSWORD_CHANGED_SINCE(3, 0) is False  # never reset
+    assert (await REAL_SESSION_STATE(2, jwt.decode(fresh, settings.jwt_secret, algorithms=["HS256"])["iat"]))["revoked"] is False
+    assert (await REAL_SESSION_STATE(3, 0))["revoked"] is False  # never reset
 
     # a newer request replaces the previous link
     sent.clear()
@@ -359,4 +359,112 @@ async def _gate():
 
 
 test_gate_flow = _gate
+
+
+# ---- admin: confirmed role changes, suspension, activity feed, ranges ------------------------------
+@with_app
+async def _admin_tools():
+    import jwt
+
+    from app import auth, db, ratelimit
+    from app.config import settings
+    from app.routes import admin, auth as auth_routes, organizer
+    import fakeredis
+
+    ratelimit.redis = fakeredis.FakeAsyncRedis(decode_responses=True)
+
+    class Req:
+        headers = {"x-forwarded-for": "203.0.113.9"}
+        client = None
+
+    root = await db.fetchval("INSERT INTO users (name,email,password_hash,role,email_verified) VALUES ('Root','root@x.com','h','ADMIN',TRUE) RETURNING user_id")
+    me = _user(root, "ADMIN")
+    RB = admin.RoleBody
+
+    # role changes: never your own, and only after the dialog's confirmation
+    assert await _code(admin.set_role(root, RB(role="CUSTOMER", confirm=True), me)) == 400
+    assert await _code(admin.set_role(2, RB(role="ORGANIZER"), me)) == 400
+    assert await db.fetchval("SELECT role FROM users WHERE user_id=2") == "CUSTOMER"
+    assert (await admin.set_role(2, RB(role="ORGANIZER", confirm=True), me))["role"] == "ORGANIZER"
+    assert await _code(admin.set_role(999, RB(role="STAFF", confirm=True), me)) == 404
+
+    # suspension
+    await db.execute("UPDATE users SET password_hash=$1 WHERE user_id=3", auth_routes._hash("pass-word-3"))
+    assert await _code(admin.suspend_user(root, admin.ConfirmBody(confirm=True), me)) == 400   # not yourself
+    assert await _code(admin.suspend_user(3, admin.ConfirmBody(), me)) == 400                # needs confirmation
+    assert (await admin.suspend_user(3, admin.ConfirmBody(confirm=True), me))["suspended_at"] is not None
+    assert await _code(admin.suspend_user(999, admin.ConfirmBody(confirm=True), me)) == 404
+    code = await _code(auth_routes.login(auth_routes.LoginBody(email="b@x.com", password="pass-word-3"), Req()))
+    assert code == 403  # password is right, account is suspended
+    tok = auth.sign_token(3, "CUSTOMER")
+    state = await REAL_SESSION_STATE(3, jwt.decode(tok, settings.jwt_secret, algorithms=["HS256"])["iat"])
+    assert state["suspended"] is True  # every API call from an existing session is refused too
+    assert (await admin.unsuspend_user(3, admin.ConfirmBody(confirm=True), me))["suspended_at"] is None
+    assert (await auth_routes.login(auth_routes.LoginBody(email="b@x.com", password="pass-word-3"), Req()))["token"]
+    assert (await REAL_SESSION_STATE(3, 0))["suspended"] is False
+
+    # last active: set by the first request, then only refreshed every 5 minutes
+    assert await db.fetchval("SELECT last_active_at FROM users WHERE user_id=3") is not None
+    stamp = await db.fetchval("SELECT last_active_at FROM users WHERE user_id=3")
+    await REAL_SESSION_STATE(3, 0)
+    assert await db.fetchval("SELECT last_active_at FROM users WHERE user_id=3") == stamp  # fresh: not rewritten
+    await db.execute("UPDATE users SET last_active_at = now() - interval '10 minutes' WHERE user_id=3")
+    await REAL_SESSION_STATE(3, 0)
+    assert await db.fetchval("SELECT last_active_at > now() - interval '1 minute' FROM users WHERE user_id=3")
+    users = {u["user_id"]: u for u in await admin.users(me)}
+    assert users[3]["suspended_at"] is None and users[3]["last_active_at"] is not None and users[1]["last_active_at"] is None
+
+    # activity feed: newest first, at most 10, built from real rows
+    org = _user(1, "ORGANIZER")
+    await db.execute("UPDATE events SET status='DRAFT' WHERE event_id=2")
+    await organizer.edit_event(2, organizer.EditBody(status="PUBLISHED"), org)
+    assert await db.fetchval("SELECT published_at IS NOT NULL FROM events WHERE event_id=2")
+    await _ticket(2, 1, seat=1); await _ticket(3, 1, seat=2)
+    await db.execute("INSERT INTO role_requests (user_id, message) VALUES (4, 'please')")
+    feed = await admin.activity(me)
+    assert 0 < len(feed) <= 10 and feed == sorted(feed, key=lambda x: x["at"], reverse=True)
+    kinds = {f["kind"] for f in feed}
+    assert {"BOOKING", "EVENT_PUBLISHED", "ROLE_REQUEST"} <= kinds
+    booking = next(f for f in feed if f["kind"] == "BOOKING")
+    assert booking["actor"] in ("Ana Rahman", "Bob Khan") and booking["subject"] == "Live" and booking["n"] == 1
+    for i in range(15):
+        await db.execute("INSERT INTO users (name,email,password_hash) VALUES ($1,$2,'h')", f"New {i}", f"n{i}@x.com")
+    assert len(await admin.activity(me)) == 10
+
+    # ranges: only 7, 14 or 30 days; the chart has exactly that many points
+    for days in (7, 14, 30):
+        assert len((await admin.stats(days, me))["daily"]) == days
+    assert await _code(admin.stats(5, me)) == 400 and await _code(admin.sales(5, me)) == 400
+    all_time = {r["event_id"]: r for r in await admin.sales(None, me)}
+    recent = {r["event_id"]: r for r in await admin.sales(7, me)}
+    assert all_time[1]["seats_sold"] == 8 and recent[1]["seats_sold"] == 2  # all-time counts booked seats; a range counts the real bookings in it
+    await db.execute("UPDATE bookings SET created_at = now() - interval '20 days'")
+    assert {r["event_id"]: r for r in await admin.sales(7, me)}[1]["seats_sold"] == 0
+    assert {r["event_id"]: r for r in await admin.sales(30, me)}[1]["seats_sold"] == 2
+
+
+test_admin_tools_flow = _admin_tools
+
+
+# ---- the demo seed: creates demo accounts in development, nothing at all in production -----------
+@with_app
+async def _seed():
+    from app import db
+    from app.config import settings
+    import seed
+
+    await seed.main()  # development: demo data
+    emails = {r["email"] for r in await db.fetch("SELECT email FROM users")}
+    assert {"admin@eventora.test", "organizer@eventora.test", "staff@eventora.test", "customer@eventora.test"} <= emails
+
+    await db.execute("INSERT INTO users (name,email,password_hash) VALUES ('Real Person','real@x.com','h')")
+    settings.is_prod = True
+    try:
+        await seed.main()  # production: refuses, and does not wipe the real user either
+    finally:
+        settings.is_prod = False
+    assert "real@x.com" in {r["email"] for r in await db.fetch("SELECT email FROM users")}
+
+
+test_seed_flow = _seed
 

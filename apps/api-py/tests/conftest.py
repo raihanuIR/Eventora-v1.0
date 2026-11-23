@@ -11,11 +11,11 @@ def fake_roles(monkeypatch):
     async def role_for(user_id: int):
         return "ADMIN" if user_id == 99 else "CUSTOMER"
 
-    async def never_revoked(user_id: int, issued_at: int):
-        return False
+    async def fine(user_id: int, issued_at: int):
+        return {"revoked": False, "suspended": False}
 
     monkeypatch.setattr(auth, "current_role", role_for)
-    monkeypatch.setattr(auth, "password_changed_since", never_revoked)
+    monkeypatch.setattr(auth, "session_state", fine)
 
 
 @pytest.fixture(autouse=True)

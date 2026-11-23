@@ -17,17 +17,22 @@ _admin = require_auth("ADMIN")
 # FR14: manage users, events and bookings.
 @router.get("/users")
 async def users(_: AuthUser = Depends(_admin)):
-    return await db.fetch("SELECT user_id,name,email,phone,role,created_at FROM users ORDER BY created_at DESC")
+    return await db.fetch(
+        "SELECT user_id,name,email,phone,role,created_at,last_active_at,suspended_at FROM users ORDER BY created_at DESC"
+    )
 
 
 class RoleBody(BaseModel):
     role: Literal["CUSTOMER", "ORGANIZER", "ADMIN", "STAFF"]
+    confirm: bool = False  # the screen sets this only after the admin pressed Confirm in the dialog
 
 
 @router.patch("/users/{user_id}/role")
 async def set_role(user_id: int, body: RoleBody, me: AuthUser = Depends(_admin)):
     if user_id == me.user_id:
         raise HTTPException(400, "You cannot change your own role")
+    if not body.confirm:
+        raise HTTPException(400, "Confirm the role change to continue")
     async with db.get_pool().acquire() as conn:
         async with conn.transaction():
             u = await conn.fetchrow(
@@ -54,6 +59,58 @@ async def set_role(user_id: int, body: RoleBody, me: AuthUser = Depends(_admin))
                     me.user_id,
                 )
     return u
+
+
+class ConfirmBody(BaseModel):
+    confirm: bool = False
+
+
+@router.post("/users/{user_id}/suspend")
+async def suspend_user(user_id: int, body: ConfirmBody, me: AuthUser = Depends(_admin)):
+    """Blocks sign-in and every API call from the account. Reversible; accounts are never deleted from here."""
+    if user_id == me.user_id:
+        raise HTTPException(400, "You cannot suspend your own account")
+    if not body.confirm:
+        raise HTTPException(400, "Confirm the suspension to continue")
+    u = await db.fetchrow(
+        "UPDATE users SET suspended_at = COALESCE(suspended_at, now()), suspended_by = $2 WHERE user_id=$1 RETURNING user_id,name,email,role,suspended_at",
+        user_id, me.user_id,
+    )
+    if not u:
+        raise HTTPException(404, "Not found")
+    return u
+
+
+@router.post("/users/{user_id}/unsuspend")
+async def unsuspend_user(user_id: int, body: ConfirmBody, me: AuthUser = Depends(_admin)):
+    if not body.confirm:
+        raise HTTPException(400, "Confirm to restore the account")
+    u = await db.fetchrow(
+        "UPDATE users SET suspended_at = NULL, suspended_by = NULL WHERE user_id=$1 RETURNING user_id,name,email,role,suspended_at", user_id
+    )
+    if not u:
+        raise HTTPException(404, "Not found")
+    return u
+
+
+@router.get("/activity")
+async def activity(_: AuthUser = Depends(_admin)):
+    """The latest things that happened on the platform, newest first (built from existing tables, no log table)."""
+    return await db.fetch(
+        """SELECT at, kind, actor, subject, n FROM (
+                 SELECT b.created_at AS at, 'BOOKING' AS kind, u.name AS actor, e.title AS subject,
+                        (SELECT COUNT(*) FROM booking_items bi WHERE bi.booking_id = b.booking_id)::int AS n
+                   FROM bookings b JOIN users u USING (user_id) JOIN events e USING (event_id) WHERE b.status = 'CONFIRMED'
+                 UNION ALL
+                 SELECT e.published_at, 'EVENT_PUBLISHED', o.name, e.title, NULL::int
+                   FROM events e JOIN users o ON o.user_id = e.organizer_id WHERE e.published_at IS NOT NULL
+                 UNION ALL
+                 SELECT r.created_at, 'ROLE_REQUEST', u.name, NULL, NULL::int
+                   FROM role_requests r JOIN users u USING (user_id) WHERE r.status = 'PENDING'
+                 UNION ALL
+                 SELECT u.created_at, 'SIGNUP', u.name, NULL, NULL::int FROM users u
+             ) x ORDER BY at DESC LIMIT 10"""
+    )
 
 
 @router.get("/bookings")
@@ -83,37 +140,57 @@ async def cancel_booking(booking_id: int, _: AuthUser = Depends(_admin)):
 
 
 # Reports: sales summary per non-cancelled event, with Online vs Box Office Cash/Card breakdown.
+def _days(days: int | None) -> int | None:
+    if days is not None and days not in (7, 14, 30):
+        raise HTTPException(400, "days must be 7, 14 or 30")
+    return days
+
+
 @router.get("/reports/sales")
-async def sales(_: AuthUser = Depends(_admin)):
+async def sales(days: int | None = None, _: AuthUser = Depends(_admin)):
+    """Per-event sales. With `days`, only bookings made in that many recent days count (otherwise everything)."""
+    days = _days(days)
     return await db.fetch(
         """SELECT e.event_id, e.title, e.event_date, e.status,
-                  COUNT(es.event_seat_id) FILTER (WHERE es.status='BOOKED')::int AS seats_sold,
+                  CASE WHEN $1::int IS NULL THEN COUNT(es.event_seat_id) FILTER (WHERE es.status='BOOKED')::int
+                       ELSE (SELECT COUNT(*) FROM booking_items bi JOIN bookings b USING (booking_id)
+                              WHERE b.event_id=e.event_id AND b.status='CONFIRMED'
+                                AND b.created_at >= now() - make_interval(days => $1))::int END AS seats_sold,
                   COUNT(es.event_seat_id)::int AS seats_total,
-                  COALESCE(SUM(es.price) FILTER (WHERE es.status='BOOKED'),0)::float AS revenue,
+                  CASE WHEN $1::int IS NULL THEN COALESCE(SUM(es.price) FILTER (WHERE es.status='BOOKED'),0)::float
+                       ELSE COALESCE((SELECT SUM(bi.price) FROM booking_items bi JOIN bookings b USING (booking_id)
+                                       WHERE b.event_id=e.event_id AND b.status='CONFIRMED'
+                                         AND b.created_at >= now() - make_interval(days => $1)),0)::float END AS revenue,
                   COALESCE((
                     SELECT SUM(p.amount)::float FROM payments p JOIN bookings b USING (booking_id)
                      WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS' AND p.method='BOX_OFFICE_CASH'
+                       AND ($1::int IS NULL OR b.created_at >= now() - make_interval(days => $1))
                   ), 0) AS box_cash_revenue,
                   COALESCE((
                     SELECT SUM(p.amount)::float FROM payments p JOIN bookings b USING (booking_id)
                      WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS' AND p.method='BOX_OFFICE_CARD'
+                       AND ($1::int IS NULL OR b.created_at >= now() - make_interval(days => $1))
                   ), 0) AS box_card_revenue,
                   COALESCE((
                     SELECT SUM(p.amount)::float FROM payments p JOIN bookings b USING (booking_id)
                      WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS' AND COALESCE(p.method,'') NOT LIKE 'BOX_OFFICE_%'
+                       AND ($1::int IS NULL OR b.created_at >= now() - make_interval(days => $1))
                   ), 0) AS online_revenue,
                   COALESCE((
                     SELECT SUM(p.platform_fee)::float FROM payments p JOIN bookings b USING (booking_id)
                      WHERE b.event_id=e.event_id AND b.status='CONFIRMED' AND p.status='SUCCESS'
+                       AND ($1::int IS NULL OR b.created_at >= now() - make_interval(days => $1))
                   ), 0) AS platform_commission
              FROM events e LEFT JOIN event_seats es USING (event_id)
             WHERE e.status <> 'CANCELLED'
-            GROUP BY e.event_id ORDER BY e.event_date DESC"""
+            GROUP BY e.event_id ORDER BY e.event_date DESC""",
+        days,
     )
 
 
 @router.get("/stats")
-async def stats(_: AuthUser = Depends(_admin)):
+async def stats(days: int = 14, _: AuthUser = Depends(_admin)):
+    days = _days(days) or 14
     totals = await db.fetchrow(
         """SELECT (SELECT COUNT(*) FROM users)::int AS users,
                   (SELECT COUNT(*) FROM events WHERE status='PUBLISHED' AND event_date >= CURRENT_DATE)::int AS live_events,
@@ -129,7 +206,8 @@ async def stats(_: AuthUser = Depends(_admin)):
                              WHERE b.status='CONFIRMED' AND b.created_at::date = d::date),0) AS revenue,
                   COALESCE((SELECT COUNT(*) FROM bookings b
                              WHERE b.status='CONFIRMED' AND b.created_at::date = d::date),0)::int AS orders
-             FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, interval '1 day') d ORDER BY d"""
+             FROM generate_series(CURRENT_DATE - ($1::int - 1), CURRENT_DATE, interval '1 day') d ORDER BY d""",
+        days,
     )
     return {**totals, "daily": daily}
 

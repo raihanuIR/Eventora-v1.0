@@ -34,5 +34,21 @@ export const isPast = (dateValue: string) => {
   return parseDate(dateValue) < today;
 };
 
+/** "3 hours ago", "yesterday", "Never" for a missing value. */
+export function timeAgo(value?: string | null): string {
+  if (!value) return 'Never';
+  const then = new Date(value).getTime(); // a full timestamp, not just the date
+  if (Number.isNaN(then)) return 'Never';
+  const mins = Math.floor((Date.now() - then) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} ${hrs === 1 ? 'hour' : 'hours'} ago`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 30) return `${days} days ago`;
+  return formatDate(value);
+}
+
 export const seatLabel = (s: { section: string; row_label: string; seat_number: number }) =>
   `${s.section} · Row ${s.row_label} · Seat ${s.seat_number}`;

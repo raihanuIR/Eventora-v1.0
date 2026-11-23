@@ -1,15 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { colors } from '../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
-import { Button, ErrorText } from '../../components/ui';
+import { Button, EmptyState, ErrorText, Segmented } from '../../components/ui';
+
+type Range = 'ALL' | '7' | '14' | '30';
 
 export default function AdminReports() {
-  const [rows, setRows] = useState<any[]>([]);
+  const [raw, setRaw] = useState<any[]>([]);
+  const [range, setRange] = useState<Range>('ALL');
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api.salesReport().then(setRows).catch((e) => setError(e.message)); }, []);
+  useEffect(() => {
+    setError(null);
+    api.salesReport(range === 'ALL' ? undefined : Number(range)).then(setRaw).catch((e) => setError(e.message));
+  }, [range]);
+  // biggest earners first
+  const rows = useMemo(() => [...raw].sort((a, b) => Number(b.revenue) - Number(a.revenue)), [raw]);
 
   const revenue = rows.reduce((s, r) => s + Number(r.revenue), 0);
   const onlineRev = rows.reduce((s, r) => s + Number(r.online_revenue ?? 0), 0);
@@ -48,6 +56,11 @@ export default function AdminReports() {
         subtitle="Revenue and seats sold per active event (cancelled events excluded)."
         action={Platform.OS === 'web' && rows.length > 0 ? <Button title="Export CSV" size="sm" variant="secondary" icon="download" onPress={exportCsv} /> : undefined}
       />
+      <Segmented<Range>
+        value={range}
+        onChange={setRange}
+        options={[{ value: 'ALL', label: 'All time' }, { value: '7', label: 'Last 7 days' }, { value: '14', label: 'Last 14 days' }, { value: '30', label: 'Last 30 days' }]}
+      />
       <ErrorText>{error}</ErrorText>
       <StatRow>
         <StatCard icon="dollar-sign" label="Total revenue" value={formatMoney(revenue)} tone="success" />
@@ -73,7 +86,7 @@ export default function AdminReports() {
             </View>
           );
         })}
-        {rows.length === 0 && <Text style={[styles.muted, { padding: 20 }]}>No active events yet.</Text>}
+        {rows.length === 0 && <EmptyState icon="bar-chart-2" title={range === 'ALL' ? 'No sales yet' : 'No sales in this period'} text="Revenue and seats sold per event show up here once tickets are bought." />}
       </Panel>
     </>
   );

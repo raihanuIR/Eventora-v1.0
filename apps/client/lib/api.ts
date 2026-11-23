@@ -1,5 +1,7 @@
 import type { Booking, Engagement, EventDetail, EventSeat, EventSummary, Sponsor, SponsorTier, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
 
+export interface AdminActivity { at: string; kind: 'BOOKING' | 'EVENT_PUBLISHED' | 'ROLE_REQUEST' | 'SIGNUP'; actor: string; subject?: string | null; n?: number | null }
+
 export interface DownloadAsset { name: string; size: number; url: string; published: string; version: string }
 export interface DownloadInfo { windows: DownloadAsset | null; android: DownloadAsset | null; releases_page: string; unavailable?: boolean }
 
@@ -166,13 +168,17 @@ export const api = {
   approveRoleRequest: (id: number, note: string) => request<any>(`/admin/role-requests/${id}/approve`, json({ note })),
   rejectRoleRequest: (id: number, note: string) => request<any>(`/admin/role-requests/${id}/reject`, json({ note })),
   // admin (FR14)
-  adminStats: () => request<any>('/admin/stats'),
+  adminStats: (days = 14) => request<any>(`/admin/stats?days=${days}`),
+  adminActivity: () => request<AdminActivity[]>('/admin/activity'),
   adminUsers: () => request<any[]>('/admin/users'),
+  // `confirm: true` is sent only after the admin pressed Confirm in the dialog; the server refuses without it
   setRole: (id: number, role: string) =>
-    request<any>(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+    request<any>(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role, confirm: true }) }),
+  suspendUser: (id: number) => request<any>(`/admin/users/${id}/suspend`, json({ confirm: true })),
+  unsuspendUser: (id: number) => request<any>(`/admin/users/${id}/unsuspend`, json({ confirm: true })),
   adminBookings: () => request<any[]>('/admin/bookings'),
   adminCancelBooking: (id: number) => request<{ ok: boolean }>(`/admin/bookings/${id}/cancel`, { method: 'POST' }),
-  salesReport: () => request<any[]>('/admin/reports/sales'),
+  salesReport: (days?: number) => request<any[]>(`/admin/reports/sales${days ? `?days=${days}` : ''}`),
   adminPayouts: () => request<any>('/admin/payouts'),
   recordPayout: (data: { organizer_id: number; amount: number; method: string; reference?: string; note?: string }) =>
     request<any>('/admin/payouts', json(data)),

@@ -1,6 +1,7 @@
 """Demo data: python seed.py
 
-WARNING: wipes all tables first (development only). Users get password "password123".
+WARNING: wipes all tables first (development only; refuses to run when ENV=production).
+Users get password "password123".
 """
 import asyncio
 import datetime as dt
@@ -72,6 +73,10 @@ EVENTS = [
 
 
 async def main() -> None:
+    if settings.is_prod:
+        # Demo accounts all share a public password, and this script empties every table: never in production.
+        print("Refusing to seed: ENV=production. Demo accounts and table wiping are for development only.")
+        return
     conn = await asyncpg.connect(settings.database_url)
     await conn.execute(
         "TRUNCATE staff_assignments, staff_invitations, role_requests, tickets, payments, booking_items, bookings, event_seats, events, seats, venues, users RESTART IDENTITY CASCADE"
@@ -126,4 +131,5 @@ async def main() -> None:
     print("Log in with customer@eventora.test / password123 (also admin@, organizer@, staff@).")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

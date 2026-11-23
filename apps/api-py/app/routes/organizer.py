@@ -137,8 +137,9 @@ async def create_event(body: EventBody, user: AuthUser = Depends(_user)):
     async with db.get_pool().acquire() as conn:
         async with conn.transaction():
             ev = await conn.fetchrow(
-                """INSERT INTO events (organizer_id,venue_id,title,description,event_date,start_time,status,category,image_url,terms_accepted_at,terms_version)
-                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $10::boolean THEN now() ELSE NULL END, $11) RETURNING *""",
+                """INSERT INTO events (organizer_id,venue_id,title,description,event_date,start_time,status,category,image_url,terms_accepted_at,terms_version,published_at)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $10::boolean THEN now() ELSE NULL END, $11,
+                           CASE WHEN $7 = 'PUBLISHED' THEN now() ELSE NULL END) RETURNING *""",
                 user.user_id, body.venue_id, body.title, body.description,
                 body.event_date, body.start_time, "PUBLISHED" if body.publish else "DRAFT",
                 body.category, body.image_url, body.accept_terms, terms_ver,
@@ -199,6 +200,8 @@ async def edit_event(event_id: int, body: EditBody, user: AuthUser = Depends(_us
     if not changes:
         return e
     sets = ", ".join(f"{k}=${i + 2}" for i, k in enumerate(changes))  # keys come from the model, not the client
+    if changes.get("status") == "PUBLISHED":
+        sets += ", published_at = COALESCE(published_at, now())"
     return await db.fetchrow(f"UPDATE events SET {sets} WHERE event_id=$1 RETURNING *", event_id, *changes.values())
 
 

@@ -181,8 +181,8 @@ def test_a_token_issued_before_a_password_reset_is_refused(monkeypatch):
     from app.auth import sign_token
 
     async def revoked(user_id, issued_at):
-        return True
+        return {"revoked": True, "suspended": False}
 
-    monkeypatch.setattr(auth, "password_changed_since", revoked)
+    monkeypatch.setattr(auth, "session_state", revoked)
     r = client.get("/api/auth/me", headers={"Authorization": f"Bearer {sign_token(5, 'CUSTOMER')}"})
     assert r.status_code == 401 and "password was changed" in _body(r)

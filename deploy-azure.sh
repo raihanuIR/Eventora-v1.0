@@ -65,8 +65,9 @@ done
 $DOCKER compose exec -T db psql -U eventora -d eventora < apps/api-py/schema.sql >/dev/null
 
 VENUE_COUNT="$($DOCKER compose exec -T db psql -U eventora -d eventora -tAc "SELECT COUNT(*) FROM venues;" | tr -d '[:space:]')"
-if [ "${VENUE_COUNT:-0}" = "0" ]; then
-  echo "First run detected (0 venues) — seeding initial demo venues and events..."
+# Demo data (and demo accounts with a public password) only when explicitly asked: add SEED_DEMO=1 to .env for a demo VM.
+if [ "${VENUE_COUNT:-0}" = "0" ] && grep -q '^SEED_DEMO=1' .env 2>/dev/null; then
+  echo "First run detected (0 venues) and SEED_DEMO=1 — seeding demo venues, events and demo accounts..."
   $DOCKER compose exec -T api python seed.py
 fi
 

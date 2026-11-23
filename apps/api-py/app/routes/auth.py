@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from .. import db, ratelimit
-from ..auth import AuthUser, require_auth, sign_token
+from ..auth import SUSPENDED_MESSAGE, AuthUser, require_auth, sign_token
 from ..config import settings
 from ..ratelimit import client_ip
 from .roles import notify
@@ -158,6 +158,8 @@ async def login(body: LoginBody, request: Request):
     if not row or not await asyncio.to_thread(_check, body.password, row["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
     await ratelimit.reset("login-acct", acct)
+    if row.get("suspended_at"):
+        raise HTTPException(403, SUSPENDED_MESSAGE)  # last_active_at is refreshed by the first request after sign-in
     if (settings.admin_email and row["email"].lower() == settings.admin_email
             and row["role"] != "ADMIN" and row["email_verified"]):
         row = await db.fetchrow("UPDATE users SET role='ADMIN' WHERE user_id=$1 RETURNING *", row["user_id"])
@@ -211,7 +213,9 @@ async def google_login(body: GoogleAuthBody):
     name = info["name"]
     is_designated_admin = bool(settings.admin_email and email == settings.admin_email)
 
-    user = await db.fetchrow("SELECT user_id,name,email,phone,role FROM users WHERE lower(email)=lower($1)", email)
+    user = await db.fetchrow("SELECT user_id,name,email,phone,role,suspended_at FROM users WHERE lower(email)=lower($1)", email)
+    if user and user["suspended_at"]:
+        raise HTTPException(403, SUSPENDED_MESSAGE)
     if user:
         await db.execute("UPDATE users SET email_verified=TRUE WHERE user_id=$1 AND NOT email_verified", user["user_id"])
         if is_designated_admin and user["role"] != "ADMIN":

@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+-- Admin tools: when a person was last active, suspension, and when an event went on sale.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_by INT REFERENCES users(user_id) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS venues (
   venue_id SERIAL PRIMARY KEY,
@@ -254,3 +258,8 @@ CREATE TABLE IF NOT EXISTS staff_assignments (
   UNIQUE (staff_id, organizer_id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_staff_global ON staff_assignments(staff_id) WHERE organizer_id IS NULL;
+
+-- When an event went on sale (used by the admin activity feed). After the events table exists.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+UPDATE events SET published_at = terms_accepted_at
+ WHERE published_at IS NULL AND terms_accepted_at IS NOT NULL AND status IN ('PUBLISHED','COMPLETED');

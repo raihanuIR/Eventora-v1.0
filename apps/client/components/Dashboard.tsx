@@ -101,15 +101,21 @@ export function DashHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export function StatCard({ icon, label, value, hint, tone = 'primary' }: { icon: IconName; label: string; value: string; hint?: string; tone?: 'primary' | 'success' | 'warning' | 'accent' }) {
+export function StatCard({ icon, label, value, hint, tone = 'primary', onPress }: { icon: IconName; label: string; value: string; hint?: string; tone?: 'primary' | 'success' | 'warning' | 'accent'; onPress?: () => void }) {
   const t = { primary: [colors.primarySoft, colors.primary], success: [colors.successSoft, colors.success], warning: [colors.warningSoft, colors.warning], accent: ['#ffe4ee', colors.accent] }[tone];
-  return (
-    <View style={styles.stat}>
+  const body = (
+    <>
       <View style={[styles.statIcon, { backgroundColor: t[0] }]}><Icon name={icon} size={20} color={t[1]} /></View>
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
       {hint ? <Text style={styles.statHint}>{hint}</Text> : null}
-    </View>
+    </>
+  );
+  if (!onPress) return <View style={styles.stat}>{body}</View>;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={`${label}: ${value}`} style={({ hovered }: any) => [styles.stat, hovered && { borderColor: colors.primary }]}>
+      {body}
+    </Pressable>
   );
 }
 
