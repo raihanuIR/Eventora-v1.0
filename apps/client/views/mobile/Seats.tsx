@@ -10,6 +10,7 @@ import { colors, radius, shadow, tierColorFor } from '../../lib/theme';
 import { useSeats } from '../../hooks/useSeats';
 import { SeatMap } from '../../components/SeatMap';
 import { Icon } from '../../components/Icon';
+import { BestSeatsPicker, Toast } from '../../components/SeatTools';
 import { AppBar } from '../../components/mobile/AppBar';
 import { Button, ErrorText, Skeleton } from '../../components/ui';
 
@@ -23,6 +24,8 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mapH, setMapH] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
   useEffect(() => { api.event(eventId).then(setEvent).catch(() => {}); }, [eventId]);
 
@@ -30,9 +33,13 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
   useEffect(() => {
     if (!seats.length) return;
     setSelected((prev) => {
-      const ok = new Set([...prev].filter((id) => seats.find((s) => s.event_seat_id === id)?.status === 'AVAILABLE'));
-      if (ok.size !== prev.size) setError('A seat you chose was just taken, so we removed it.');
-      return ok.size === prev.size ? prev : ok;
+      const gone = [...prev].map((id) => seats.find((s) => s.event_seat_id === id)).filter((s): s is EventSeat => !!s && s.status !== 'AVAILABLE');
+      if (!gone.length) return prev;
+      // the others stay chosen; say which seats went
+      const names = gone.map((s) => `${s.row_label}${s.seat_number}`).join(', ');
+      setToast(gone.length === 1 ? `Seat ${names} was just taken` : `Seats ${names} were just taken`);
+      const goneIds = new Set(gone.map((s) => s.event_seat_id));
+      return new Set([...prev].filter((id) => !goneIds.has(id)));
     });
   }, [seats]);
 
@@ -69,6 +76,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Toast message={toast} onDone={clearToast} />
       <AppBar title="Choose seats" onBack={() => router.replace(`/events/${eventId}`)} />
       <View style={styles.sub}>
         {event ? (
@@ -81,6 +89,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
 
       <View style={{ flex: 1, paddingHorizontal: 12, paddingBottom: 12 }} onLayout={(e) => setMapH(Math.floor(e.nativeEvent.layout.height) - 12)}>
         <ErrorText>{loadError}</ErrorText>
+        {seats.length > 0 ? <View style={{ marginBottom: 8 }}><BestSeatsPicker seats={seats} selected={chosen} onPick={(ids) => { setError(null); setSelected(new Set(ids)); }} /></View> : null}
         {loading && !seats.length ? <Skeleton height={380} style={{ borderRadius: radius.lg }} /> : mapH > 120 ? (
           <SeatMap seats={seats} selected={selected} onToggle={toggle} height={mapH} />
         ) : null}

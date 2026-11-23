@@ -39,3 +39,11 @@ export async function shareLink(url: string, title = 'Eventora'): Promise<'share
     return (e as Error)?.name === 'AbortError' ? 'shared' : 'failed'; // closing the share dialog is not an error
   }
 }
+
+/** Shares a group of tickets as plain text: event, seats and codes. */
+export async function shareTickets(tickets: { event_title?: string; section?: string; row_label?: string; seat_number?: number; ticket_id: number; qr_code: string }[]): Promise<void> {
+  if (!tickets.length) return;
+  const lines = tickets.map((t) => `${t.section ? `${t.section} Row ${t.row_label} Seat ${t.seat_number}` : `Ticket #${t.ticket_id}`}: ${t.qr_code}`);
+  const title = tickets[0].event_title ?? 'Eventora tickets';
+  await copyOrShare(`${title}\n${lines.join('\n')}`, title);
+}

@@ -12,6 +12,7 @@ import { useSeats } from '../../../hooks/useSeats';
 import { Container, Page } from '../../../components/Layout';
 import { SeatMap } from '../../../components/SeatMap';
 import { Stepper } from '../../../components/Stepper';
+import { BestSeatsPicker, Toast } from '../../../components/SeatTools';
 import { Button, Card, ErrorText, Skeleton } from '../../../components/ui';
 
 function WebSeatsPage() {
@@ -25,6 +26,8 @@ function WebSeatsPage() {
   const [selected, setSelected] = useState<Set<number>>(() => new Set(loadSelection(eventId)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
   useEffect(() => { api.event(eventId).then(setEvent).catch(() => {}); }, [eventId]);
 
@@ -32,9 +35,13 @@ function WebSeatsPage() {
   useEffect(() => {
     if (!seats.length) return;
     setSelected((prev) => {
-      const ok = new Set([...prev].filter((sid) => seats.find((s) => s.event_seat_id === sid)?.status === 'AVAILABLE'));
-      if (ok.size !== prev.size) setError('A seat you chose was just taken, so we removed it.');
-      return ok.size === prev.size ? prev : ok;
+      const gone = [...prev].map((id) => seats.find((s) => s.event_seat_id === id)).filter((s): s is EventSeat => !!s && s.status !== 'AVAILABLE');
+      if (!gone.length) return prev;
+      // the others stay chosen; say which seats went
+      const names = gone.map((s) => `${s.row_label}${s.seat_number}`).join(', ');
+      setToast(gone.length === 1 ? `Seat ${names} was just taken` : `Seats ${names} were just taken`);
+      const goneIds = new Set(gone.map((s) => s.event_seat_id));
+      return new Set([...prev].filter((id) => !goneIds.has(id)));
     });
   }, [seats]);
 
@@ -113,6 +120,7 @@ function WebSeatsPage() {
   return (
     <Page
       footer={false}
+      overlay={<Toast message={toast} onDone={clearToast} />}
       bottomBar={isPhone ? (
         <View style={styles.bar}>
           <View>
@@ -139,6 +147,7 @@ function WebSeatsPage() {
         <View style={[{ gap: 20 }, isDesktop && { flexDirection: 'row', alignItems: 'flex-start' }]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <ErrorText>{loadError}</ErrorText>
+            {seats.length > 0 ? <View style={{ marginBottom: 12 }}><BestSeatsPicker seats={seats} selected={chosen} onPick={(ids) => { setError(null); setSelected(new Set(ids)); }} /></View> : null}
             {loading && !seats.length ? <Skeleton height={420} style={{ borderRadius: radius.lg }} /> : (
               <SeatMap seats={seats} selected={selected} onToggle={toggle} height={isPhone ? 420 : 640} />
             )}

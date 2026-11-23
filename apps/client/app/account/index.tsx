@@ -5,11 +5,19 @@ import type { Booking, Ticket } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate, formatMoney, formatTime, isPast } from '../../lib/format';
+import { addToCalendar, countdownText, eventStart } from '../../lib/calendar';
 import { colors, radius } from '../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../components/Dashboard';
-import { Icon, IconName } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { Badge, Button, EmptyState } from '../../components/ui';
 import { VerifyEmailBanner } from '../../components/VerifyEmailBanner';
+
+function NextCountdown({ date, time }: { date: string; time?: string | null }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  const c = countdownText(eventStart(date, time).getTime() - now);
+  return <Text style={[styles.countdown, c.urgent && { color: colors.danger }]}>{c.text}</Text>;
+}
 
 function WebAccountHome() {
   const router = useRouter();
@@ -28,12 +36,6 @@ function WebAccountHome() {
   const next = [...upcoming].sort((a, b) => (a.event_date! + a.start_time).localeCompare(b.event_date! + b.start_time))[0];
   const spent = (orders ?? []).filter((o) => o.status === 'CONFIRMED').reduce((s, o) => s + Number(o.total_amount), 0);
   const pending = (orders ?? []).filter((o) => o.status === 'PENDING' && new Date(o.expires_at) > new Date());
-
-  const links: { icon: IconName; label: string; text: string; to: string }[] = [
-    { icon: 'tag', label: 'My tickets', text: 'QR codes for upcoming events', to: '/account/tickets' },
-    { icon: 'shopping-bag', label: 'Orders', text: 'Your booking history', to: '/account/orders' },
-    { icon: 'user', label: 'Profile & security', text: 'Name, phone and password', to: '/account/profile' },
-  ];
 
   return (
     <>
@@ -69,30 +71,22 @@ function WebAccountHome() {
         {next ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             <View style={{ flex: 1, gap: 4, minWidth: 220 }}>
+              <NextCountdown date={next.event_date!} time={next.start_time} />
               <Text style={styles.nextTitle}>{next.event_title}</Text>
               <View style={styles.row}><Icon name="calendar" size={14} color={colors.muted} /><Text style={styles.muted}>{formatDate(next.event_date!)} · {formatTime(next.start_time)}</Text></View>
               <View style={styles.row}><Icon name="map-pin" size={14} color={colors.muted} /><Text style={styles.muted}>{next.venue_name}</Text></View>
               <View style={{ marginTop: 6 }}><Badge label={`${upcoming.filter((t) => t.booking_id === next.booking_id).length} ticket(s)`} tone="primary" /></View>
             </View>
-            <Button title="Show tickets" onPress={() => router.push('/account/tickets')} />
+            <View style={{ gap: 8 }}>
+              <Button title="Show tickets" onPress={() => router.push('/account/tickets')} />
+              <Button title="Add to calendar" icon="calendar" variant="secondary" onPress={() => void addToCalendar({ title: next.event_title!, date: next.event_date!, time: next.start_time, venue: next.venue_name, address: next.venue_address })} />
+            </View>
           </View>
         ) : (
           <EmptyState icon="calendar" title="No upcoming events" text="Book an event and your tickets will show up here." action={<Button title="Browse events" onPress={() => router.push('/events')} />} />
         )}
       </Panel>
 
-      <View style={styles.links}>
-        {links.map((l) => (
-          <Pressable key={l.to} onPress={() => router.push(l.to as any)} style={({ hovered }: any) => [styles.link, hovered && { borderColor: colors.primary }]}>
-            <View style={styles.linkIcon}><Icon name={l.icon} size={20} color={colors.primary} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.linkTitle}>{l.label}</Text>
-              <Text style={styles.muted}>{l.text}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-        ))}
-      </View>
     </>
   );
 }
@@ -103,10 +97,7 @@ const styles = StyleSheet.create({
   nextTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   muted: { color: colors.muted, fontSize: 13 },
-  links: { gap: 10 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.border },
-  linkIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  linkTitle: { fontWeight: '600', color: colors.text, fontSize: 15 },
+  countdown: { fontSize: 14, fontWeight: '600', color: colors.primary },
 });
 
 // switcher: each interface (website / mobile app / desktop software) has its own screen

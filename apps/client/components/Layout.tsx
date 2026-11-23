@@ -25,8 +25,8 @@ export function Container({ children, style, max = 1180 }: { children: React.Rea
  * `bottomBar` stays pinned under the scroll area (checkout bars).
  */
 export function Page({
-  children, footer = true, bottomBar, max,
-}: { children: React.ReactNode; footer?: boolean; bottomBar?: React.ReactNode; max?: number }) {
+  children, footer = true, bottomBar, max, overlay,
+}: { children: React.ReactNode; footer?: boolean; bottomBar?: React.ReactNode; max?: number; overlay?: React.ReactNode }) {
   const mode = getMode();
   const bg = mode === 'desktop' ? desk.workspace : colors.bg;
   return (
@@ -38,6 +38,7 @@ export function Page({
         {footer && mode === 'website' && <SiteFooter />}
       </ScrollView>
       {bottomBar}
+      {overlay}
     </View>
   );
 }

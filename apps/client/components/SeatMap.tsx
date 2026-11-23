@@ -12,6 +12,7 @@ const STEP = SEAT + GAP;
 const LABEL_W = 34;
 const SECTION_GAP = 34;
 const PAD = 8;
+const AISLE = 18;
 
 interface Props {
   seats: EventSeat[];
@@ -49,10 +50,14 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
       y += 22;
       for (const [row, list] of rows) {
         labels.push({ text: row, x: PAD + 4, y: y + SEAT * 0.68 });
-        list.sort((a, b) => a.seat_number - b.seat_number).forEach((seat, i) => {
-          items.push({ seat, x: PAD + LABEL_W + i * STEP, y });
+        // aisles: any seat in the row may list the seat numbers after which a gap is drawn
+        const gaps = new Set<number>(list.flatMap((s) => s.gap_after ?? []));
+        let x = PAD + LABEL_W;
+        list.sort((a, b) => a.seat_number - b.seat_number).forEach((seat) => {
+          items.push({ seat, x, y });
+          x += STEP + (gaps.has(seat.seat_number) ? AISLE : 0);
         });
-        maxW = Math.max(maxW, PAD + LABEL_W + list.length * STEP);
+        maxW = Math.max(maxW, x);
         y += STEP;
       }
       y += SECTION_GAP - 22;
@@ -113,6 +118,9 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
               return (
                 <G key={seat.event_seat_id} onPress={() => clickable && onToggle(seat)} {...(hoverProps as any)}>
                   <Rect x={x} y={y} width={SEAT} height={SEAT} rx={8} fill={fill} opacity={clickable ? 1 : 0.9} />
+                  {zoom >= 1 && !isSel && seat.status === 'AVAILABLE' && (
+                    <SvgText x={x + SEAT / 2} y={y + SEAT / 2 + 4} fontSize={11} fontWeight="bold" fill="#fff" textAnchor="middle">{seat.seat_number}</SvgText>
+                  )}
                   {isSel && (
                     <Path d={`M${x + 8} ${y + 14.5} l4.5 4.5 l8 -9`} stroke="#fff" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   )}

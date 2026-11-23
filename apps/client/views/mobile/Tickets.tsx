@@ -12,6 +12,7 @@ import { Icon } from '../../components/Icon';
 import { LargeTitle } from '../../components/mobile/AppBar';
 import { Badge, Button, EmptyState, Segmented, Skeleton } from '../../components/ui';
 import { TicketNameEditor } from '../../components/TicketNameEditor';
+import { QrModal } from '../../components/QrModal';
 import { FeedbackBox } from '../../components/FeedbackBox';
 import { openDirections } from '../../components/WhereCard';
 import { directionsUrl } from '../../lib/geo';
@@ -24,6 +25,7 @@ function Wallet() {
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [index, setIndex] = useState(0);
+  const [bigQr, setBigQr] = useState<Ticket | null>(null);
   const [names, setNames] = useState<Record<number, string | null>>({});
   const listRef = useRef<FlatList>(null);
 
@@ -85,7 +87,7 @@ function Wallet() {
                     <View style={[styles.notch, { right: -12 }]} />
                   </View>
                   <View style={styles.body}>
-                    <View style={styles.qr}><QRCode value={item.qr_code} size={Math.min(190, cardW - 90)} backgroundColor="#fff" /></View>
+                    <Pressable onPress={() => setBigQr(item)} accessibilityRole="button" accessibilityLabel="Show QR code full screen"><View style={styles.qr}><QRCode value={item.qr_code} size={Math.min(190, cardW - 90)} backgroundColor="#fff" /></View></Pressable>
                     <Text style={styles.seat}>{seatLabel({ section: item.section ?? '', row_label: item.row_label ?? '', seat_number: item.seat_number ?? 0 })}</Text>
                     <Text style={styles.hint}>{item.seat_type} · Ticket #{item.ticket_id}</Text>
                     <TicketNameEditor ticket={item} name={item.ticket_id in names ? names[item.ticket_id] : item.attendee_name} onSaved={(n) => setNames((p) => ({ ...p, [item.ticket_id]: n }))} />
@@ -111,6 +113,7 @@ function Wallet() {
           </View>
         </>
       )}
+      <QrModal ticket={bigQr} onClose={() => setBigQr(null)} />
     </View>
   );
 }

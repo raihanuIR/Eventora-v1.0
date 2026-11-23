@@ -8,13 +8,15 @@ import { printBadges, printTicket } from '../lib/print';
 import { categoryLook, colors, radius, shadow } from '../lib/theme';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Icon } from './Icon';
-import { Badge } from './ui';
+import { Badge, Button } from './ui';
 import { TicketNameEditor } from './TicketNameEditor';
 import { FeedbackBox } from './FeedbackBox';
+import { QrModal } from './QrModal';
 
 export function TicketCard({ ticket }: { ticket: Ticket }) {
   const { isPhone } = useBreakpoint();
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [name, setName] = useState<string | null>(ticket.attendee_name ?? null);
   const look = categoryLook(ticket.category);
   const used = ticket.status !== 'VALID';
@@ -52,27 +54,20 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
         <FeedbackBox ticket={ticket} name={name} />
         {Platform.OS === 'web' && (
           <View style={styles.webActions}>
-            <Pressable onPress={handlePrint} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>
-              <Icon name="printer" size={13} color={colors.textSoft} />
-              <Text style={styles.actionText}>Print ticket</Text>
-            </Pressable>
-            {ticket.status === 'VALID' && (
-              <Pressable onPress={handleBadge} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>
-                <Icon name="award" size={13} color={colors.textSoft} />
-                <Text style={styles.actionText}>Print badge</Text>
-              </Pressable>
-            )}
-            <Pressable onPress={copyCode} style={({ hovered }: any) => [styles.actionBtn, hovered && { backgroundColor: colors.surfaceAlt }]}>
-              <Icon name={copied ? 'check' : 'copy'} size={13} color={copied ? colors.success : colors.textSoft} />
-              <Text style={[styles.actionText, copied && { color: colors.success }]}>{copied ? 'Code copied' : 'Copy code'}</Text>
-            </Pressable>
+            <Button title="Print ticket" icon="printer" size="sm" variant="secondary" onPress={handlePrint} />
+            {ticket.status === 'VALID' && <Button title="Print badge" icon="award" size="sm" variant="secondary" onPress={handleBadge} />}
+            <Button title={copied ? 'Code copied' : 'Copy code'} icon={copied ? 'check' : 'copy'} size="sm" variant="secondary" onPress={copyCode} />
           </View>
         )}
       </View>
       <View style={[styles.tear, isPhone ? { height: 1, width: '100%', borderTopWidth: 2 } : { width: 1, borderLeftWidth: 2 }]} />
       <View style={styles.qr}>
-        <View nativeID={qrId} style={styles.qrBox}><QRCode value={ticket.qr_code} size={isPhone ? 150 : 124} backgroundColor="#fff" /></View>
-        <Text style={styles.code} numberOfLines={1}>#{ticket.ticket_id} · show at entry</Text>
+        <Pressable onPress={() => setQrOpen(true)} accessibilityRole="button" accessibilityLabel="Show QR code full screen">
+          <View nativeID={qrId} style={styles.qrBox}><QRCode value={ticket.qr_code} size={isPhone ? 150 : 124} backgroundColor="#fff" /></View>
+        </Pressable>
+        <Text style={styles.code} numberOfLines={1}>#{ticket.ticket_id} · tap to enlarge</Text>
+        {ticket.status === 'VALID' ? <Text style={styles.entry}>Show at entry</Text> : null}
+        <QrModal ticket={qrOpen ? ticket : null} onClose={() => setQrOpen(false)} />
       </View>
     </View>
   );
@@ -91,6 +86,7 @@ const styles = StyleSheet.create({
   tear: { borderStyle: 'dashed', borderColor: colors.border },
   qr: { padding: 16, alignItems: 'center', justifyContent: 'center', gap: 6 },
   qrBox: { padding: 8, backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  entry: { fontSize: 12, fontWeight: '600', color: colors.success },
   code: { fontSize: 11, color: colors.muted },
   webActions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
   actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },

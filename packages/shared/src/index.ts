@@ -86,6 +86,8 @@ export interface EventSeat {
   seat_type: string;
   price: number;
   status: SeatStatus;
+  /** Optional aisles: seat numbers in this row after which the map leaves a gap. */
+  gap_after?: number[] | null;
 }
 
 export interface Booking {
