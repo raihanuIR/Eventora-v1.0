@@ -12,6 +12,7 @@ import { Icon } from './Icon';
 import { Perforation } from './Perforation';
 import { QrModal } from './QrModal';
 import { Badge, Button } from './ui';
+import { useToast } from './ToastHost';
 import { TicketNameEditor } from './TicketNameEditor';
 import { FeedbackBox } from './FeedbackBox';
 
@@ -27,6 +28,7 @@ export function TicketCard({ ticket, siblings }: { ticket: Ticket; siblings?: Ti
   const { isPhone } = useBreakpoint();
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const toast = useToast();
   const [name, setName] = useState<string | null>(ticket.attendee_name ?? null);
   const used = ticket.status === 'USED';
   const cancelled = ticket.status !== 'VALID' && !used;
@@ -39,6 +41,7 @@ export function TicketCard({ ticket, siblings }: { ticket: Ticket; siblings?: Ti
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
     await navigator.clipboard.writeText(ticket.qr_code).catch(() => {});
     setCopied(true);
+    toast.show('Ticket code copied', 'success');
     setTimeout(() => setCopied(false), 1800);
   };
 

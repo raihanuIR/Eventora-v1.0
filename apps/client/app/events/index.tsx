@@ -10,7 +10,7 @@ import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Container, Grid, Page, PageHero } from '../../components/Layout';
 import { EventCard } from '../../components/EventCard';
 import { Icon } from '../../components/Icon';
-import { Button, EmptyState, Input, Segmented, Skeleton } from '../../components/ui';
+import { Button, EmptyState, ErrorState, Input, Segmented, Skeleton } from '../../components/ui';
 
 type Sort = 'soon' | 'low' | 'high' | 'avail';
 const DATES = [['any', 'Any date'], ['today', 'Today'], ['weekend', 'This weekend'], ['week', 'Next 7 days'], ['month', 'Next 30 days']] as const;
@@ -128,7 +128,7 @@ function WebEvents() {
 
             {!isDesktop && showFilters && Filters}
 
-            {error && <EmptyState icon="wifi-off" title="Can't reach the server" text={error} action={<Button title="Try again" onPress={load} />} />}
+            {error && <ErrorState reason={error} onRetry={load} />}
             {!error && events == null && <Grid items={Array.from({ length: 6 })} columns={Math.min(columns, isDesktop ? 2 : columns)} render={() => <Skeleton height={340} style={{ borderRadius: radius.lg }} />} />}
             {!error && events && shown.length === 0 && (
               <EmptyState icon="search" title="No events match" text="Try a different search or remove some filters." action={<Button title="Clear filters" variant="secondary" onPress={reset} />} />

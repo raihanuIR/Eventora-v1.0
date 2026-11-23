@@ -6,6 +6,7 @@ import { formatDate, formatTime } from '../lib/format';
 import { copyOrShare, eventUrl, shareLink } from '../lib/share';
 import { colors, radius } from '../lib/theme';
 import { Button, Card } from './ui';
+import { useToast } from './ToastHost';
 
 interface ShareableEvent { event_id: number; title: string; status: string; event_date?: string; start_time?: string; venue?: { name?: string } | null }
 
@@ -17,12 +18,13 @@ export function eventCaption(e: ShareableEvent): string {
 
 /** Copy / share / preview actions for one event. Pressing copy or share also ticks the "share it" checklist step. */
 function useShareActions(e: ShareableEvent) {
+  const toast = useToast();
   const [note, setNote] = useState<string | null>(null);
   const flash = (m: string | null) => { setNote(m); if (m) setTimeout(() => setNote(null), 2200); };
   const remember = () => { void api.markEventShared(e.event_id).catch(() => undefined); };
   return {
     note,
-    copy: async () => { const r = await copyOrShare(eventUrl(e.event_id), e.title); flash(r === 'copied' ? 'Link copied' : r === 'failed' ? 'Could not copy' : null); if (r !== 'failed') remember(); },
+    copy: async () => { const r = await copyOrShare(eventUrl(e.event_id), e.title); flash(r === 'copied' ? 'Link copied' : r === 'failed' ? 'Could not copy' : null); if (r === 'copied') toast.show('Link copied', 'success'); if (r !== 'failed') remember(); },
     share: async () => { const r = await shareLink(eventUrl(e.event_id), e.title); flash(r === 'copied' ? 'Link copied' : r === 'failed' ? 'Could not share' : null); if (r !== 'failed') remember(); },
     preview: () => {
       const url = eventUrl(e.event_id);

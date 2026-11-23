@@ -26,6 +26,7 @@ function WebCheckout() {
   const [error, setError] = useState<string | null>(null);
   const attendees = useAttendeeNames(booking, user?.name);
   const [mode, setMode] = useState<'sandbox' | 'redirect' | null>(null);
+  const [payFailed, setPayFailed] = useState(false);
 
   const left = useCountdown(booking?.status === 'PENDING' ? booking.expires_at : null);
   const expired = booking != null && (booking.status !== 'PENDING' || left === 0);
@@ -49,7 +50,7 @@ function WebCheckout() {
       if (c.mode === 'sandbox') {
         await api.sandboxPay(booking.booking_id, success);
         if (success) router.replace(`/confirmation/${booking.booking_id}`);
-        else { setBooking({ ...booking, status: 'CANCELLED' }); }
+        else { setPayFailed(true); setBooking({ ...booking, status: 'CANCELLED' }); }
       } else if (c.checkout_url) {
         // Real gateway: open the hosted page, then wait for the signed webhook to confirm.
         await Linking.openURL(c.checkout_url);
@@ -84,9 +85,9 @@ function WebCheckout() {
           <Stepper current={3} />
           <EmptyState
             icon="clock"
-            title={booking.status === 'PENDING' || booking.status === 'EXPIRED' ? 'Your seat hold expired' : 'This order was cancelled'}
-            text="The seats have been released so others can book them. You can pick seats again."
-            action={<Button title="Choose seats again" onPress={() => router.replace(`/events/${booking.event_id}/seats`)} />}
+            title={payFailed ? 'The payment did not go through' : booking.status === 'PENDING' || booking.status === 'EXPIRED' ? 'Your seats were released' : 'This order was cancelled'}
+            text={payFailed ? 'No money was taken. Your seats were released, so pick them again to try once more.' : 'Seats are held for 10 minutes. Pick them again and we will pick up where you left off.'}
+            action={<Button title="Pick seats again" onPress={() => router.replace(`/events/${booking.event_id}/seats`)} />}
           />
         </Container>
       </Page>

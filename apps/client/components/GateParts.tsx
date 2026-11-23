@@ -126,7 +126,7 @@ export function MuteButton({ muted, onPress, light = false }: { muted: boolean; 
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill as object, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, zIndex: 50 },
-  bigWord: { color: '#fff', fontSize: 48, fontWeight: '600', letterSpacing: -1, textAlign: 'center', alignSelf: 'stretch' },
+  bigWord: { color: '#fff', fontSize: 72, fontFamily: font.display, letterSpacing: -1, textAlign: 'center', alignSelf: 'stretch' },
   sub: { color: '#fff', fontSize: 22, fontWeight: '600', textAlign: 'center', alignSelf: 'stretch' },
   detail: { color: 'rgba(255,255,255,0.92)', fontSize: 17, textAlign: 'center', alignSelf: 'stretch' },
   hint: { marginTop: 22, color: 'rgba(255,255,255,0.85)', fontSize: 14, textAlign: 'center' },

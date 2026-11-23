@@ -11,6 +11,7 @@ import { getMode } from '../lib/mode';
 import { BottomNav, Header } from '../components/Header';
 import { MobileShell } from '../components/mobile/MobileShell';
 import { Onboarding, useShowOnboarding } from '../components/Onboarding';
+import { ToastProvider } from '../components/ToastHost';
 import { DesktopShell } from '../components/desktop/DesktopShell';
 import { colors, fontFamily } from '../lib/theme';
 
@@ -69,8 +70,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
+        <ToastProvider>
         <StatusBar style={mode === 'desktop' ? 'light' : 'dark'} />
         {show === null || !ready ? <View style={{ flex: 1, backgroundColor: colors.surface }} /> : show ? <Onboarding onDone={finish} /> : mode === 'mobile' ? <MobileShell /> : mode === 'desktop' ? <DesktopShell><Slot /></DesktopShell> : <WebShell />}
+        </ToastProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

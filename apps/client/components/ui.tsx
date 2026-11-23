@@ -41,10 +41,11 @@ export function Button({
         size === 'lg' && styles.btnLg,
         { backgroundColor: v.bg, borderColor: v.border },
         hovered && !off && { backgroundColor: v.hover },
-        pressed && !off && { opacity: 0.88, transform: [{ scale: 0.985 }] },
+        pressed && !off && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+        hovered && !off && Platform.OS === 'web' && ({ transform: [{ translateY: -1 }] } as any),
         off && { backgroundColor: variant === 'quiet' ? 'transparent' : colors.surfaceAlt, borderColor: variant === 'quiet' ? 'transparent' : colors.border },
         loading && { opacity: 0.7 },
-        Platform.OS === 'web' && ({ transitionProperty: 'background-color, opacity, transform', transitionDuration: '140ms', cursor: disabled ? 'not-allowed' : 'pointer' } as any),
+        Platform.OS === 'web' && ({ transitionProperty: 'background-color, opacity, transform', transitionDuration: '120ms', cursor: disabled ? 'not-allowed' : 'pointer' } as any),
         style,
       ]}
     >
@@ -168,6 +169,19 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 
 export function Skeleton({ height = 16, width = '100%', style }: { height?: number; width?: number | string; style?: any }) {
   return <View style={[{ height, width: width as any, backgroundColor: colors.surfaceAlt, borderRadius: 8 }, style]} />;
+}
+
+/** Shown wherever a fetch fails: what happened, the reason in small text, and a way to retry. */
+export function ErrorState({ reason, onRetry, dark }: { reason?: string | null; onRetry?: () => void; dark?: boolean }) {
+  return (
+    <EmptyState
+      dark={dark}
+      icon="wifi-off"
+      title="Can't reach Eventora"
+      text={`Check your connection and try again.${reason ? ` (${reason})` : ''}`}
+      action={onRetry ? <Button title="Retry" icon="refresh-cw" variant="secondary" onPress={onRetry} /> : undefined}
+    />
+  );
 }
 
 export function EmptyState({ icon = 'inbox', title, text, action, dark }: { icon?: IconName; title: string; text?: string; action?: React.ReactNode; dark?: boolean }) {

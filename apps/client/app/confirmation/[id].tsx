@@ -6,7 +6,12 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate, formatMoney, formatTime } from '../../lib/format';
 import { printReceipt } from '../../lib/print';
-import { colors, radius } from '../../lib/theme';
+import { colors, font, radius } from '../../lib/theme';
+import { addToCalendar } from '../../lib/calendar';
+import { directionsUrl } from '../../lib/geo';
+import { openDirections } from '../../components/WhereCard';
+import { Confetti, FadeSlide } from '../../components/Motion';
+import { Perforation } from '../../components/Perforation';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Container, Page } from '../../components/Layout';
 import { Icon } from '../../components/Icon';
@@ -49,11 +54,11 @@ export default function Confirmation() {
       <Container max={900}>
         <Stepper current={4} />
         <View style={styles.hero}>
+          <Confetti width={isPhone ? 320 : 700} />
           <View style={styles.check}><Icon name="check" size={34} color={colors.success} /></View>
-          <Text style={[styles.title, isPhone && { fontSize: 26 }]}>You're going to {booking.event_title}!</Text>
-          <Text style={styles.sub}>
-            Order #{booking.booking_id} confirmed · {formatMoney(booking.total_amount)} paid. We've emailed your booking confirmation.
-          </Text>
+          <Text style={[styles.title, isPhone && { fontSize: 30 }]}>You're in.</Text>
+          <Text style={styles.sub}>Your tickets are ready. We also emailed them to {user?.email}.</Text>
+          <Text style={styles.eventName}>{booking.event_title}</Text>
           {booking.event_date && (
             <View style={styles.whenRow}><Icon name="calendar" size={15} color={colors.textSoft} /><Text style={styles.when}>{formatDate(booking.event_date)} · {formatTime(booking.start_time)}</Text><Icon name="map-pin" size={15} color={colors.textSoft} /><Text style={styles.when}>{booking.venue_name}</Text></View>
           )}
@@ -66,15 +71,29 @@ export default function Confirmation() {
         <Text style={styles.h2}>Your tickets</Text>
         <Text style={styles.muted}>Show the QR code at the entrance. Each code works once.</Text>
         <View style={{ gap: 14, marginTop: 14 }}>
-          {tickets.map((t) => <TicketCard key={t.ticket_id} ticket={t} />)}
+          {tickets.map((t, i) => <FadeSlide key={t.ticket_id} index={i}><TicketCard ticket={t} siblings={tickets} /></FadeSlide>)}
+        </View>
+
+        {/* receipt, built as a small ticket */}
+        <View style={styles.receipt}>
+          <View style={{ padding: 18, gap: 6 }}>
+            <Text style={styles.receiptTitle}>Receipt</Text>
+            <View style={styles.rRow}><Text style={styles.muted}>Event</Text><Text style={styles.rVal}>{booking.event_title}</Text></View>
+            <View style={styles.rRow}><Text style={styles.muted}>Seats</Text><Text style={styles.rVal}>{tickets.map((t) => `${t.section} ${t.row_label}${t.seat_number}`).join(', ')}</Text></View>
+            <View style={styles.rRow}><Text style={styles.muted}>Booking number</Text><Text style={styles.rVal}>#{booking.booking_id}</Text></View>
+          </View>
+          <Perforation notchColor={colors.bg} />
+          <View style={[styles.rRow, { padding: 18 }]}><Text style={styles.rTotalLabel}>Total paid</Text><Text style={styles.rTotal}>{formatMoney(booking.total_amount)}</Text></View>
         </View>
 
         <View style={[styles.actions, isPhone && { flexDirection: 'column' }]}>
+          {booking.event_date ? <Button title="Add to calendar" icon="calendar" variant="secondary" onPress={() => void addToCalendar({ title: booking.event_title!, date: booking.event_date!, time: booking.start_time, venue: booking.venue_name, address: booking.venue_address })} style={{ flex: 1 }} /> : null}
+          {directionsUrl({ name: booking.venue_name, address: booking.venue_address, city: booking.venue_city, latitude: booking.venue_lat, longitude: booking.venue_lng }) ? <Button title="Open in Maps" icon="map-pin" variant="secondary" onPress={() => openDirections({ name: booking.venue_name, address: booking.venue_address, city: booking.venue_city, latitude: booking.venue_lat, longitude: booking.venue_lng })} style={{ flex: 1 }} /> : null}
           <Button title="View all my tickets" onPress={() => router.push('/account/tickets')} style={{ flex: 1 }} />
           {Platform.OS === 'web' && (
             <Button title="Print receipt" icon="printer" variant="secondary" onPress={() => printReceipt(booking, tickets)} style={{ flex: 1 }} />
           )}
-          <Button title="Explore more events" variant="ghost" onPress={() => router.push('/')} style={{ flex: 1 }} />
+
         </View>
       </Container>
     </Page>
@@ -82,14 +101,21 @@ export default function Confirmation() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 8, paddingVertical: 24, marginBottom: 12, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 20 },
+  hero: { overflow: 'hidden', alignItems: 'center', gap: 8, paddingVertical: 24, marginBottom: 12, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 20 },
   check: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' },
   checkText: { color: colors.success, fontSize: 34, fontWeight: '700' },
-  title: { fontSize: 30, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.5 },
+  title: { fontSize: 40, fontFamily: font.display, color: colors.text, textAlign: 'center', letterSpacing: -0.8 },
+  eventName: { fontFamily: font.displayMedium, fontSize: 18, color: colors.textSoft, textAlign: 'center' },
+  receipt: { marginTop: 20, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  receiptTitle: { fontFamily: font.display, fontSize: 20, color: colors.text },
+  rRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  rVal: { color: colors.text, fontWeight: '500', flexShrink: 1, textAlign: 'right' },
+  rTotalLabel: { fontWeight: '600', color: colors.textSoft },
+  rTotal: { fontFamily: font.display, fontSize: 28, color: colors.text },
   sub: { color: colors.muted, textAlign: 'center', maxWidth: 520, lineHeight: 21 },
   when: { color: colors.textSoft, fontWeight: '600', textAlign: 'center' },
   whenRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 },
   h2: { fontSize: 20, fontWeight: '700', color: colors.text, marginTop: 20 },
   muted: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 24, marginBottom: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24, marginBottom: 8 },
 });
