@@ -33,3 +33,19 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
           EVENTORA_PUBLISH: always
         run: node scripts/package-desktop.js
+
+      # A copy with a fixed name, so one link always downloads the newest installer:
+      #   https://github.com/raihanuIR/Eventora-Releases/releases/latest/download/Eventora-Setup.exe
+      # The versioned file and latest.yml stay as they are, so the in-app updater is unaffected.
+      - name: Add the fixed-name installer for the stable download link
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -euo pipefail
+          ver=$(node -p "require('./apps/desktop/package.json').version")
+          cp "apps/desktop/release/Eventora-Setup-${ver}.exe" Eventora-Setup.exe
+          gh release upload "v${ver}" Eventora-Setup.exe --clobber -R raihanuIR/Eventora-Releases
+          code=$(curl -s -o /dev/null -L -I -w '%{http_code}' "https://github.com/raihanuIR/Eventora-Releases/releases/latest/download/Eventora-Setup.exe")
+          echo "stable Windows link answers HTTP $code"
+          [ "$code" = "200" ]
