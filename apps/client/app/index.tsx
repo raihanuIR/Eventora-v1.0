@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import type { Booking, EventSummary, Ticket, Venue } from '@eventora/shared';
 import { api } from '../lib/api';
@@ -56,7 +57,10 @@ function WebHome() {
       {/* Hero: dark surface, the featured event's artwork faint on the right, a headline that says what is on */}
       <View style={{ backgroundColor: darkTheme.bg }}>
         {featured && isDesktop ? (
-          <View style={styles.heroArt} pointerEvents="none"><PosterArt category={featured.category} seed={featured.event_id} /></View>
+          <View style={styles.heroArt} pointerEvents="none">
+            <PosterArt category={featured.category} seed={featured.event_id} />
+            <LinearGradient colors={[darkTheme.bg, 'rgba(15,13,20,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0 }} style={StyleSheet.absoluteFill} />
+          </View>
         ) : null}
         <Container style={{ paddingVertical: isPhone ? 40 : 76 }}>
           <View style={[{ gap: 40 }, isDesktop && { flexDirection: 'row', alignItems: 'center' }]}>
@@ -152,7 +156,7 @@ function WebHome() {
 }
 
 const styles = StyleSheet.create({
-  heroArt: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '55%', opacity: 0.35 },
+  heroArt: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '60%', opacity: 0.55 },
   headline: { color: '#fff', fontSize: 56, lineHeight: 62, fontFamily: font.display, letterSpacing: -1.5, maxWidth: 640 },
   sub: { color: 'rgba(255,255,255,0.78)', fontSize: 15 },
   heroChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },

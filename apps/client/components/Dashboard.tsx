@@ -91,7 +91,7 @@ export function DashHeader({ title, subtitle, action }: { title: string; subtitl
   const desktop = mode === 'desktop';
   const mobile = mode === 'mobile';
   return (
-    <View style={styles.head}>
+    <View style={[styles.head, mobile && { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[styles.h1, desktop && { fontSize: 22 }, mobile && { fontSize: 24 }]}>{title}</Text>
         {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   pillText: { fontWeight: '600', fontSize: 13, color: colors.textSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  h1: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.6 },
+  h1: { fontSize: 30, fontFamily: font.display, color: colors.text, letterSpacing: -0.6 },
   sub: { fontSize: 15, color: colors.muted },
   stat: { flexGrow: 1, flexBasis: 200, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
   statLabel: { fontSize: 13, color: colors.muted, fontWeight: '500' },

@@ -47,7 +47,7 @@ export default function AdminBookings() {
     <>
       <DashHeader title="Bookings" subtitle="The latest 200 orders across Online and Box Office." action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
       <View style={{ gap: 10 }}>
-        <Input icon="search" placeholder="Search by #order, customer, email, or event" value={q} onChangeText={setQ} />
+        <Input icon="search" placeholder="Search orders" value={q} onChangeText={setQ} />
         <Segmented<Filter>
           value={filter}
           onChange={setFilter}

@@ -7,7 +7,7 @@ export function MobileScreen({ title, children }: { title: string; children: Rea
   return (
     <View style={{ flex: 1 }}>
       <AppBar title={title} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
     </View>
   );
 }

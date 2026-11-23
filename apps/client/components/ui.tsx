@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
+  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
 import { colors, font, radius, shadow } from '../lib/theme';
 import { Icon, IconName } from './Icon';
@@ -148,14 +148,20 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
 
 /** Row of mutually exclusive options. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  // on a narrow screen the strip scrolls sideways and keeps the chosen option in view, so nothing is cut off
+  const scroller = React.useRef<any>(null);
+  const xs = React.useRef<Record<string, number>>({});
+  React.useEffect(() => { const x = xs.current[value]; if (x != null) scroller.current?.scrollTo({ x: Math.max(0, x - 24), animated: true }); }, [value]);
   return (
-    <View style={styles.segment}>
-      {options.map((o) => (
-        <Pressable key={o.value} onPress={() => onChange(o.value)} style={[styles.segItem, value === o.value && styles.segActive]}>
-          <Text style={[styles.segText, value === o.value && { color: '#fff' }]}>{o.label}</Text>
-        </Pressable>
-      ))}
-    </View>
+    <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, alignSelf: 'flex-start', maxWidth: '100%' }} accessibilityRole="tablist">
+      <View style={styles.segment}>
+        {options.map((o) => (
+          <Pressable key={o.value} onLayout={(e) => { xs.current[o.value] = e.nativeEvent.layout.x; }} onPress={() => onChange(o.value)} style={[styles.segItem, value === o.value && styles.segActive]} accessibilityRole="tab" accessibilityState={{ selected: value === o.value }}>
+            <Text style={[styles.segText, value === o.value && { color: '#fff' }]}>{o.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
