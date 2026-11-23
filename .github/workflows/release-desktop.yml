@@ -44,7 +44,14 @@ jobs:
         run: |
           set -euo pipefail
           ver=$(node -p "require('./apps/desktop/package.json').version")
-          cp "apps/desktop/release/Eventora-Setup-${ver}.exe" Eventora-Setup.exe
+          # electron-builder names it "Eventora Setup <ver>.exe" on disk (GitHub turns the spaces into dashes on upload),
+          # so find it rather than guess the exact name
+          exe=$(find apps/desktop/release -maxdepth 1 -iname "*${ver}*.exe" ! -iname "*uninstall*" | head -n 1)
+          if [ -z "$exe" ]; then
+            echo "::error::No installer for ${ver} in apps/desktop/release:"; ls -la apps/desktop/release; exit 1
+          fi
+          echo "installer: $exe"
+          cp "$exe" Eventora-Setup.exe
           gh release upload "v${ver}" Eventora-Setup.exe --clobber -R raihanuIR/Eventora-Releases
           code=$(curl -s -o /dev/null -L -I -w '%{http_code}' "https://github.com/raihanuIR/Eventora-Releases/releases/latest/download/Eventora-Setup.exe")
           echo "stable Windows link answers HTTP $code"
