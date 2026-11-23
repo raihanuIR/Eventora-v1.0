@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { EventSeat } from '@eventora/shared';
@@ -28,6 +28,8 @@ interface Props {
 export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
   const [zoom, setZoom] = useState(1);
   const [hover, setHover] = useState<EventSeat | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+  const stageRef = useRef<any>(null);
 
   const layout = useMemo(() => {
     const items: { seat: EventSeat; x: number; y: number }[] = [];
@@ -93,7 +95,14 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
         </View>
       </View>
 
-      <View style={[styles.stage, { height }]} {...(wheel as any)}>
+      <View ref={stageRef} style={[styles.stage, { height }]} {...(wheel as any)}>
+        {hover && tip ? (
+          <View pointerEvents="none" style={[styles.tip, { left: Math.max(8, tip.x - 80), top: Math.max(4, tip.y - 66) }]}>
+            <Text style={styles.tipTitle}>Row {hover.row_label}, seat {hover.seat_number}</Text>
+            <Text style={styles.tipText}>{hover.section} · {hover.seat_type}</Text>
+            <Text style={styles.tipText}>{formatMoney(hover.price)}{hover.status === 'AVAILABLE' ? '' : ` · ${hover.status === 'HELD' ? 'held' : 'taken'}`}</Text>
+          </View>
+        ) : null}
         <View style={styles.screenWrap}>
           <View style={styles.screenBar} />
           <Text style={styles.screenText}>STAGE / SCREEN</Text>
@@ -113,7 +122,12 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
                 : seat.status === 'HELD' ? seatState.HELD : seatState.BOOKED;
               const clickable = isSel || seat.status === 'AVAILABLE';
               const hoverProps = Platform.OS === 'web'
-                ? { onMouseEnter: () => setHover(seat), onMouseLeave: () => setHover(null), style: { cursor: clickable ? 'pointer' : 'not-allowed' } }
+                ? { onMouseEnter: (e: any) => {
+                    setHover(seat);
+                    const r = e.currentTarget?.getBoundingClientRect?.(); const st = stageRef.current?.getBoundingClientRect?.();
+                    if (r && st) setTip({ x: r.left - st.left + r.width / 2, y: r.top - st.top });
+                  },
+                  onMouseLeave: () => { setHover(null); setTip(null); }, style: { cursor: clickable ? 'pointer' : 'not-allowed' } }
                 : {};
               return (
                 <G key={seat.event_seat_id} onPress={() => clickable && onToggle(seat)} {...(hoverProps as any)}>
@@ -185,5 +199,8 @@ const styles = StyleSheet.create({
   screenWrap: { alignItems: 'center', marginBottom: 10 },
   screenBar: { width: '55%', height: 6, borderRadius: 6, backgroundColor: colors.border },
   screenText: { color: colors.muted, fontSize: 10, letterSpacing: 3, marginTop: 6, fontWeight: '700' },
+  tip: { position: 'absolute', zIndex: 20, width: 160, backgroundColor: colors.text, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 7, gap: 1 },
+  tipTitle: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  tipText: { color: 'rgba(255,255,255,0.8)', fontSize: 12 },
   hint: { color: colors.muted, fontSize: 12, marginTop: 10, minHeight: 16 },
 });
