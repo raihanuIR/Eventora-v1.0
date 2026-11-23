@@ -2,7 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, font, radius, shadow } from '../lib/theme';
 import { Icon, IconName } from './Icon';
 
 // Three levels: primary (coral, one per screen), secondary (white with a border), quiet (text only).
@@ -15,8 +15,8 @@ const variantStyle: Record<Variant, { bg: string; hover: string; border: string;
   ghost: { bg: colors.surface, hover: colors.surfaceAlt, border: colors.border, text: colors.text },
   quiet: { bg: 'transparent', hover: colors.surfaceAlt, border: 'transparent', text: colors.textSoft },
   danger: { bg: colors.danger, hover: '#b91c1c', border: colors.danger, text: '#fff' },
-  dark: { bg: colors.ink, hover: '#27272a', border: colors.ink, text: '#fff' },
-  light: { bg: '#fff', hover: '#f4f4f6', border: '#fff', text: colors.ink },
+  dark: { bg: colors.ink, hover: colors.inkSoft, border: colors.ink, text: '#fff' },
+  light: { bg: '#fff', hover: colors.surfaceAlt, border: '#fff', text: colors.ink },
 };
 
 export function Button({
@@ -42,7 +42,7 @@ export function Button({
         { backgroundColor: v.bg, borderColor: v.border },
         hovered && !off && { backgroundColor: v.hover },
         pressed && !off && { opacity: 0.88, transform: [{ scale: 0.985 }] },
-        off && { backgroundColor: variant === 'quiet' ? 'transparent' : '#ececf0', borderColor: variant === 'quiet' ? 'transparent' : '#e4e4e7' },
+        off && { backgroundColor: variant === 'quiet' ? 'transparent' : colors.surfaceAlt, borderColor: variant === 'quiet' ? 'transparent' : colors.border },
         loading && { opacity: 0.7 },
         Platform.OS === 'web' && ({ transitionProperty: 'background-color, opacity, transform', transitionDuration: '140ms', cursor: disabled ? 'not-allowed' : 'pointer' } as any),
         style,
@@ -59,6 +59,11 @@ export function Button({
       )}
     </Pressable>
   );
+}
+
+/** Text in the display face: event titles, big dates, hero numbers. Weight comes from the font file, so none is set. */
+export function DisplayText({ children, style, size = 28, medium, numberOfLines }: { children: React.ReactNode; style?: any; size?: number; medium?: boolean; numberOfLines?: number }) {
+  return <Text numberOfLines={numberOfLines} style={[{ fontFamily: medium ? font.displayMedium : font.display, fontSize: size, color: colors.text, letterSpacing: -0.3 }, style]}>{children}</Text>;
 }
 
 export function Input(props: TextInputProps & { label?: string; icon?: IconName; hint?: string }) {
@@ -146,7 +151,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
     <View style={styles.segment}>
       {options.map((o) => (
         <Pressable key={o.value} onPress={() => onChange(o.value)} style={[styles.segItem, value === o.value && styles.segActive]}>
-          <Text style={[styles.segText, value === o.value && { color: colors.text }]}>{o.label}</Text>
+          <Text style={[styles.segText, value === o.value && { color: '#fff' }]}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -162,7 +167,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 }
 
 export function Skeleton({ height = 16, width = '100%', style }: { height?: number; width?: number | string; style?: any }) {
-  return <View style={[{ height, width: width as any, backgroundColor: '#e8ebf3', borderRadius: 8 }, style]} />;
+  return <View style={[{ height, width: width as any, backgroundColor: colors.surfaceAlt, borderRadius: 8 }, style]} />;
 }
 
 export function EmptyState({ icon = 'inbox', title, text, action }: { icon?: IconName; title: string; text?: string; action?: React.ReactNode }) {
@@ -181,7 +186,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius.md, alignItems: 'center',
     justifyContent: 'center', borderWidth: 1, minHeight: 44,
   },
-  btnSm: { paddingVertical: 7, paddingHorizontal: 12, minHeight: 36, borderRadius: radius.sm },
+  btnSm: { paddingVertical: 7, paddingHorizontal: 12, minHeight: 36, borderRadius: radius.md },
   btnLg: { paddingVertical: 15, paddingHorizontal: 24, minHeight: 54, borderRadius: radius.lg },
   btnText: { fontWeight: '600' },
   label: { color: colors.textSoft, fontWeight: '500', fontSize: 13 },
@@ -205,7 +210,7 @@ export const styles = StyleSheet.create({
   chipText: { color: colors.textSoft, fontWeight: '600', fontSize: 14 },
   segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 4, alignSelf: 'flex-start' },
   segItem: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.sm },
-  segActive: { backgroundColor: colors.surface, ...shadow.card },
+  segActive: { backgroundColor: colors.ink },
   segText: { fontSize: 13, fontWeight: '700', color: colors.muted },
   empty: { alignItems: 'center', gap: 6, paddingVertical: 56, paddingHorizontal: 16 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
-import { colors, desk, radius, shadow } from '../lib/theme';
+import { colors, desk, radius, shadow, font } from '../lib/theme';
 import { getMode } from '../lib/mode';
 import { AppBar } from './mobile/AppBar';
 import { useBreakpoint } from '../hooks/useBreakpoint';
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: 15, color: colors.muted },
   stat: { flexGrow: 1, flexBasis: 200, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
   statLabel: { fontSize: 13, color: colors.muted, fontWeight: '500' },
-  statValue: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
+  statValue: { fontSize: 30, fontFamily: font.display, color: colors.text, letterSpacing: -0.5 },
   statHint: { fontSize: 12, color: colors.muted },
   panelHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   panelTitle: { fontSize: 16, fontWeight: '600', color: colors.text },

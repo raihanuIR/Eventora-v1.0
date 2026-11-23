@@ -303,7 +303,8 @@ async def stats(user: AuthUser = Depends(_user)):
     )
     # first-run checklist: add a venue, create an event, publish it, share it (each ticks itself from real data)
     checklist = await db.fetchrow(
-        """SELECT (SELECT COUNT(*) FROM venues WHERE created_by = $1)::int AS venues,
+        """SELECT (SELECT COUNT(*) FROM (SELECT venue_id FROM venues WHERE created_by = $1
+                                        UNION SELECT venue_id FROM events WHERE organizer_id = $1) t)::int AS venues,
                   COUNT(*)::int AS events,
                   COUNT(*) FILTER (WHERE status IN ('PUBLISHED','COMPLETED'))::int AS published,
                   COUNT(*) FILTER (WHERE shared_at IS NOT NULL)::int AS shared

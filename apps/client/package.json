@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@eventora/shared": "*",
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
     "@expo/metro-runtime": "~58.0.17",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-community/datetimepicker": "9.2.1",
@@ -19,6 +20,7 @@
     "expo-brightness": "~58.0.3",
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.15",
+    "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
@@ -28,6 +30,7 @@
     "expo-router": "~58.0.30",
     "expo-secure-store": "~58.0.2",
     "expo-sharing": "~58.0.23",
+    "expo-splash-screen": "~58.0.14",
     "expo-status-bar": "~58.0.4",
     "expo-updates": "^58.0.22",
     "react": "19.3.0",

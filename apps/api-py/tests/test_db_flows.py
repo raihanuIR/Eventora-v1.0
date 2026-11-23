@@ -578,6 +578,9 @@ async def _organizer_home():
     assert fresh["checklist"] == {"venues": 0, "events": 0, "published": 0, "shared": 0}
     assert len(fresh["daily"]) == 14 and all(d["tickets"] == 0 for d in fresh["daily"])
 
+    # hosting events at a venue someone else made (or a seeded one) also counts as having a venue
+    assert (await organizer.stats(org))["checklist"]["venues"] >= 1
+
     # steps tick from real data: own a venue, have events, one published (events 1 is PUBLISHED, 2 DRAFT, others other states)
     await db.execute("UPDATE venues SET created_by = 1 WHERE venue_id = 1")
     c = (await organizer.stats(org))["checklist"]

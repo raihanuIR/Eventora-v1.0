@@ -1,13 +1,15 @@
 export const colors = {
-  bg: '#f4f4f6',
+  bg: '#f7f5f2', // warm paper
   surface: '#ffffff',
-  surfaceAlt: '#ececf0',
-  border: '#e4e4e7',
-  text: '#09090b',
-  textSoft: '#3f3f46',
-  muted: '#71717a',
+  surfaceAlt: '#efece7',
+  border: '#e6e1da',
+  text: '#0f0d14',
+  textSoft: '#3d3946',
+  muted: '#6a6571',
 
-  ink: '#09090b',
+  ink: '#0f0d14', // dark surfaces: hero, ticket stub, gate mode
+  inkSoft: '#1c1824', // cards on dark surfaces
+  gold: '#f2b84b', // featured, VIP, highlights on dark
   primary: '#e11d48',
   primaryDark: '#be123c',
   primarySoft: '#ffe4e6',
@@ -22,20 +24,42 @@ export const colors = {
 
   // legacy aliases
   panel: '#ffffff',
-  panelAlt: '#ececf0',
+  panelAlt: '#efece7',
 };
+
+/** Dark surfaces (home hero, staff gate, full-screen QR, live Q&A). Same keys as `colors`; there is no app-wide dark mode. */
+export const darkTheme = {
+  ...colors,
+  bg: '#0f0d14',
+  surface: '#1c1824',
+  surfaceAlt: '#272232',
+  border: '#332e3f',
+  text: '#ffffff',
+  textSoft: '#d9d6e0',
+  muted: '#a59fb0',
+};
+
 
 /** Type scale (px) and weights. 800 is reserved for big stat numbers; everything else uses these. */
 export const type = { pageTitle: 28, sectionTitle: 18, body: 15, caption: 13 } as const;
 export const weight = { title: '700', card: '600', label: '500', body: '400', stat: '800' } as const;
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 };
+/** Durations in ms. Use these everywhere; no ad hoc values. */
+export const motion = { fast: 150, base: 250, slow: 400, ease: [0.2, 0.8, 0.2, 1] as const };
+
+/** Display face for titles, big dates and hero numbers (loaded in the root layout). UI text stays Inter. */
+export const font = {
+  display: 'BricolageGrotesque_700Bold',
+  displayMedium: 'BricolageGrotesque_600SemiBold',
+};
+
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 };
 
 export const shadow = {
   card: {
     shadowColor: '#0b1020',
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.04,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
@@ -93,9 +117,9 @@ export const desk = {
   chromeBorder: '#25252b',
   chromeInput: '#1e1e24',
   chromeInputHover: '#27272f',
-  workspace: '#f4f4f6',
+  workspace: '#f7f5f2',
   pane: '#ffffff',
-  line: '#e4e4e7',
+  line: '#e6e1da',
   statusbar: '#0f0f12',
   titlebarHeight: 52,
   sidebarWidth: 244,
