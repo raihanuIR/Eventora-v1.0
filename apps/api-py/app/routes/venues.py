@@ -11,6 +11,7 @@ _UPCOMING = "(SELECT COUNT(*) FROM events e WHERE e.venue_id=v.venue_id AND e.st
 async def list_venues():
     return await db.fetch(
         f"""SELECT v.venue_id, v.name, v.address, v.city, v.capacity, v.description, v.image_url,
+                   v.latitude::float AS latitude, v.longitude::float AS longitude, v.arrival_notes,
                    {_UPCOMING} AS upcoming_events
               FROM venues v ORDER BY upcoming_events DESC, v.name"""
     )
@@ -20,6 +21,7 @@ async def list_venues():
 async def venue_detail(venue_id: int):
     v = await db.fetchrow(
         f"""SELECT v.venue_id, v.name, v.address, v.city, v.capacity, v.description, v.image_url,
+                   v.latitude::float AS latitude, v.longitude::float AS longitude, v.arrival_notes,
                    {_UPCOMING} AS upcoming_events
               FROM venues v WHERE v.venue_id=$1""",
         venue_id,
@@ -38,7 +40,8 @@ async def venue_detail(venue_id: int):
     )
     v["events"] = await db.fetch(
         """SELECT e.event_id, e.title, e.description, e.event_date, e.start_time, e.status, e.category, e.image_url,
-                  json_build_object('venue_id',v.venue_id,'name',v.name,'address',v.address,'city',v.city,'capacity',v.capacity) AS venue,
+                  json_build_object('venue_id',v.venue_id,'name',v.name,'address',v.address,'city',v.city,'capacity',v.capacity,
+                                    'latitude',v.latitude::float,'longitude',v.longitude::float,'arrival_notes',v.arrival_notes) AS venue,
                   (SELECT MIN(price) FROM event_seats es WHERE es.event_id=e.event_id) AS min_price,
                   (SELECT MAX(price) FROM event_seats es WHERE es.event_id=e.event_id) AS max_price,
                   (SELECT COUNT(*) FROM event_seats es WHERE es.event_id=e.event_id AND es.status='AVAILABLE')::int AS available_seats,

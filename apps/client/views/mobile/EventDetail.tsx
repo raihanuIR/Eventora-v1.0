@@ -9,6 +9,8 @@ import { colors, radius, shadow, tierColorFor } from '../../lib/theme';
 import { availability } from '../../components/EventCard';
 import { Cover } from '../../components/Cover';
 import { SponsorStrip } from '../../components/SponsorStrip';
+import { WhereCard } from '../../components/WhereCard';
+import { hasPin } from '../../lib/geo';
 import { Icon, IconName } from '../../components/Icon';
 import { AppBar } from '../../components/mobile/AppBar';
 import { Badge, Button, EmptyState, Skeleton } from '../../components/ui';
@@ -76,6 +78,8 @@ export default function MobileEventDetail() {
 
           <Text style={styles.h}>About</Text>
           <Text style={styles.body}>{event.description}</Text>
+
+          {(hasPin(event.venue) || event.venue.arrival_notes) ? <View style={{ marginTop: 18 }}><WhereCard venue={event.venue} mapHeight={200} /></View> : null}
 
           {event.sponsors?.length ? (
             <>

@@ -2,6 +2,7 @@ import asyncio
 import io
 import re
 import smtplib
+import urllib.parse
 from email.message import EmailMessage
 
 from .. import db
@@ -63,15 +64,36 @@ async def qr_attachments(tickets: list[dict]) -> list[Attachment]:
     return out
 
 
+def venue_block(row: dict) -> str:
+    """Where the event is: name, address, the organizer's arrival note and a plain directions link (email apps block maps)."""
+    name = row.get("venue_name")
+    address = ", ".join(x for x in (row.get("venue_address"), row.get("venue_city")) if x)
+    lat, lng = row.get("venue_lat"), row.get("venue_lng")
+    if lat is not None and lng is not None:
+        link = f"https://www.google.com/maps/dir/?api=1&destination={float(lat):.6f},{float(lng):.6f}"
+    elif name or address:
+        link = "https://www.google.com/maps/dir/?api=1&destination=" + urllib.parse.quote(", ".join(x for x in (name, address) if x))
+    else:
+        return ""
+    lines = [f"Where: {', '.join(x for x in (name, address) if x)}"]
+    if row.get("venue_notes"):
+        lines.append(f"Getting there: {str(row['venue_notes']).strip()}")
+    lines.append(f"Directions: {link}")
+    return "\n".join(lines) + "\n\n"
+
+
 async def send_booking_confirmation(booking_id: int) -> None:
     """FR16. Never raises, so a mail failure cannot undo a paid booking."""
     try:
         rows = await db.fetch(
             """SELECT u.name, u.email, e.title, e.event_date, e.start_time, b.total_amount,
-                      s.section, s.row_label, s.seat_number, t.qr_code
+                      s.section, s.row_label, s.seat_number, t.qr_code,
+                      v.name AS venue_name, v.address AS venue_address, v.city AS venue_city,
+                      v.latitude::float AS venue_lat, v.longitude::float AS venue_lng, v.arrival_notes AS venue_notes
                  FROM bookings b
                  JOIN users u USING (user_id)
                  JOIN events e USING (event_id)
+                 JOIN venues v ON v.venue_id = e.venue_id
                  JOIN booking_items bi ON bi.booking_id = b.booking_id
                  JOIN event_seats es ON es.event_seat_id = bi.event_seat_id
                  JOIN seats s ON s.seat_id = es.seat_id
@@ -104,6 +126,7 @@ async def send_booking_confirmation(booking_id: int) -> None:
             f"Hi {r['name']},\n\nYour booking #{booking_id} is confirmed.\n\n"
             f"Event: {r['title']}\nDate: {r['event_date']} {str(r['start_time'])[:5]}\n"
             f"Seats:\n{seat_lines}\nTotal paid: {r['total_amount']}\n\n"
+            f"{venue_block(r)}"
             f"{qr_note}"
             'You can also find your tickets any time in the Eventora app under "My tickets".\n',
             attachments,

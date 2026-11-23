@@ -2,7 +2,7 @@ import datetime as dt
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from .. import db
 from ..auth import AuthUser, require_auth
@@ -43,13 +43,28 @@ class SectionSpec(BaseModel):
     seat_type: str = "REGULAR"
 
 
+def _check_geo(lat: float | None, lng: float | None) -> None:
+    if (lat is None) != (lng is None):
+        raise ValueError("Give both latitude and longitude, or neither")
+    if lat is not None and not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise ValueError("Latitude must be between -90 and 90 and longitude between -180 and 180")
+
+
 class VenueBody(BaseModel):
     name: str = Field(min_length=1)
     address: str = ""
     city: str = ""
     description: str | None = None
     image_url: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    arrival_notes: str | None = Field(default=None, max_length=500)  # gate, parking, landmark, nearest bus stop
     sections: list[SectionSpec] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _geo(self):
+        _check_geo(self.latitude, self.longitude)
+        return self
 
 
 def row_label(r: int) -> str:
@@ -63,8 +78,10 @@ async def create_venue(body: VenueBody, user: AuthUser = Depends(_user)):
         async with db.get_pool().acquire() as conn:
             async with conn.transaction():
                 v = await conn.fetchrow(
-                    "INSERT INTO venues (name,address,city,capacity,description,image_url,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+                    "INSERT INTO venues (name,address,city,capacity,description,image_url,created_by,latitude,longitude,arrival_notes) "
+                    "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",
                     body.name, body.address, body.city, capacity, body.description, body.image_url, user.user_id,
+                    body.latitude, body.longitude, (body.arrival_notes or "").strip() or None,
                 )
                 seats = [
                     (v["venue_id"], sec.section, row_label(r), n, sec.seat_type)
@@ -87,6 +104,18 @@ class VenueEditBody(BaseModel):
     city: str | None = None
     description: str | None = None
     image_url: str | None = None
+    latitude: float | None = None   # send both (or both null to remove the pin)
+    longitude: float | None = None
+    arrival_notes: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _geo(self):
+        sent = self.model_fields_set
+        if ("latitude" in sent) != ("longitude" in sent):
+            raise ValueError("Send latitude and longitude together")
+        if "latitude" in sent:
+            _check_geo(self.latitude, self.longitude)
+        return self
 
 
 @router.patch("/venues/{venue_id}")
@@ -96,10 +125,15 @@ async def update_venue(venue_id: int, body: VenueEditBody, user: AuthUser = Depe
         raise HTTPException(404, "Venue not found")
     if user.role != "ADMIN" and v["created_by"] != user.user_id:
         raise HTTPException(403, "You can only edit venues you created")
-    changes = body.model_dump(exclude_none=True)
+    changes = body.model_dump(exclude_none=True, exclude={"latitude", "longitude", "arrival_notes"})
+    sent = body.model_fields_set
+    if "latitude" in sent:  # explicit null on both clears the pin
+        changes["latitude"], changes["longitude"] = body.latitude, body.longitude
+    if "arrival_notes" in sent:
+        changes["arrival_notes"] = (body.arrival_notes or "").strip() or None
     if not changes:
         return await db.fetchrow("SELECT * FROM venues WHERE venue_id=$1", venue_id)
-    sets = ", ".join(f"{k}=${i + 2}" for i, k in enumerate(changes))
+    sets = ", ".join(f"{k}=${i + 2}" for i, k in enumerate(changes))  # keys come from the model, not the client
     return await db.fetchrow(f"UPDATE venues SET {sets} WHERE venue_id=$1 RETURNING *", venue_id, *changes.values())
 
 

@@ -23,6 +23,27 @@ UPDATE events SET published_at = terms_accepted_at
  WHERE published_at IS NULL AND terms_accepted_at IS NOT NULL AND status IN ('PUBLISHED','COMPLETED');
 """
 
+VENUE_MIGRATION = """-- Venue map: where the venue is and how to get in. Both coordinates are set, or neither.
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS latitude NUMERIC(9,6);
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS longitude NUMERIC(9,6);
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS arrival_notes TEXT;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'venues_lat_chk') THEN
+    ALTER TABLE venues ADD CONSTRAINT venues_lat_chk CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'venues_lng_chk') THEN
+    ALTER TABLE venues ADD CONSTRAINT venues_lng_chk CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'venues_pair_chk') THEN
+    ALTER TABLE venues ADD CONSTRAINT venues_pair_chk CHECK ((latitude IS NULL) = (longitude IS NULL));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'venues_notes_chk') THEN
+    ALTER TABLE venues ADD CONSTRAINT venues_notes_chk CHECK (arrival_notes IS NULL OR char_length(arrival_notes) <= 500);
+  END IF;
+END $$;
+"""
+
 AUTH_MIGRATION = """CREATE TABLE IF NOT EXISTS password_reset_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -128,6 +149,7 @@ async def lifespan(_: FastAPI):
     await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ")
     await db.execute(AUTH_MIGRATION)
     await db.execute(ADMIN_MIGRATION)
+    await db.execute(VENUE_MIGRATION)
     await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_version TEXT")
     await db.execute("ALTER TABLE payments ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2) NOT NULL DEFAULT 0")
     await db.execute(

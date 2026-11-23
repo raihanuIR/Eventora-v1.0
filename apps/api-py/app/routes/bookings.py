@@ -47,7 +47,7 @@ async def box_office_summary(user: AuthUser = Depends(require_auth("STAFF", "ORG
 
     rows = await db.fetch(
         f"""SELECT e.event_id, e.title, e.description, e.event_date, e.start_time, e.status, e.category, e.image_url,
-                   v.venue_id, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.capacity AS venue_capacity,
+                   v.venue_id, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.latitude::float AS venue_lat, v.longitude::float AS venue_lng, v.arrival_notes AS venue_notes, v.capacity AS venue_capacity,
                    MIN(es.price) AS min_price, MAX(es.price) AS max_price,
                    COUNT(es.event_seat_id)::int AS total_seats,
                    COUNT(es.event_seat_id) FILTER (WHERE es.status='AVAILABLE')::int AS available_seats
@@ -159,7 +159,7 @@ async def box_office_sale(body: BoxOfficeBody, user: AuthUser = Depends(require_
 
     tickets = await db.fetch(
         """SELECT t.*, s.section, s.row_label, s.seat_number, s.seat_type, b.booking_id,
-                  e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name,
+                  e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.latitude::float AS venue_lat, v.longitude::float AS venue_lng, v.arrival_notes AS venue_notes,
                   COALESCE((SELECT json_agg(json_build_object('name', sp.name, 'tier', sp.tier, 'logo_url', sp.logo_url)
                                             ORDER BY CASE sp.tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
                                                      WHEN 'BRONZE' THEN 3 ELSE 4 END, sp.sort_order, sp.sponsor_id)
@@ -202,7 +202,7 @@ async def hold(body: HoldBody, user: AuthUser = Depends(require_auth("CUSTOMER")
 async def mine(user: AuthUser = Depends(require_auth())):
     return await db.fetch(
         """SELECT b.*, e.title AS event_title, e.event_date, e.start_time, e.category, e.image_url,
-                  v.name AS venue_name,
+                  v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.latitude::float AS venue_lat, v.longitude::float AS venue_lng, v.arrival_notes AS venue_notes,
                   (SELECT p.status FROM payments p WHERE p.booking_id=b.booking_id ORDER BY p.payment_id DESC LIMIT 1) AS payment_status,
                   (SELECT COUNT(*) FROM booking_items bi WHERE bi.booking_id=b.booking_id)::int AS seat_count
              FROM bookings b JOIN events e USING (event_id) JOIN venues v USING (venue_id)
@@ -216,7 +216,7 @@ async def mine(user: AuthUser = Depends(require_auth())):
 async def get_booking(booking_id: int, user: AuthUser = Depends(require_auth())):
     b = await db.fetchrow(
         """SELECT b.*, e.title AS event_title, e.event_date, e.start_time, e.category, e.image_url,
-                  v.name AS venue_name, v.city AS venue_city,
+                  v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.latitude::float AS venue_lat, v.longitude::float AS venue_lng, v.arrival_notes AS venue_notes,
                   (SELECT p.status FROM payments p WHERE p.booking_id=b.booking_id ORDER BY p.payment_id DESC LIMIT 1) AS payment_status
              FROM bookings b JOIN events e USING (event_id) JOIN venues v USING (venue_id)
             WHERE b.booking_id=$1 AND b.user_id=$2""",

@@ -13,6 +13,8 @@ import { LargeTitle } from '../../components/mobile/AppBar';
 import { Badge, Button, EmptyState, Segmented, Skeleton } from '../../components/ui';
 import { TicketNameEditor } from '../../components/TicketNameEditor';
 import { FeedbackBox } from '../../components/FeedbackBox';
+import { openDirections } from '../../components/WhereCard';
+import { directionsUrl } from '../../lib/geo';
 import { printBadges, printTicket } from '../../lib/print';
 
 /** Ticket wallet: swipe left/right through your QR tickets. */
@@ -92,6 +94,9 @@ function Wallet() {
                       <Text selectable style={styles.codeText}>{item.qr_code}</Text>
                     </View>
                     <Text style={styles.hint}>Show this code at the entrance</Text>
+                    {directionsUrl({ name: item.venue_name, address: item.venue_address, city: item.venue_city, latitude: item.venue_lat, longitude: item.venue_lng }) ? (
+                      <Button title="Open in Maps" icon="map-pin" size="sm" variant="quiet" onPress={() => openDirections({ name: item.venue_name, address: item.venue_address, city: item.venue_city, latitude: item.venue_lat, longitude: item.venue_lng })} />
+                    ) : null}
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
                       <Button title="Ticket PDF" icon="file-text" size="sm" variant="ghost" onPress={() => printTicket(item, 'a4')} />
                       {item.status === 'VALID' && <Button title="Badge PDF" icon="award" size="sm" variant="ghost" onPress={() => printBadges([{ ...item, attendee_name: item.ticket_id in names ? names[item.ticket_id] : item.attendee_name }])} />}

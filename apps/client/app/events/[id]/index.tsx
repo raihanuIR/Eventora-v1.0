@@ -9,6 +9,8 @@ import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { Container, Grid, Page, SectionTitle } from '../../../components/Layout';
 import { Cover } from '../../../components/Cover';
 import { SponsorStrip } from '../../../components/SponsorStrip';
+import { WhereCard } from '../../../components/WhereCard';
+import { hasPin } from '../../../lib/geo';
 import { EventCard, availability } from '../../../components/EventCard';
 import { Icon, IconName } from '../../../components/Icon';
 import { Badge, Button, Card, EmptyState, Skeleton } from '../../../components/ui';
@@ -137,6 +139,8 @@ function WebEventPage() {
                 );
               })}
             </Card>
+
+            {(hasPin(event.venue) || event.venue.arrival_notes) ? <WhereCard venue={event.venue} mapHeight={220} /> : null}
 
             {event.sponsors?.length ? (
               <Card style={{ gap: 14 }}>

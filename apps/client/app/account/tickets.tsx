@@ -7,6 +7,8 @@ import { isPast } from '../../lib/format';
 import { colors } from '../../lib/theme';
 import { DashHeader } from '../../components/Dashboard';
 import { TicketCard } from '../../components/TicketCard';
+import { openDirections } from '../../components/WhereCard';
+import { directionsUrl } from '../../lib/geo';
 import { Button, EmptyState, ErrorText, Segmented, Skeleton } from '../../components/ui';
 
 // FR12: my tickets, grouped by order, split into upcoming and past.
@@ -49,7 +51,10 @@ function WebTickets() {
       <View style={{ gap: 28 }}>
         {groups.map((g) => (
           <View key={g[0].booking_id} style={{ gap: 12 }}>
-            <Text style={styles.groupTitle}>{g[0].event_title} <Text style={styles.count}>· {g.length} {g.length === 1 ? 'ticket' : 'tickets'}</Text></Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <Text style={styles.groupTitle}>{g[0].event_title} <Text style={styles.count}>· {g.length} {g.length === 1 ? 'ticket' : 'tickets'}</Text></Text>
+              {ticketVenue(g[0]) ? <Button title="Open in Maps" size="sm" variant="quiet" icon="map-pin" onPress={() => openDirections(ticketVenue(g[0])!)} /> : null}
+            </View>
             {g.map((t) => <TicketCard key={t.ticket_id} ticket={t} />)}
           </View>
         ))}
@@ -67,6 +72,11 @@ const styles = StyleSheet.create({
 import { getMode } from '../../lib/mode';
 import MobileTickets from '../../views/mobile/Tickets';
 import DesktopTickets from '../../views/desktop/Tickets';
+const ticketVenue = (t: Ticket) => {
+  const v = { name: t.venue_name, address: t.venue_address, city: t.venue_city, latitude: t.venue_lat, longitude: t.venue_lng };
+  return directionsUrl(v) ? v : null;
+};
+
 export default function TicketsRoute() {
   const mode = getMode();
   return mode === 'mobile' ? <MobileTickets /> : mode === 'desktop' ? <DesktopTickets /> : <WebTickets />;

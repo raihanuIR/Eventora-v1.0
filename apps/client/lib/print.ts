@@ -224,7 +224,7 @@ export function printCustomerTicket(ticket: Ticket) {
             <div style="flex: 1; background: #f8f8fa; border: 1px solid #e4e4e7; border-radius: 14px; padding: 16px 18px;">
               <div style="font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #71717a;">Venue</div>
               <div style="font-size: 18px; font-weight: 800; color: #09090b; margin-top: 6px;">${esc(ticket.venue_name ?? 'Venue')}</div>
-              <div style="font-size: 14px; font-weight: 600; color: #52525b; margin-top: 3px;">Present QR code at main gate</div>
+              <div style="font-size: 14px; font-weight: 600; color: #52525b; margin-top: 3px;">${esc([ticket.venue_address, ticket.venue_city].filter(Boolean).join(', ') || 'Present QR code at main gate')}</div>
             </div>
           </div>
 
@@ -336,7 +336,7 @@ function renderCounterTicketCard(ticket: Ticket, customer?: TicketCustomerInfo):
         <div style="font-size: 10.5px; color: rgba(255,255,255,0.82); margin-top: 4px;">
           ${esc(dateStr)}${timeStr ? ` · ${esc(timeStr)}` : ''}
         </div>
-        <div style="font-size: 10.5px; color: rgba(255,255,255,0.75);">${esc(ticket.venue_name ?? '')}</div>
+        <div style="font-size: 10.5px; color: rgba(255,255,255,0.75);">${esc(ticket.venue_name ?? '')}${ticket.venue_address ? `<br/>${esc(ticket.venue_address)}` : ''}</div>
       </div>
 
       <!-- Category Color Ribbon -->

@@ -24,6 +24,11 @@ export interface Venue {
   description?: string | null;
   image_url?: string | null;
   upcoming_events?: number;
+  /** where the venue is on the map; both set or both missing */
+  latitude?: number | null;
+  longitude?: number | null;
+  /** gate, parking, landmark, nearest bus stop (up to 500 characters) */
+  arrival_notes?: string | null;
 }
 
 export interface VenueDetail extends Venue {
@@ -99,6 +104,10 @@ export interface Booking {
   category?: string;
   image_url?: string | null;
   venue_name?: string;
+  venue_address?: string | null;
+  venue_lat?: number | null;
+  venue_lng?: number | null;
+  venue_notes?: string | null;
   venue_city?: string;
   seat_count?: number;
   seats?: { event_seat_id: number; section: string; row_label: string; seat_number: number; seat_type: string; price: number; attendee_name?: string | null }[];
@@ -121,6 +130,10 @@ export interface Ticket {
   start_time?: string;
   category?: string;
   venue_name?: string;
+  venue_address?: string | null;
+  venue_city?: string | null;
+  venue_lat?: number | null;
+  venue_lng?: number | null;
   /** name printed on the badge; set at checkout or edited on the ticket */
   attendee_name?: string | null;
   /** the account holder (staff lookups only) */

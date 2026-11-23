@@ -468,3 +468,81 @@ async def _seed():
 
 test_seed_flow = _seed
 
+
+# ---- venue map: coordinates, arrival notes, who may edit, and where they show up -------------------
+@with_app
+async def _venue_geo():
+    from app import db
+    from app.routes import bookings, events, organizer, tickets, venues
+
+    org, other = _user(1, "ORGANIZER"), _user(7, "ORGANIZER")
+    S = organizer.SectionSpec
+    sections = [S(section="A", rows=1, seats_per_row=2, seat_type="REGULAR")]
+
+    def make(**kw):
+        return organizer.VenueBody(name="Hall", address="1 Road", city="Dhaka", sections=sections, **kw)
+
+    def bad(fn):
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001
+            return type(e).__name__ == "ValidationError"
+        return False
+
+    # validation: both or neither, in range, notes length
+    assert bad(lambda: make(latitude=23.8))
+    assert bad(lambda: make(longitude=90.4))
+    assert bad(lambda: make(latitude=91, longitude=90))
+    assert bad(lambda: make(latitude=23, longitude=181))
+    assert bad(lambda: make(arrival_notes="x" * 501))
+    assert not bad(lambda: make())  # a venue without a pin is still fine
+
+    v = await organizer.create_venue(make(latitude=23.8275970, longitude=90.4271800, arrival_notes="  Gate 2, next to the bus stop  "), org)
+    vid = v["venue_id"]
+    assert float(v["latitude"]) == 23.827597 and v["arrival_notes"] == "Gate 2, next to the bus stop"
+    plain = await organizer.create_venue(make(), org)
+    assert plain["latitude"] is None and plain["arrival_notes"] is None
+
+    # public responses carry the three fields (floats, not strings)
+    listed = {x["venue_id"]: x for x in await venues.list_venues()}
+    assert listed[vid]["latitude"] == 23.827597 and listed[vid]["longitude"] == 90.42718 and listed[vid]["arrival_notes"].startswith("Gate 2")
+    assert listed[plain["venue_id"]]["latitude"] is None
+    detail = await venues.venue_detail(vid)
+    assert detail["latitude"] == 23.827597 and detail["arrival_notes"].startswith("Gate 2")
+
+    ev = await db.fetchval("""INSERT INTO events (organizer_id,venue_id,title,event_date,start_time,status) VALUES (1,$1,'Mapped','2030-01-01','19:00','PUBLISHED') RETURNING event_id""", vid)
+    pub = await events.event_detail(ev)
+    assert pub["venue"]["latitude"] == 23.827597 and pub["venue"]["longitude"] == 90.42718 and pub["venue"]["arrival_notes"].startswith("Gate 2")
+
+    # tickets and orders know the venue's address and pin too
+    seat = await db.fetchval("SELECT seat_id FROM seats WHERE venue_id=$1 LIMIT 1", vid)
+    es = await db.fetchval("INSERT INTO event_seats (event_id,seat_id,price,status) VALUES ($1,$2,500,'BOOKED') RETURNING event_seat_id", ev, seat)
+    b = await db.fetchval("INSERT INTO bookings (user_id,event_id,total_amount,status,expires_at) VALUES (2,$1,500,'CONFIRMED',now()+interval '1 hour') RETURNING booking_id", ev)
+    bi = await db.fetchval("INSERT INTO booking_items (booking_id,event_seat_id,price) VALUES ($1,$2,500) RETURNING booking_item_id", b, es)
+    await db.execute("INSERT INTO tickets (booking_item_id,qr_code,status) VALUES ($1,'qrgeo','VALID')", bi)
+    mine = (await tickets.my_tickets(_user(2)))[0]
+    assert mine["venue_lat"] == 23.827597 and mine["venue_lng"] == 90.42718 and mine["venue_address"] == "1 Road" and mine["venue_city"] == "Dhaka"
+
+    # editing: only the creator (or an admin); a half pair is refused; null removes the pin
+    E = organizer.VenueEditBody
+    assert await _code(organizer.update_venue(vid, E(arrival_notes="hijack"), other)) == 403
+    edited = await organizer.update_venue(vid, E(latitude=23.81, longitude=90.35, arrival_notes="Main gate"), org)
+    assert float(edited["latitude"]) == 23.81 and edited["arrival_notes"] == "Main gate"
+    assert bad(lambda: E(latitude=23.0)) and bad(lambda: E(longitude=90.0)) and bad(lambda: E(latitude=95, longitude=10))
+    untouched = await organizer.update_venue(vid, E(name="Hall 2"), org)  # not sending a pin leaves it alone
+    assert untouched["name"] == "Hall 2" and float(untouched["latitude"]) == 23.81
+    cleared = await organizer.update_venue(vid, E(latitude=None, longitude=None, arrival_notes=None), org)
+    assert cleared["latitude"] is None and cleared["longitude"] is None and cleared["arrival_notes"] is None
+
+    # the database itself refuses a half pair, even from outside the API
+    import asyncpg
+    for sql in ("UPDATE venues SET latitude=10 WHERE venue_id=$1", "UPDATE venues SET latitude=100, longitude=10 WHERE venue_id=$1"):
+        try:
+            await db.execute(sql, vid)
+            raise AssertionError("database accepted a bad pin")
+        except asyncpg.CheckViolationError:
+            pass
+
+
+test_venue_geo_flow = _venue_geo
+

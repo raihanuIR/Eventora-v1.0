@@ -10,6 +10,7 @@ import { Cover } from '../../components/Cover';
 import { EventCard } from '../../components/EventCard';
 import { Icon } from '../../components/Icon';
 import { Venue3DPreview } from '../../components/Venue3DPreview';
+import { WhereCard } from '../../components/WhereCard';
 import { Button, Card, EmptyState, Skeleton } from '../../components/ui';
 
 export default function VenuePage() {
@@ -57,6 +58,10 @@ export default function VenuePage() {
               ))}
             </Card>
           </View>
+        </View>
+
+        <View style={{ marginTop: 24 }}>
+          <WhereCard venue={venue} mapHeight={300} />
         </View>
 
         <View style={{ marginTop: 24 }}>

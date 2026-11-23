@@ -16,6 +16,17 @@ def photo(photo_id: str, w: int = 1400) -> str:
     return f"https://images.unsplash.com/{photo_id}?w={w}&q=75&auto=format&fit=crop"
 
 
+# Coordinates and notes for the demo venues. Verified on OpenStreetMap (Nominatim), 2026-11-23:
+#   BUBT Rupnagar campus ........ 23.8119187, 90.3571516 (university)
+#   International Convention City Bashundhara (ICCB), the real large indoor venue in Bashundhara R/A:
+#                                 23.8275970, 90.4271800   ("Dhaka Arena" is a demo name; its pin is placed there)
+# The notes are plain demo text, not real gate or parking details.
+GEO = {
+    "BUBT Auditorium": (23.811919, 90.357152, "Inside the BUBT campus at Rupnagar, Mirpur-2. Demo venue: arrival details are examples."),
+    "Dhaka Arena": (23.827597, 90.427180, "Bashundhara R/A. The pin marks the Convention City area. Demo venue: arrival details are examples."),
+    "Rupnagar Open Theatre": (23.811919, 90.357152, "On the BUBT Rupnagar campus grounds. Demo venue: arrival details are examples."),
+}
+
 # name -> (city, address, description, image, sections[(section, rows, seats per row, seat type)])
 VENUES = {
     "BUBT Auditorium": (
@@ -99,9 +110,9 @@ async def main() -> None:
     for name, (city, address, description, image, sections) in VENUES.items():
         capacity = sum(r * n for _, r, n, _ in sections)
         vid = await conn.fetchval(
-            """INSERT INTO venues (name,address,city,capacity,description,image_url,created_by)
-               VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING venue_id""",
-            name, address, city, capacity, description, image, admin,
+            """INSERT INTO venues (name,address,city,capacity,description,image_url,created_by,latitude,longitude,arrival_notes)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING venue_id""",
+            name, address, city, capacity, description, image, admin, *GEO[name],
         )
         venue_ids[name] = vid
         seats = [

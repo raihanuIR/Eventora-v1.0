@@ -9,3 +9,12 @@ const defaultHost = 'http://localhost:4000';
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? defaultHost;
 void Platform;
+
+/**
+ * Map tiles for the venue maps. The default is OpenStreetMap's volunteer-run server, which is fine for a small site but
+ * not for heavy traffic (see https://operations.osmfoundation.org/policies/tiles/). To move to a paid tile host without
+ * changing code, set EXPO_PUBLIC_MAP_TILE_URL (for example https://api.maptiler.com/maps/streets/{z}/{x}/{y}.png?key=...)
+ * and, if the host asks for it, EXPO_PUBLIC_MAP_ATTRIBUTION.
+ */
+export const MAP_TILE_URL = process.env.EXPO_PUBLIC_MAP_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const MAP_ATTRIBUTION = process.env.EXPO_PUBLIC_MAP_ATTRIBUTION ?? '&copy; OpenStreetMap contributors';

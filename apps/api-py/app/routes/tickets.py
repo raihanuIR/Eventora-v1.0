@@ -47,7 +47,7 @@ async def lookup_tickets(
     clause = ("WHERE " + " AND ".join(where)) if where else ""
     return await db.fetch(
         f"""SELECT t.*, s.section, s.row_label, s.seat_number, s.seat_type, b.booking_id,
-                   e.event_id, e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name,
+                   e.event_id, e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.latitude::float AS venue_lat, v.longitude::float AS venue_lng,
                   COALESCE((SELECT json_agg(json_build_object('name', sp.name, 'tier', sp.tier, 'logo_url', sp.logo_url)
                                             ORDER BY CASE sp.tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
                                                      WHEN 'BRONZE' THEN 3 ELSE 4 END, sp.sort_order, sp.sponsor_id)
@@ -73,7 +73,7 @@ async def lookup_tickets(
 async def my_tickets(user: AuthUser = Depends(require_auth())):
     return await db.fetch(
         """SELECT t.*, s.section, s.row_label, s.seat_number, s.seat_type, b.booking_id,
-                  e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name,
+                  e.title AS event_title, e.event_date, e.start_time, e.category, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.latitude::float AS venue_lat, v.longitude::float AS venue_lng,
                   COALESCE((SELECT json_agg(json_build_object('name', sp.name, 'tier', sp.tier, 'logo_url', sp.logo_url)
                                             ORDER BY CASE sp.tier WHEN 'TITLE' THEN 0 WHEN 'GOLD' THEN 1 WHEN 'SILVER' THEN 2
                                                      WHEN 'BRONZE' THEN 3 ELSE 4 END, sp.sort_order, sp.sponsor_id)

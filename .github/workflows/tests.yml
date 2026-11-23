@@ -46,3 +46,5 @@ jobs:
         run: npm exec -w @eventora/client -- tsc --noEmit
       - name: Design rules (font weights)
         run: npm run check:design
+      - name: Venue map helpers
+        run: npm run test:geo

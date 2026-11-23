@@ -7,6 +7,7 @@ import { colors, radius } from '../../../lib/theme';
 import { Cover } from '../../../components/Cover';
 import { DashHeader } from '../../../components/Dashboard';
 import { Icon } from '../../../components/Icon';
+import { MapPinPicker } from '../../../components/MapPinPicker';
 import { Badge, Button, EmptyState, ErrorText, Input, Skeleton, SuccessText } from '../../../components/ui';
 
 export default function OrganizerVenues() {
@@ -22,6 +23,8 @@ export default function OrganizerVenues() {
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [arrivalNotes, setArrivalNotes] = useState('');
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -36,6 +39,8 @@ export default function OrganizerVenues() {
     setAddress(v.address ?? '');
     setDescription(v.description ?? '');
     setImageUrl(v.image_url ?? '');
+    setArrivalNotes(v.arrival_notes ?? '');
+    setPin(typeof v.latitude === 'number' && typeof v.longitude === 'number' ? { lat: v.latitude, lng: v.longitude } : null);
     setError(null);
     setSaved(null);
   };
@@ -50,6 +55,9 @@ export default function OrganizerVenues() {
         address: address.trim(),
         description: description.trim() || null,
         image_url: imageUrl.trim() || null,
+        latitude: pin?.lat ?? null,
+        longitude: pin?.lng ?? null,
+        arrival_notes: arrivalNotes.trim() || null,
       });
       setEditing(null);
       setSaved('Venue updated.');
@@ -113,6 +121,8 @@ export default function OrganizerVenues() {
                 </View>
                 <Input label="Description" value={description} onChangeText={setDescription} multiline style={{ minHeight: 70, textAlignVertical: 'top' }} />
                 <Input label="Photo URL" value={imageUrl} onChangeText={setImageUrl} placeholder="https://…" autoCapitalize="none" />
+                <MapPinPicker latitude={pin?.lat} longitude={pin?.lng} onChange={(lat, lng) => setPin({ lat, lng })} onClear={() => setPin(null)} height={240} />
+                <Input label="Arrival notes (optional)" value={arrivalNotes} onChangeText={setArrivalNotes} maxLength={500} multiline style={{ minHeight: 60, textAlignVertical: 'top' }} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Button title="Save changes" size="sm" loading={busy} disabled={!name.trim()} onPress={saveEdit} />
                   <Button title="Cancel" size="sm" variant="ghost" onPress={() => setEditing(null)} />

@@ -201,3 +201,37 @@ def test_no_hardcoded_default_admin_email():
     from app import config
 
     assert "eastwest1822" not in inspect.getsource(config)
+
+
+# ---- where the event is, in the confirmation email ---------------------------------------------------
+def test_venue_block_with_a_pin_has_address_note_and_a_plain_directions_link():
+    text = mailer.venue_block({"venue_name": "BUBT Auditorium", "venue_address": "Rupnagar", "venue_city": "Dhaka",
+                               "venue_lat": 23.8119187, "venue_lng": 90.3571516, "venue_notes": " Use Gate 2 "})
+    assert "Where: BUBT Auditorium, Rupnagar, Dhaka" in text and "Getting there: Use Gate 2" in text
+    assert "Directions: https://www.google.com/maps/dir/?api=1&destination=23.811919,90.357152" in text
+
+
+def test_venue_block_without_a_pin_falls_back_to_the_address_and_without_anything_is_empty():
+    text = mailer.venue_block({"venue_name": "Hall", "venue_address": "1 Road, B", "venue_city": "Dhaka"})
+    assert "destination=Hall%2C%201%20Road%2C%20B%2C%20Dhaka" in text and "Getting there" not in text
+    assert mailer.venue_block({}) == ""
+
+
+def test_the_confirmation_email_includes_the_venue_block(monkeypatch):
+    rows = [{"name": "Ana", "email": "ana@example.com", "title": "Show", "event_date": "2026-12-05", "start_time": "19:00:00",
+             "total_amount": 800, "section": "A", "row_label": "B", "seat_number": 1, "qr_code": "q",
+             "venue_name": "Hall", "venue_address": "1 Road", "venue_city": "Dhaka", "venue_lat": 23.8, "venue_lng": 90.4, "venue_notes": "Gate 2"}]
+
+    async def fake_fetch(*_a, **_k):
+        return rows
+
+    sent = {}
+
+    async def fake_send(to, subject, body, attachments=None):
+        sent["body"] = body
+
+    monkeypatch.setattr(db, "fetch", fake_fetch)
+    monkeypatch.setattr(mailer, "send_mail", fake_send)
+    run(mailer.send_booking_confirmation(5))
+    assert "Where: Hall, 1 Road, Dhaka" in sent["body"] and "Getting there: Gate 2" in sent["body"] and "google.com/maps/dir" in sent["body"]
+

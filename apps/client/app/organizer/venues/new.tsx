@@ -6,6 +6,7 @@ import { colors, radius, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel } from '../../../components/Dashboard';
 import { Icon } from '../../../components/Icon';
 import { Venue3DPreview } from '../../../components/Venue3DPreview';
+import { MapPinPicker } from '../../../components/MapPinPicker';
 import { Button, Chip, ErrorText, Input } from '../../../components/ui';
 
 type Sec = { section: string; rows: string; seats_per_row: string; seat_type: string };
@@ -18,6 +19,8 @@ export default function NewVenue() {
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [arrivalNotes, setArrivalNotes] = useState('');
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [sections, setSections] = useState<Sec[]>([{ section: 'A', rows: '5', seats_per_row: '10', seat_type: 'VIP' }, { section: 'B', rows: '8', seats_per_row: '12', seat_type: 'REGULAR' }]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +35,7 @@ export default function NewVenue() {
       await api.createVenue({
         name: name.trim(), city: city.trim(), address: address.trim(),
         description: description.trim() || null, image_url: imageUrl.trim() || null,
+        latitude: pin?.lat ?? null, longitude: pin?.lng ?? null, arrival_notes: arrivalNotes.trim() || null,
         sections: sections.map((s) => ({ section: s.section.trim(), rows: Number(s.rows), seats_per_row: Number(s.seats_per_row), seat_type: s.seat_type })),
       });
       router.replace('/organizer/venues');
@@ -52,6 +56,12 @@ export default function NewVenue() {
         </View>
         <Input label="Description (optional)" value={description} onChangeText={setDescription} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <Input label="Photo URL (optional)" icon="image" placeholder="https://..." value={imageUrl} onChangeText={setImageUrl} autoCapitalize="none" />
+      </Panel>
+
+      <Panel title="Location on the map (optional)">
+        <Text style={styles.muted}>Drop a pin so guests see the venue on a map and can get directions. Add a note about the gate, parking or the nearest bus stop.</Text>
+        <MapPinPicker latitude={pin?.lat} longitude={pin?.lng} onChange={(lat, lng) => setPin({ lat, lng })} onClear={() => setPin(null)} />
+        <Input label="Arrival notes (optional)" placeholder="e.g. Use Gate 2. Parking behind the building. Nearest bus stop: Rupnagar." value={arrivalNotes} onChangeText={setArrivalNotes} maxLength={500} multiline style={{ minHeight: 70, textAlignVertical: 'top' }} />
       </Panel>
 
       <Panel title="2. Seating sections">

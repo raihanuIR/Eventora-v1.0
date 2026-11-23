@@ -7,7 +7,8 @@ router = APIRouter(prefix="/api/events", tags=["events"])
 CATEGORIES = ["Concert", "Tech", "Sports", "Theatre", "Comedy", "Festival", "Other"]
 
 _VENUE = """json_build_object('venue_id',v.venue_id,'name',v.name,'address',v.address,
-                              'city',v.city,'capacity',v.capacity)"""
+                              'city',v.city,'capacity',v.capacity,
+                              'latitude',v.latitude::float,'longitude',v.longitude::float,'arrival_notes',v.arrival_notes)"""
 
 _STATS = """(SELECT MIN(price) FROM event_seats es WHERE es.event_id=e.event_id) AS min_price,
             (SELECT MAX(price) FROM event_seats es WHERE es.event_id=e.event_id) AS max_price,

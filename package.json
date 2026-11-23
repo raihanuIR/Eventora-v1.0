@@ -12,6 +12,7 @@
     "desktop:docker": "node apps/desktop/run.js --docker",
     "build:desktop": "npm run build:web && npm run dist -w @eventora/desktop",
     "build:apk": "npm run build:apk -w @eventora/client",
-    "check:design": "node scripts/check-design.js"
+    "check:design": "node scripts/check-design.js",
+    "test:geo": "node --experimental-strip-types scripts/geo.test.mjs"
   }
 }

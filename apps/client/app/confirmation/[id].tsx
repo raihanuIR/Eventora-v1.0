@@ -10,6 +10,7 @@ import { colors, radius } from '../../lib/theme';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Container, Page } from '../../components/Layout';
 import { Icon } from '../../components/Icon';
+import { WhereCard } from '../../components/WhereCard';
 import { Stepper } from '../../components/Stepper';
 import { TicketCard } from '../../components/TicketCard';
 import { Button, EmptyState, Skeleton } from '../../components/ui';
@@ -56,6 +57,10 @@ export default function Confirmation() {
           {booking.event_date && (
             <View style={styles.whenRow}><Icon name="calendar" size={15} color={colors.textSoft} /><Text style={styles.when}>{formatDate(booking.event_date)} · {formatTime(booking.start_time)}</Text><Icon name="map-pin" size={15} color={colors.textSoft} /><Text style={styles.when}>{booking.venue_name}</Text></View>
           )}
+        </View>
+
+        <View style={{ marginBottom: 6 }}>
+          <WhereCard venue={{ name: booking.venue_name, address: booking.venue_address, city: booking.venue_city, latitude: booking.venue_lat, longitude: booking.venue_lng, arrival_notes: booking.venue_notes }} mapHeight={180} title="Getting there" />
         </View>
 
         <Text style={styles.h2}>Your tickets</Text>
