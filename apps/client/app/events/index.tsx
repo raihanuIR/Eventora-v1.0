@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { EventSummary } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { parseDate } from '../../lib/format';
+import { dhakaToday, weekendRange } from '../../lib/discover';
 import { CATEGORIES, colors, radius, shadow } from '../../lib/theme';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Container, Grid, Page, PageHero } from '../../components/Layout';
@@ -11,8 +12,8 @@ import { EventCard } from '../../components/EventCard';
 import { Icon } from '../../components/Icon';
 import { Button, EmptyState, Input, Segmented, Skeleton } from '../../components/ui';
 
-type Sort = 'soon' | 'low' | 'high';
-const DATES = [['any', 'Any date'], ['week', 'Next 7 days'], ['month', 'Next 30 days']] as const;
+type Sort = 'soon' | 'low' | 'high' | 'avail';
+const DATES = [['any', 'Any date'], ['today', 'Today'], ['weekend', 'This weekend'], ['week', 'Next 7 days'], ['month', 'Next 30 days']] as const;
 const PRICES = [['any', 'Any price'], ['low', 'Under ৳500'], ['mid', '৳500 – ৳1,500'], ['high', 'Over ৳1,500']] as const;
 
 /** Radio-style filter group. */
@@ -32,14 +33,14 @@ function Group<T extends string>({ title, options, value, onChange }: { title: s
 
 function WebEvents() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ q?: string; category?: string }>();
+  const params = useLocalSearchParams<{ q?: string; category?: string; date?: string; sort?: string }>();
   const { isDesktop, isPhone, columns } = useBreakpoint();
   const [q, setQ] = useState(params.q ?? '');
   const [category, setCategory] = useState<string>(params.category ?? 'All');
   const [city, setCity] = useState<string>('All');
-  const [date, setDate] = useState<(typeof DATES)[number][0]>('any');
+  const [date, setDate] = useState<(typeof DATES)[number][0]>(((DATES.find((d) => d[0] === params.date)?.[0]) ?? 'any') as any);
   const [price, setPrice] = useState<(typeof PRICES)[number][0]>('any');
-  const [sort, setSort] = useState<Sort>('soon');
+  const [sort, setSort] = useState<Sort>((['soon', 'low', 'high', 'avail'].includes(params.sort ?? '') ? params.sort : 'soon') as Sort);
   const [hideSoldOut, setHideSoldOut] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [events, setEvents] = useState<EventSummary[] | null>(null);
@@ -47,6 +48,12 @@ function WebEvents() {
 
   // follow links like /events?category=Concert even when already on this page
   useEffect(() => { if (params.category) setCategory(params.category); if (params.q !== undefined) setQ(params.q ?? ''); }, [params.category, params.q]);
+
+  // keep the choices in the address so a filtered page can be shared
+  useEffect(() => {
+    router.setParams({ category: category === 'All' ? undefined : category, date: date === 'any' ? undefined : date, sort: sort === 'soon' ? undefined : sort } as any);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category, date, sort]);
 
   const [search, setSearch] = useState(q.trim());
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
@@ -67,6 +74,9 @@ function WebEvents() {
     const days = (d: string) => Math.round((parseDate(d).getTime() - now.getTime()) / 86400000);
     let list = (events ?? []).filter((e) => {
       if (city !== 'All' && e.venue.city !== city) return false;
+      const ymd = String(e.event_date).slice(0, 10);
+      if (date === 'today' && ymd !== dhakaToday()) return false;
+      if (date === 'weekend') { const [a, b] = weekendRange(); if (ymd < a || ymd > b) return false; }
       if (date === 'week' && days(e.event_date) > 7) return false;
       if (date === 'month' && days(e.event_date) > 30) return false;
       const p = Number(e.min_price ?? 0);
@@ -77,6 +87,7 @@ function WebEvents() {
       return true;
     });
     if (sort === 'low') list = [...list].sort((a, b) => Number(a.min_price) - Number(b.min_price));
+    if (sort === 'avail') list = [...list].sort((a, b) => (b.available_seats ?? 0) - (a.available_seats ?? 0));
     if (sort === 'high') list = [...list].sort((a, b) => Number(b.min_price) - Number(a.min_price));
     return list;
   }, [events, city, date, price, sort, hideSoldOut]);
@@ -111,7 +122,7 @@ function WebEvents() {
               <Text style={styles.count}>{events == null ? 'Loading…' : `${shown.length} ${shown.length === 1 ? 'event' : 'events'}`}{category !== 'All' ? ` in ${category}` : ''}</Text>
               <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                 {!isDesktop && <Button title={showFilters ? 'Hide filters' : 'Filters'} icon="sliders" size="sm" variant="ghost" onPress={() => setShowFilters(!showFilters)} />}
-                <Segmented<Sort> value={sort} onChange={setSort} options={[{ value: 'soon', label: 'Soonest' }, { value: 'low', label: 'Price ↑' }, { value: 'high', label: 'Price ↓' }]} />
+                <Segmented<Sort> value={sort} onChange={setSort} options={[{ value: 'soon', label: 'Soonest' }, { value: 'low', label: 'Price: low to high' }, { value: 'high', label: 'Price: high to low' }, { value: 'avail', label: 'Most seats' }]} />
               </View>
             </View>
 

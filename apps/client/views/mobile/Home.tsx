@@ -6,7 +6,8 @@ import type { Booking, EventSummary, Ticket, Venue } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { dayMonth, formatMoney, isPast } from '../../lib/format';
-import { CATEGORIES, categoryLook, colors, radius, shadow } from '../../lib/theme';
+import { CATEGORIES, categoryLook, colors, font, radius, shadow } from '../../lib/theme';
+import { HomeRails } from '../../components/Discover';
 import { Avatar, Badge, Button, Skeleton } from '../../components/ui';
 import { BrandMark } from '../../components/Brand';
 import { Cover } from '../../components/Cover';
@@ -125,12 +126,14 @@ export default function MobileHome() {
         />
       )}
 
-      {/* upcoming */}
-      <SectionHeader title="Upcoming" action="View all" onAction={() => router.navigate('/events')} />
+      {/* rails: this weekend, next 30 days, under 500 (each hidden when empty) */}
       {events == null ? (
-        <View style={{ paddingHorizontal: 16, gap: 12 }}><Skeleton height={112} /><Skeleton height={112} /></View>
+        <View style={{ paddingHorizontal: 16, gap: 12, marginTop: 20 }}><Skeleton height={112} /><Skeleton height={112} /></View>
       ) : (
-        events.slice(0, 4).map((e) => <EventRow key={e.event_id} event={e} onPress={() => router.push(`/events/${e.event_id}`)} />)
+        <View style={{ paddingLeft: 20, marginTop: 24 }}>
+          <HomeRails events={events} columns={1} compact />
+          <View style={{ alignItems: 'flex-start', marginTop: 12 }}><Button title="View all events" variant="secondary" size="sm" onPress={() => router.navigate('/events')} /></View>
+        </View>
       )}
 
       {/* venues */}
@@ -163,7 +166,7 @@ export default function MobileHome() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 14, gap: 12 },
   hello: { fontSize: 14, color: colors.muted, fontWeight: '600' },
-  name: { fontSize: 26, fontWeight: '600', color: colors.text, letterSpacing: -0.6 },
+  name: { fontSize: 28, fontFamily: font.display, color: colors.text, letterSpacing: -0.5 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 16, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 18, height: 50, borderWidth: 1, borderColor: colors.border },
   searchText: { color: colors.muted, fontSize: 15 },
   pending: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 16, backgroundColor: colors.warningSoft, borderRadius: radius.lg, padding: 12 },
@@ -179,7 +182,7 @@ const styles = StyleSheet.create({
   fDay: { fontSize: 18, fontWeight: '700', color: colors.text, lineHeight: 20 },
   fMonth: { fontSize: 10, fontWeight: '700', color: colors.primary, letterSpacing: 0.5 },
   fBottom: { position: 'absolute', left: 16, right: 16, bottom: 14, gap: 6 },
-  fTitle: { color: '#fff', fontSize: 20, fontWeight: '700', letterSpacing: -0.4, lineHeight: 24 },
+  fTitle: { color: '#fff', fontSize: 22, fontFamily: font.display, lineHeight: 26 },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   fMeta: { flex: 1, color: 'rgba(255,255,255,0.85)', fontSize: 12 },
   fPrice: { color: '#fff', fontWeight: '600', fontSize: 14 },

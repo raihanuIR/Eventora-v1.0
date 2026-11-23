@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { EventSummary } from '@eventora/shared';
 import { dayMonth, formatMoney, formatTime } from '../lib/format';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, font, radius, shadow } from '../lib/theme';
 import { Cover } from './Cover';
 import { Icon } from './Icon';
 import { Badge } from './ui';
@@ -51,19 +51,19 @@ export function EventCard({ event, onPress }: { event: EventSummary; onPress: ()
 const styles = StyleSheet.create({
   card: {
     flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden',
-    borderWidth: 1, borderColor: colors.border, ...shadow.card,
+    borderWidth: 1, borderColor: colors.border,
     ...(Platform.OS === 'web' ? ({ transitionProperty: 'transform, box-shadow', transitionDuration: '200ms' } as any) : null),
   },
   hover: { ...shadow.lift, transform: [{ translateY: -4 }] } as any,
   date: { position: 'absolute', left: 14, top: 14, backgroundColor: '#fff', borderRadius: radius.md, paddingVertical: 6, paddingHorizontal: 10, alignItems: 'center', minWidth: 50 },
-  dateDay: { fontSize: 20, fontWeight: '700', color: colors.text, lineHeight: 22 },
+  dateDay: { fontSize: 22, fontFamily: font.display, color: colors.text, lineHeight: 24 },
   dateMonth: { fontSize: 11, fontWeight: '700', color: colors.primary, letterSpacing: 0.6 },
   cat: { position: 'absolute', right: 12, top: 14 },
   body: { padding: 16, gap: 6 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, minHeight: 46, letterSpacing: -0.3, lineHeight: 23 },
+  title: { fontSize: 19, fontFamily: font.display, color: colors.text, minHeight: 46, letterSpacing: -0.2, lineHeight: 23 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   metaText: { fontSize: 13, color: colors.muted, flex: 1 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
   fromLabel: { fontSize: 11, color: colors.muted, fontWeight: '600' },
-  price: { fontSize: 20, fontWeight: '600', color: colors.text },
+  price: { fontSize: 20, fontFamily: font.display, color: colors.text },
 });

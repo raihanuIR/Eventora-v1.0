@@ -7,7 +7,8 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { dayMonth, formatDate, formatMoney, formatTime, isPast, seatLabel } from '../../lib/format';
 import { CATEGORIES, categoryLook, colors, desk, radius } from '../../lib/theme';
-import { availability } from '../../components/EventCard';
+import { FeaturedTicket, HomeRails } from '../../components/Discover';
+import { featuredEvent, homeHeadline, upcoming } from '../../lib/discover';
 import { Cover } from '../../components/Cover';
 import { BrandLogo } from '../../components/Brand';
 import { NextTicketBanner, PendingHoldBanner } from '../../components/HomeBanners';
@@ -156,11 +157,11 @@ export default function DesktopHome() {
         </View>
       </View>
 
-      {/* Happening Soon */}
+      {/* Featured ticket and rails: this weekend, next 30 days, under 500 */}
       <View style={styles.section}>
         <View style={styles.secHead}>
-          <Text style={styles.secTitle}>Happening soon</Text>
-          <Button title="Open Events Workspace" size="sm" variant="ghost" iconRight="arrow-right" onPress={() => router.navigate('/events')} />
+          <Text style={styles.secTitle}>{events == null ? 'Coming up' : homeHeadline(events)}</Text>
+          <Button title="Open Events Workspace" size="sm" variant="secondary" iconRight="arrow-right" onPress={() => router.navigate('/events')} />
         </View>
         {events == null ? (
           <View style={styles.eventGrid}>
@@ -168,32 +169,16 @@ export default function DesktopHome() {
             <Skeleton height={210} style={{ flex: 1, minWidth: 260, borderRadius: radius.lg }} />
             <Skeleton height={210} style={{ flex: 1, minWidth: 260, borderRadius: radius.lg }} />
           </View>
-        ) : featured.length === 0 ? (
+        ) : upcoming(events).length === 0 ? (
           <Text style={styles.muted}>No upcoming events available right now.</Text>
         ) : (
-          <View style={styles.eventGrid}>
-            {featured.map((e) => {
-              const { day, month } = dayMonth(e.event_date);
-              const avail = availability(e);
-              return (
-                <Pressable key={e.event_id} onPress={() => router.push(`/events/${e.event_id}`)} style={({ hovered }: any) => [styles.eventCard, hovered && { borderColor: colors.primary }]}>
-                  <Cover category={e.category} imageUrl={e.image_url} seed={e.event_id} height={124} shade>
-                    <View style={styles.cardTop}>
-                      <Badge label={e.category} tone="dark" />
-                      <View style={styles.datePill}><Text style={styles.datePillText}>{day} {month}</Text></View>
-                    </View>
-                  </Cover>
-                  <View style={styles.cardBody}>
-                    <Text style={styles.cardTitle} numberOfLines={1}>{e.title}</Text>
-                    <Text style={styles.cardMeta} numberOfLines={1}>{formatTime(e.start_time)} · {e.venue.name}, {e.venue.city}</Text>
-                    <View style={styles.cardFoot}>
-                      <Text style={styles.cardPrice}>From {formatMoney(e.min_price)}</Text>
-                      <Badge label={avail.label} tone={avail.tone} />
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
+          <View style={{ gap: 24 }}>
+            {featuredEvent(events) ? (
+              <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                <FeaturedTicket event={featuredEvent(events)!} onPress={() => router.push(`/events/${featuredEvent(events)!.event_id}`)} />
+                <View style={{ flex: 1, minWidth: 360 }}><HomeRails events={events} columns={3} /></View>
+              </View>
+            ) : <HomeRails events={events} columns={3} />}
           </View>
         )}
       </View>
