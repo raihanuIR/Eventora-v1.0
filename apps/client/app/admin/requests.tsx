@@ -28,11 +28,11 @@ export default function RoleRequests() {
 
   return (
     <>
-      <DashHeader title="Role requests" subtitle="Customers who want to become organizers." />
+      <DashHeader title="Role requests" subtitle={rows ? `${rows.filter((r: any) => r.status === 'PENDING').length} waiting` : undefined} />
       <Segmented value={filter} onChange={setFilter} options={[{ value: 'PENDING', label: 'Waiting' }, { value: 'ALL', label: 'All requests' }]} />
       <ErrorText>{error}</ErrorText>
       {rows && rows.length === 0 && !error && (
-        <EmptyState icon="check-circle" title={filter === 'PENDING' ? 'Nothing waiting' : 'No requests yet'} text={filter === 'PENDING' ? 'New organizer requests will appear here.' : undefined} />
+        <EmptyState icon="check-circle" title={filter === 'PENDING' ? 'No requests waiting' : 'No requests yet'} text={filter === 'PENDING' ? 'New organizer requests will appear here.' : undefined} />
       )}
       {rows?.map((r) => (
         <Panel key={r.request_id}>
@@ -64,7 +64,7 @@ export default function RoleRequests() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  name: { fontWeight: '800', color: colors.text, fontSize: 16 },
+  name: { fontWeight: '600', color: colors.text, fontSize: 16 },
   muted: { color: colors.muted, fontSize: 13 },
   quoteBox: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: 12 },
   quote: { color: colors.textSoft, fontStyle: 'italic', fontSize: 14, lineHeight: 21 },

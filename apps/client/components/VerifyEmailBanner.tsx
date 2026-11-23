@@ -1,63 +1,55 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { colors, radius } from '../lib/theme';
 import { Icon } from './Icon';
-import { Button } from './ui';
 
-/** Shown only while the signed-in account's email is not verified yet. */
+let dismissedThisSession = false; // remembered until the app or tab is closed
+
+/** One slim line: never blocks anything and can be dismissed. Shown only while the account's email is unverified. */
 export function VerifyEmailBanner() {
   const { user, syncMe } = useAuth();
+  const [hidden, setHidden] = useState(dismissedThisSession);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const unverified = !!user && user.email_verified === false;
 
-  if (!user || user.email_verified !== false) return null;
+  // After the person opens the link in their mailbox and comes back, pick up the new state by itself.
+  useEffect(() => {
+    if (!unverified || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onFocus = () => { void syncMe(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [unverified, syncMe]);
+
+  if (!unverified || hidden) return null;
 
   const resend = async () => {
-    setBusy(true);
-    setMsg(null);
+    setBusy(true); setMsg(null);
     try {
       const r = await api.resendVerification();
-      if (r.already_verified) await syncMe();
-      else setMsg(`We sent a new link to ${user.email}. It works for 24 hours.`);
-    } catch (e: any) {
-      setMsg(e?.message ?? 'Could not send the email. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const check = async () => {
-    setBusy(true);
-    await syncMe();
-    setBusy(false);
-    setMsg('Not verified yet. Open the link in the email first, then tap this again.');
+      if (r.already_verified) await syncMe(); else setMsg(`Sent to ${user!.email}`);
+    } catch (e: any) { setMsg(e?.message ?? 'Could not send. Try again.'); }
+    finally { setBusy(false); }
   };
 
   return (
-    <View style={styles.box}>
-      <View style={styles.head}>
-        <Icon name="mail" size={20} color={colors.warning} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.title}>Verify your email</Text>
-          <Text style={styles.text}>We emailed a link to {user.email}. Open it to confirm your address.</Text>
-        </View>
-      </View>
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      <View style={styles.actions}>
-        <Button title="Resend email" size="sm" variant="secondary" loading={busy} onPress={resend} />
-        <Button title="I've verified" size="sm" variant="ghost" disabled={busy} onPress={check} />
-      </View>
+    <View style={styles.bar} accessibilityRole="alert">
+      <Icon name="mail" size={16} color={colors.warning} />
+      <Text style={styles.text} numberOfLines={2}>{msg ?? 'Verify your email to get ticket receipts'}</Text>
+      <Pressable onPress={resend} disabled={busy} hitSlop={8} accessibilityRole="button" accessibilityLabel="Resend verification email">
+        <Text style={[styles.action, busy && { opacity: 0.5 }]}>Resend</Text>
+      </Pressable>
+      <Pressable onPress={() => { dismissedThisSession = true; setHidden(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss">
+        <Icon name="x" size={16} color={colors.warning} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: 14, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  title: { color: colors.warning, fontSize: 15, fontWeight: '800' },
-  text: { color: colors.warning, fontSize: 13 },
-  msg: { color: colors.warning, fontSize: 13, fontWeight: '600' },
-  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.warningSoft, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, minHeight: 38 },
+  text: { flex: 1, color: colors.warning, fontSize: 13, fontWeight: '500' },
+  action: { color: colors.warning, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
 });

@@ -54,5 +54,5 @@ export default function Register() {
 const styles = StyleSheet.create({
   switch: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   switchText: { color: colors.muted },
-  switchLink: { color: colors.primary, fontWeight: '800' },
+  switchLink: { color: colors.primary, fontWeight: '600' },
 });

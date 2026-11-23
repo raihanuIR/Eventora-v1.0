@@ -42,6 +42,6 @@ const styles = StyleSheet.create({
   qText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
   a: { paddingHorizontal: 20, paddingBottom: 20, fontSize: 15, lineHeight: 24, color: colors.textSoft },
   more: { alignItems: 'center', gap: 8, padding: 28, marginTop: 12, backgroundColor: colors.primarySoft, borderRadius: radius.lg },
-  moreTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
+  moreTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   moreText: { color: colors.textSoft, marginBottom: 6 },
 });

@@ -37,14 +37,14 @@ function WebAccountHome() {
 
   return (
     <>
-      <DashHeader title={`Hi, ${user?.name.split(' ')[0]}`} subtitle="Here's what's happening with your bookings." action={<Button title="Find events" icon="search" onPress={() => router.push('/events')} />} />
+      <DashHeader title={`Hi, ${user?.name.split(' ')[0]}`} action={<Button title="Find events" icon="search" onPress={() => router.push('/events')} />} />
 
       <VerifyEmailBanner />
 
       {pending.length > 0 && (
         <Pressable onPress={() => router.push(`/checkout/${pending[0].booking_id}`)} style={styles.alert}>
           <Icon name="clock" size={20} color={colors.warning} />
-          <Text style={styles.alertText}>You have an unpaid order for <Text style={{ fontWeight: '800' }}>{pending[0].event_title}</Text>. Finish checkout before the hold expires.</Text>
+          <Text style={styles.alertText}>You have an unpaid order for <Text style={{ fontWeight: '700' }}>{pending[0].event_title}</Text>. Finish checkout before the hold expires.</Text>
           <Icon name="arrow-right" size={18} color={colors.warning} />
         </Pressable>
       )}
@@ -53,7 +53,7 @@ function WebAccountHome() {
         <Pressable onPress={() => router.push('/account/roles')} style={[styles.alert, { backgroundColor: colors.primarySoft }]}>
           <Icon name="user-plus" size={20} color={colors.primary} />
           <Text style={[styles.alertText, { color: colors.primaryDark }]}>
-            <Text style={{ fontWeight: '800' }}>{invites[0].organizer_name}</Text> invited you to join their staff{invites.length > 1 ? ` (+${invites.length - 1} more)` : ''}. Tap to answer.
+            <Text style={{ fontWeight: '700' }}>{invites[0].organizer_name}</Text> invited you to join their staff{invites.length > 1 ? ` (+${invites.length - 1} more)` : ''}. Tap to answer.
           </Text>
           <Icon name="arrow-right" size={18} color={colors.primary} />
         </Pressable>
@@ -100,13 +100,13 @@ function WebAccountHome() {
 const styles = StyleSheet.create({
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.warningSoft, padding: 14, borderRadius: radius.md },
   alertText: { flex: 1, color: colors.warning, fontSize: 14 },
-  nextTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
+  nextTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   muted: { color: colors.muted, fontSize: 13 },
   links: { gap: 10 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.border },
   linkIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  linkTitle: { fontWeight: '800', color: colors.text, fontSize: 15 },
+  linkTitle: { fontWeight: '600', color: colors.text, fontSize: 15 },
 });
 
 // switcher: each interface (website / mobile app / desktop software) has its own screen

@@ -46,6 +46,6 @@ export default function LiveRoute() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text, letterSpacing: -0.3 },
   muted: { color: colors.muted, fontSize: 14 },
 });

@@ -188,7 +188,7 @@ export default function DesktopOrders() {
 const styles = StyleSheet.create({
   list: { width: 340, backgroundColor: desk.pane, borderRightWidth: 1, borderRightColor: desk.line },
   listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
-  listTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  listTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   count: { fontSize: 12, color: colors.muted, fontWeight: '700', backgroundColor: desk.workspace, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   filters: { flexDirection: 'row', paddingHorizontal: 12, paddingBottom: 10, gap: 6 },
   pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6, backgroundColor: desk.workspace },
@@ -201,14 +201,14 @@ const styles = StyleSheet.create({
   empty: { padding: 24, textAlign: 'center', color: colors.muted, fontSize: 13 },
 
   dHead: { flexDirection: 'row', gap: 16, alignItems: 'center', backgroundColor: desk.pane, borderWidth: 1, borderColor: desk.line, borderRadius: radius.lg, padding: 14 },
-  dTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
-  dTotal: { fontSize: 22, fontWeight: '800', color: colors.text },
+  dTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
+  dTotal: { fontSize: 22, fontWeight: '700', color: colors.text },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   meta: { fontSize: 12, color: colors.muted },
   card: { backgroundColor: desk.pane, borderWidth: 1, borderColor: desk.line, borderRadius: radius.lg, padding: 18, gap: 10 },
-  h2: { fontSize: 15, fontWeight: '800', color: colors.text },
+  h2: { fontSize: 15, fontWeight: '700', color: colors.text },
   seatRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: desk.line },
   dot: { width: 10, height: 10, borderRadius: 3 },
   seatText: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
-  seatPrice: { fontSize: 13, fontWeight: '800', color: colors.text },
+  seatPrice: { fontSize: 13, fontWeight: '600', color: colors.text },
 });

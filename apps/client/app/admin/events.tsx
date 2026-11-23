@@ -74,6 +74,6 @@ export default function AdminEvents() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, flexWrap: 'wrap' },
-  name: { fontWeight: '800', color: colors.text },
+  name: { fontWeight: '600', color: colors.text },
   muted: { color: colors.muted, fontSize: 13 },
 });

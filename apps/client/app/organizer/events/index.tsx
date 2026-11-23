@@ -36,7 +36,7 @@ export default function OrganizerEvents() {
     <>
       <DashHeader
         title="Events"
-        subtitle="Create, publish and manage your events."
+        subtitle={events ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : undefined}
         action={
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
@@ -62,9 +62,9 @@ export default function OrganizerEvents() {
       {events && shown.length === 0 && !error && (
         <EmptyState
           icon="calendar"
-          title={filter === 'ALL' ? 'No events yet' : `No ${filter.toLowerCase()} events`}
+          title={filter === 'ALL' ? 'You have no events yet' : `No ${filter.toLowerCase()} events`}
           text={filter === 'ALL' ? 'Create a venue, then your first event.' : 'Switch the status tab above to view other events.'}
-          action={filter === 'ALL' ? <Button title="Create event" onPress={() => router.push('/organizer/events/new')} /> : <Button title="Show all" variant="secondary" onPress={() => setFilter('ALL')} />}
+          action={filter === 'ALL' ? <Button title="Create your first event" onPress={() => router.push('/organizer/events/new')} /> : <Button title="Show all" variant="secondary" onPress={() => setFilter('ALL')} />}
         />
       )}
       <View style={{ gap: 12 }}>
@@ -90,7 +90,7 @@ export default function OrganizerEvents() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.border },
-  name: { fontSize: 16, fontWeight: '800', color: colors.text },
+  name: { fontSize: 16, fontWeight: '600', color: colors.text },
   muted: { fontSize: 13, color: colors.muted },
   bar: { height: 6, borderRadius: 6, backgroundColor: colors.surfaceAlt, overflow: 'hidden', marginTop: 2 },
   fill: { height: 6, borderRadius: 6, backgroundColor: colors.primary },

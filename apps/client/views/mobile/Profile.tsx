@@ -131,9 +131,9 @@ export default function MobileProfile() {
 
 const styles = StyleSheet.create({
   me: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.surface, padding: 18, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
-  name: { fontSize: 20, fontWeight: '800', color: colors.text },
+  name: { fontSize: 20, fontWeight: '600', color: colors.text },
   email: { fontSize: 13, color: colors.muted },
-  groupTitle: { fontSize: 12, fontWeight: '800', color: colors.muted, letterSpacing: 0.8, textTransform: 'uppercase', marginLeft: 4 },
+  groupTitle: { fontSize: 12, fontWeight: '600', color: colors.muted, letterSpacing: 0.8, textTransform: 'uppercase', marginLeft: 4 },
   group: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 14 },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },

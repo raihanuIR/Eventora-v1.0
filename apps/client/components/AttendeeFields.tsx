@@ -55,6 +55,6 @@ export function AttendeeFields({ booking, state }: { booking: Booking; state: Re
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: 18, fontWeight: '800', color: colors.text },
+  h2: { fontSize: 18, fontWeight: '700', color: colors.text },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
 });

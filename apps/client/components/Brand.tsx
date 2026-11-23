@@ -55,8 +55,8 @@ export function BrandLogo({
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  word: { fontWeight: '800', letterSpacing: -0.6 },
+  word: { fontWeight: '600', letterSpacing: -0.6 },
   tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.primarySoft },
   tagLight: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  tagText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7, textTransform: 'uppercase', color: colors.primary },
+  tagText: { fontSize: 10, fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase', color: colors.primary },
 });

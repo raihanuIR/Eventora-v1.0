@@ -167,14 +167,14 @@ function WebSeatsPage() {
 
 const styles = StyleSheet.create({
   back: { color: colors.primary, fontWeight: '700', paddingVertical: 4 },
-  title: { fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  title: { fontSize: 26, fontWeight: '700', color: colors.text, letterSpacing: -0.4 },
   muted: { color: colors.muted, fontSize: 13 },
-  h2: { fontSize: 18, fontWeight: '800', color: colors.text },
+  h2: { fontSize: 18, fontWeight: '700', color: colors.text },
   summary: { gap: 12, padding: 20, ...shadow.lift },
   seatRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   dot: { width: 12, height: 12, borderRadius: 4 },
   seatName: { fontWeight: '700', color: colors.text, fontSize: 14 },
-  seatPrice: { fontWeight: '800', color: colors.text },
+  seatPrice: { fontWeight: '600', color: colors.text },
   remove: { color: colors.muted, fontSize: 14, paddingHorizontal: 4 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },
   totalLabel: { fontWeight: '700', color: colors.textSoft },

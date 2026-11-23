@@ -27,7 +27,7 @@ export default function OrganizerHome() {
     <>
       <DashHeader
         title="Overview"
-        subtitle="How your events are doing."
+        subtitle={stats ? `${stats.upcoming} upcoming ${stats.upcoming === 1 ? 'event' : 'events'}, ${stats.tickets_sold} ${stats.tickets_sold === 1 ? 'ticket' : 'tickets'} sold` : undefined}
         action={
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
@@ -44,7 +44,7 @@ export default function OrganizerHome() {
 
       <Panel title="Your events" action={<Button title="See all" size="sm" variant="ghost" onPress={() => router.push('/organizer/events')} />} pad={false}>
         {events == null ? <Text style={styles.pad}>Loading…</Text> : events.length === 0 ? (
-          <EmptyState icon="calendar" title="No events yet" text="Create a venue, then your first event." action={<Button title="Create event" onPress={() => router.push('/organizer/events/new')} />} />
+          <EmptyState icon="calendar" title="You have no events yet" text="Create a venue, then your first event." action={<Button title="Create your first event" onPress={() => router.push('/organizer/events/new')} />} />
         ) : events.slice(0, 5).map((e) => (
           <Pressable key={e.event_id} onPress={() => router.push(`/organizer/events/${e.event_id}`)} style={({ hovered }: any) => [styles.row, hovered && { backgroundColor: colors.surfaceAlt }]}>
             <View style={{ flex: 1, gap: 2 }}>
@@ -62,7 +62,7 @@ export default function OrganizerHome() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border },
-  name: { fontWeight: '800', color: colors.text, fontSize: 15 },
+  name: { fontWeight: '600', color: colors.text, fontSize: 15 },
   muted: { color: colors.muted, fontSize: 13 },
   pad: { padding: 20, color: colors.muted },
 });

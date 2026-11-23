@@ -117,7 +117,7 @@ export default function MobileTickets() {
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, ...shadow.lift },
   head: { padding: 20, gap: 6 },
-  title: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: -0.5, lineHeight: 27, marginTop: 4 },
+  title: { color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: -0.5, lineHeight: 27, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   headText: { color: 'rgba(255,255,255,0.92)', fontSize: 13, fontWeight: '600' },
   tear: { height: 24, justifyContent: 'center', backgroundColor: colors.surface },
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   dash: { marginHorizontal: 20, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.border },
   body: { alignItems: 'center', paddingHorizontal: 20, paddingBottom: 24, gap: 6 },
   qr: { padding: 12, backgroundColor: '#fff', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, marginBottom: 6 },
-  seat: { fontSize: 17, fontWeight: '800', color: colors.text },
+  seat: { fontSize: 17, fontWeight: '600', color: colors.text },
   hint: { fontSize: 12, color: colors.muted },
   codeBox: { marginTop: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   codeText: { fontSize: 11, color: colors.textSoft, fontWeight: '600', letterSpacing: 0.4 },

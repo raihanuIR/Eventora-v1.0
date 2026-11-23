@@ -115,7 +115,7 @@ function WebEventPage() {
             <Card style={{ gap: 10 }}>
               <Text style={styles.h2}>About this event</Text>
               <Text style={styles.body}>{event.description}</Text>
-              <Text style={styles.organizer}>Organised by <Text style={{ fontWeight: '800', color: colors.text }}>{event.organizer_name}</Text></Text>
+              <Text style={styles.organizer}>Organised by <Text style={{ fontWeight: '700', color: colors.text }}>{event.organizer_name}</Text></Text>
             </Card>
 
             <Card style={{ gap: 14 }}>
@@ -201,28 +201,28 @@ const styles = StyleSheet.create({
   bannerInner: { flex: 1, justifyContent: 'space-between', paddingTop: 20, paddingBottom: 28 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(11,16,32,0.55)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
   backText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  title: { color: '#fff', fontSize: 46, lineHeight: 52, fontWeight: '800', letterSpacing: -1.2, maxWidth: 800 },
+  title: { color: '#fff', fontSize: 46, lineHeight: 52, fontWeight: '700', letterSpacing: -1.2, maxWidth: 800 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   chipText: { color: '#fff', fontWeight: '600', fontSize: 13 },
-  h2: { fontSize: 18, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  h2: { fontSize: 18, fontWeight: '700', color: colors.text, letterSpacing: -0.2 },
   body: { fontSize: 15, lineHeight: 24, color: colors.textSoft },
   organizer: { fontSize: 14, color: colors.muted, marginTop: 4 },
   venueIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   bookCard: { gap: 6, padding: 22, ...shadow.lift },
   fromLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  bigPrice: { fontSize: 34, fontWeight: '800', color: colors.text, marginBottom: 2, letterSpacing: -0.8 },
+  bigPrice: { fontSize: 34, fontWeight: '600', color: colors.text, marginBottom: 2, letterSpacing: -0.8 },
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
   tierDot: { width: 12, height: 12, borderRadius: 4 },
   tierName: { fontWeight: '700', color: colors.text, flex: 1 },
   tierAvail: { color: colors.muted, fontSize: 12 },
-  tierPrice: { fontWeight: '800', color: colors.text },
+  tierPrice: { fontWeight: '600', color: colors.text },
   noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4 },
   note: { fontSize: 12, color: colors.muted },
   bar: { height: 6, borderRadius: 6, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 6 },
   fixedBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, padding: 14, borderTopWidth: 1, borderTopColor: colors.border, ...shadow.lift },
-  fixedPrice: { fontSize: 20, fontWeight: '800', color: colors.text },
+  fixedPrice: { fontSize: 20, fontWeight: '600', color: colors.text },
 });
 
 // switcher: mobile has its own EventDetail screen; web and desktop share the full-bleed event page

@@ -25,6 +25,10 @@ export const colors = {
   panelAlt: '#ececf0',
 };
 
+/** Type scale (px) and weights. 800 is reserved for big stat numbers; everything else uses these. */
+export const type = { pageTitle: 28, sectionTitle: 18, body: 15, caption: 13 } as const;
+export const weight = { title: '700', card: '600', label: '500', body: '400', stat: '800' } as const;
+
 export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 };
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 };
 

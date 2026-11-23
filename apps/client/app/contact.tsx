@@ -41,9 +41,9 @@ export default function Contact() {
 const styles = StyleSheet.create({
   card: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 24, gap: 8, borderWidth: 1, borderColor: colors.border, alignItems: 'flex-start', ...shadow.card },
   icon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.text },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.textSoft, lineHeight: 22, marginBottom: 6 },
   help: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 28, gap: 8, alignItems: 'flex-start' },
-  helpTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
+  helpTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   helpText: { color: colors.textSoft, marginBottom: 6 },
 });

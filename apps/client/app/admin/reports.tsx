@@ -94,9 +94,9 @@ export default function AdminReports() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, flexWrap: 'wrap' },
-  name: { fontWeight: '800', color: colors.text },
+  name: { fontWeight: '600', color: colors.text },
   muted: { color: colors.muted, fontSize: 13 },
-  total: { fontSize: 18, fontWeight: '800', color: colors.text },
+  total: { fontSize: 18, fontWeight: '700', color: colors.text },
   bar: { height: 6, borderRadius: 6, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 6, backgroundColor: colors.primary },
 });

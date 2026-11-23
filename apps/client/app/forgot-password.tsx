@@ -49,8 +49,8 @@ export default function ForgotPassword() {
 }
 
 const styles = StyleSheet.create({
-  link: { color: colors.primary, fontWeight: '800' },
+  link: { color: colors.primary, fontWeight: '600' },
   done: { gap: 6, backgroundColor: colors.successSoft, borderRadius: 12, padding: 16 },
-  doneTitle: { fontWeight: '800', color: colors.success, fontSize: 15 },
+  doneTitle: { fontWeight: '700', color: colors.success, fontSize: 15 },
   doneText: { color: colors.textSoft, lineHeight: 20 },
 });

@@ -37,7 +37,7 @@ function WebProfile() {
 
   return (
     <>
-      <DashHeader title="Profile & security" subtitle="Manage your details and password." />
+      <DashHeader title="Profile & security" />
       <Panel title="Your details">
         <View style={styles.who}>
           <Avatar name={user.name} size={56} />

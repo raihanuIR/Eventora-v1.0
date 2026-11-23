@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 15, color: colors.text, ...({ outlineStyle: 'none' } as any) },
   esc: { borderWidth: 1, borderColor: desk.line, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2 },
   escText: { fontSize: 11, color: colors.muted, fontWeight: '700' },
-  group: { fontSize: 11, fontWeight: '800', color: colors.muted, letterSpacing: 0.8, textTransform: 'uppercase', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  group: { fontSize: 11, fontWeight: '600', color: colors.muted, letterSpacing: 0.8, textTransform: 'uppercase', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 9 },
   itemActive: { backgroundColor: colors.primarySoft },
   label: { fontSize: 14, fontWeight: '700', color: colors.text },

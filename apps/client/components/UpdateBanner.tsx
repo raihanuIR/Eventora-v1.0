@@ -161,5 +161,5 @@ const styles = StyleSheet.create({
   progressTrack: { height: 4, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.28)', marginTop: 5, overflow: 'hidden' },
   progressFill: { height: 4, backgroundColor: '#fff', borderRadius: 4 },
   btn: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.sm },
-  btnText: { color: colors.ink, fontSize: 12, fontWeight: '800' },
+  btnText: { color: colors.ink, fontSize: 12, fontWeight: '700' },
 });

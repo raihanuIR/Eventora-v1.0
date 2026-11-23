@@ -105,8 +105,8 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
   icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, color: colors.muted },
-  title: { fontSize: 15, fontWeight: '800', color: colors.text, marginTop: 1 },
+  kicker: { fontSize: 10, fontWeight: '600', letterSpacing: 0.8, color: colors.muted },
+  title: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 1 },
   sub: { fontSize: 12, color: colors.muted, marginTop: 1 },
   pendingSub: { fontSize: 12, color: colors.warning, marginTop: 1 },
 });

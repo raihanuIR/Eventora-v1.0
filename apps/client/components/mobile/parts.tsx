@@ -43,16 +43,16 @@ export function EventRow({ event, onPress }: { event: EventSummary; onPress: () 
 
 const styles = StyleSheet.create({
   sec: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 26, marginBottom: 12 },
-  secTitle: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  secTitle: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.4 },
   secAction: { fontSize: 14, fontWeight: '700', color: colors.primary },
   row: { flexDirection: 'row', gap: 14, backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 12, padding: 10, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
   thumb: { width: 92, borderRadius: radius.md },
   dateChip: { position: 'absolute', left: 6, top: 6, backgroundColor: '#fff', borderRadius: 8, paddingVertical: 2, paddingHorizontal: 6, alignItems: 'center' },
-  dateDay: { fontSize: 14, fontWeight: '800', color: colors.text, lineHeight: 16 },
-  dateMonth: { fontSize: 8, fontWeight: '800', color: colors.primary, letterSpacing: 0.4 },
-  title: { fontSize: 15, fontWeight: '800', color: colors.text, lineHeight: 19 },
+  dateDay: { fontSize: 14, fontWeight: '700', color: colors.text, lineHeight: 16 },
+  dateMonth: { fontSize: 8, fontWeight: '700', color: colors.primary, letterSpacing: 0.4 },
+  title: { fontSize: 15, fontWeight: '700', color: colors.text, lineHeight: 19 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   meta: { fontSize: 12, color: colors.muted },
-  price: { fontSize: 15, fontWeight: '800', color: colors.text },
+  price: { fontSize: 15, fontWeight: '600', color: colors.text },
   from: { fontSize: 11, fontWeight: '600', color: colors.muted },
 });

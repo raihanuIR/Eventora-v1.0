@@ -43,7 +43,7 @@ function WebTickets() {
           icon={tab === 'upcoming' ? 'tag' : 'archive'}
           title={tab === 'upcoming' ? 'No upcoming tickets' : 'Nothing here yet'}
           text={tab === 'upcoming' ? 'When you book an event, your QR tickets will appear here.' : 'Used and past tickets will show up here.'}
-          action={tab === 'upcoming' ? <Button title="Find an event" onPress={() => router.push('/events')} /> : undefined}
+          action={tab === 'upcoming' ? <Button title="Browse events" onPress={() => router.push('/events')} /> : undefined}
         />
       )}
       <View style={{ gap: 28 }}>
@@ -59,7 +59,7 @@ function WebTickets() {
 }
 
 const styles = StyleSheet.create({
-  groupTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  groupTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   count: { color: colors.muted, fontWeight: '600' },
 });
 

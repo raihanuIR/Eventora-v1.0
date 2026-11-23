@@ -66,7 +66,7 @@ export function FeedbackBox({ ticket, name }: { ticket: Ticket; name?: string | 
 
 const styles = StyleSheet.create({
   box: { alignSelf: 'stretch', gap: 8, marginTop: 8, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt },
-  title: { fontSize: 13, fontWeight: '800', color: colors.text },
+  title: { fontSize: 13, fontWeight: '700', color: colors.text },
   stars: { flexDirection: 'row', gap: 6 },
   input: { minHeight: 56, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, backgroundColor: '#fff', padding: 10, fontSize: 13, color: colors.text, textAlignVertical: 'top' },
   error: { color: colors.danger, fontSize: 12 },

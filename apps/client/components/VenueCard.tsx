@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
   },
   hover: { ...shadow.lift, transform: [{ translateY: -4 }] } as any,
   overlay: { position: 'absolute', left: 16, right: 16, bottom: 14, gap: 3 },
-  name: { color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  name: { color: '#fff', fontSize: 20, fontWeight: '600', letterSpacing: -0.3 },
   sub: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
   body: { padding: 14, gap: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },

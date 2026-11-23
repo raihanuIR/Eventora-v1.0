@@ -83,10 +83,10 @@ export default function OrganizerPayouts() {
 
 const styles = StyleSheet.create({
   note: { fontSize: 13, color: colors.textSoft, lineHeight: 20 },
-  bold: { fontWeight: '800', color: colors.text },
+  bold: { fontWeight: '600', color: colors.text },
   muted: { color: colors.muted, fontSize: 13 },
-  name: { fontWeight: '800', color: colors.text, fontSize: 14 },
-  amount: { fontWeight: '800', color: colors.success, fontSize: 16 },
+  name: { fontWeight: '600', color: colors.text, fontSize: 14 },
+  amount: { fontWeight: '700', color: colors.success, fontSize: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, flexWrap: 'wrap' },
   border: { borderTopWidth: 1, borderTopColor: colors.border },
 });

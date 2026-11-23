@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   deskInputRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.primary, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
   deskInput: { flex: 1, fontSize: 18, fontWeight: '600', color: colors.text, paddingVertical: 8 },
   deskResult: { flex: 1, minHeight: 280, borderRadius: radius.xl, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
-  deskResultTitle: { fontSize: 44, fontWeight: '800', color: '#fff', letterSpacing: -0.5, textAlign: 'center' },
+  deskResultTitle: { fontSize: 44, fontWeight: '700', color: '#fff', letterSpacing: -0.5, textAlign: 'center' },
   deskResultText: { fontSize: 20, color: '#fff', textAlign: 'center', maxWidth: 520, fontWeight: '600' },
   deskResultDetail: { fontSize: 16, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
   deskCode: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 6 },

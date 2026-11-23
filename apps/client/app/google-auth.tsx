@@ -62,6 +62,6 @@ export default function GoogleAuthCallback() {
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
   box: { alignItems: 'center', gap: 14, maxWidth: 320 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
   msg: { fontSize: 14, color: colors.muted, textAlign: 'center' },
 });

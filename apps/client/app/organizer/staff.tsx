@@ -106,7 +106,7 @@ export default function StaffTeam() {
 
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  name: { fontWeight: '800', color: colors.text, fontSize: 14 },
+  name: { fontWeight: '600', color: colors.text, fontSize: 14 },
   sales: { fontSize: 12, fontWeight: '700', color: colors.textSoft, marginTop: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, flexWrap: 'wrap' },
   border: { borderTopWidth: 1, borderTopColor: colors.border },

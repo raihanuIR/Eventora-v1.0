@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   sec: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, gap: 12, backgroundColor: colors.surfaceAlt },
   secHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  secTitle: { fontWeight: '800', color: colors.text },
+  secTitle: { fontWeight: '700', color: colors.text },
   dot: { width: 12, height: 12, borderRadius: 4 },
   f: { flexGrow: 1, flexBasis: 120 },
-  total: { fontSize: 18, fontWeight: '800', color: colors.text },
+  total: { fontSize: 18, fontWeight: '700', color: colors.text },
 });

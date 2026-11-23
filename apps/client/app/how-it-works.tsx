@@ -52,9 +52,9 @@ export default function HowItWorks() {
 const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 22, borderWidth: 1, borderColor: colors.border, ...shadow.card },
   num: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  numText: { color: '#fff', fontWeight: '800', fontSize: 18 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.text },
+  numText: { color: '#fff', fontWeight: '600', fontSize: 18 },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, lineHeight: 23, color: colors.muted },
   icon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  ctaTitle: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.6, textAlign: 'center' },
+  ctaTitle: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.6, textAlign: 'center' },
 });

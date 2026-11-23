@@ -815,7 +815,7 @@ export function Venue3DPreview({
 const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  heading: { fontSize: 16, fontWeight: '800', color: colors.text },
+  heading: { fontSize: 16, fontWeight: '700', color: colors.text },
   sub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   presets: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   presetBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },

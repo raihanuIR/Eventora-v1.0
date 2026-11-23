@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.border, gap: 12 },
   row: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   editBox: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 10 },
-  name: { fontSize: 16, fontWeight: '800', color: colors.text },
+  name: { fontSize: 16, fontWeight: '600', color: colors.text },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   muted: { fontSize: 13, color: colors.muted },
 });

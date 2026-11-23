@@ -5,12 +5,15 @@ import {
 import { colors, radius, shadow } from '../lib/theme';
 import { Icon, IconName } from './Icon';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark' | 'light';
+// Three levels: primary (coral, one per screen), secondary (white with a border), quiet (text only).
+// `ghost` is the old name for secondary and renders the same, so existing screens keep working.
+type Variant = 'primary' | 'secondary' | 'quiet' | 'ghost' | 'danger' | 'dark' | 'light';
 
 const variantStyle: Record<Variant, { bg: string; hover: string; border: string; text: string }> = {
   primary: { bg: colors.primary, hover: colors.primaryDark, border: colors.primary, text: '#fff' },
-  secondary: { bg: colors.primarySoft, hover: '#fecdd3', border: colors.primarySoft, text: colors.primary },
+  secondary: { bg: colors.surface, hover: colors.surfaceAlt, border: colors.border, text: colors.text },
   ghost: { bg: colors.surface, hover: colors.surfaceAlt, border: colors.border, text: colors.text },
+  quiet: { bg: 'transparent', hover: colors.surfaceAlt, border: 'transparent', text: colors.textSoft },
   danger: { bg: colors.danger, hover: '#b91c1c', border: colors.danger, text: '#fff' },
   dark: { bg: colors.ink, hover: '#27272a', border: colors.ink, text: '#fff' },
   light: { bg: '#fff', hover: '#f4f4f6', border: '#fff', text: colors.ink },
@@ -24,6 +27,9 @@ export function Button({
 }) {
   const v = variantStyle[variant];
   const fs = size === 'sm' ? 13 : size === 'lg' ? 16 : 15;
+  // A disabled button is plainly grey, never a pale version of its colour (which looks like it is loading).
+  const off = !!disabled && !loading;
+  const textColor = off ? '#a1a1aa' : v.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,20 +40,21 @@ export function Button({
         size === 'sm' && styles.btnSm,
         size === 'lg' && styles.btnLg,
         { backgroundColor: v.bg, borderColor: v.border },
-        hovered && { backgroundColor: v.hover },
-        pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
-        (disabled || loading) && { opacity: 0.45 },
+        hovered && !off && { backgroundColor: v.hover },
+        pressed && !off && { opacity: 0.88, transform: [{ scale: 0.985 }] },
+        off && { backgroundColor: variant === 'quiet' ? 'transparent' : '#ececf0', borderColor: variant === 'quiet' ? 'transparent' : '#e4e4e7' },
+        loading && { opacity: 0.7 },
         Platform.OS === 'web' && ({ transitionProperty: 'background-color, opacity, transform', transitionDuration: '140ms', cursor: disabled ? 'not-allowed' : 'pointer' } as any),
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={v.text} />
+        <ActivityIndicator color={textColor} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {icon ? <Icon name={icon} size={fs + 2} color={v.text} /> : null}
-          <Text style={[styles.btnText, { fontSize: fs, color: v.text }]}>{title}</Text>
-          {iconRight ? <Icon name={iconRight} size={fs + 2} color={v.text} /> : null}
+          {icon ? <Icon name={icon} size={fs + 2} color={textColor} /> : null}
+          <Text style={[styles.btnText, { fontSize: fs, color: textColor }]}>{title}</Text>
+          {iconRight ? <Icon name={iconRight} size={fs + 2} color={textColor} /> : null}
         </View>
       )}
     </Pressable>
@@ -75,8 +82,9 @@ export function Input(props: TextInputProps & { label?: string; icon?: IconName;
   );
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: any }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+/** Flat bordered card for lists and content. Pass `raised` for something that floats (a summary panel, a modal). */
+export function Card({ children, style, raised = false }: { children: React.ReactNode; style?: any; raised?: boolean }) {
+  return <View style={[styles.card, raised && shadow.lift, style]}>{children}</View>;
 }
 
 export function ErrorText({ children }: { children?: string | null }) {
@@ -148,7 +156,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.42 }}>{name.slice(0, 1).toUpperCase()}</Text>
+      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.42 }}>{name.slice(0, 1).toUpperCase()}</Text>
     </View>
   );
 }
@@ -175,8 +183,8 @@ export const styles = StyleSheet.create({
   },
   btnSm: { paddingVertical: 7, paddingHorizontal: 12, minHeight: 36, borderRadius: radius.sm },
   btnLg: { paddingVertical: 15, paddingHorizontal: 24, minHeight: 54, borderRadius: radius.lg },
-  btnText: { fontWeight: '700' },
-  label: { color: colors.textSoft, fontWeight: '600', fontSize: 13 },
+  btnText: { fontWeight: '600' },
+  label: { color: colors.textSoft, fontWeight: '500', fontSize: 13 },
   hint: { color: colors.muted, fontSize: 12 },
   inputWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface,
@@ -185,11 +193,11 @@ export const styles = StyleSheet.create({
   input: { flex: 1, color: colors.text, paddingVertical: 13, fontSize: 15 },
   card: {
     backgroundColor: colors.surface, borderRadius: radius.lg, padding: 20,
-    borderWidth: 1, borderColor: colors.border, ...shadow.card,
+    borderWidth: 1, borderColor: colors.border,
   },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerSoft, padding: 12, borderRadius: radius.md },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  badgeText: { fontSize: 12, fontWeight: '700' },
+  badgeText: { fontSize: 12, fontWeight: '600' },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 9,
     borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
@@ -201,6 +209,6 @@ export const styles = StyleSheet.create({
   segText: { fontSize: 13, fontWeight: '700', color: colors.muted },
   empty: { alignItems: 'center', gap: 6, paddingVertical: 56, paddingHorizontal: 16 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   emptyText: { color: colors.muted, textAlign: 'center', maxWidth: 380, lineHeight: 21 },
 });

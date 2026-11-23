@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { EventSeat } from '@eventora/shared';
 import { formatMoney } from '../lib/format';
 import { colors, radius, seatState, tierColorFor } from '../lib/theme';
+import { Icon } from './Icon';
 
 const SEAT = 28;
 const GAP = 6;
@@ -77,8 +78,8 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
             <LegendItem key={type} color={tierColorFor(type)} label={`${type} · ${formatMoney(price)}`} />
           ))}
           <LegendItem color={seatState.SELECTED} label="Selected" />
-          <LegendItem color={seatState.HELD} label="Held" />
-          <LegendItem color={seatState.BOOKED} label="Taken" />
+          <LegendItem color={seatState.HELD} label="Held" mark="clock" />
+          <LegendItem color={seatState.BOOKED} label="Taken" mark="x" />
         </View>
         <View style={styles.zoom}>
           <ZoomBtn label="−" onPress={() => setZoom((z) => clamp(z - 0.2))} />
@@ -115,6 +116,12 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
                   {isSel && (
                     <Path d={`M${x + 8} ${y + 14.5} l4.5 4.5 l8 -9`} stroke="#fff" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   )}
+                  {seat.status === 'HELD' && !isSel && (
+                    <>
+                      <Circle cx={x + 14} cy={y + 14} r={6.5} stroke="#fff" strokeWidth={1.8} fill="none" />
+                      <Path d={`M${x + 14} ${y + 10.5} v3.8 l2.6 1.6`} stroke="#fff" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </>
+                  )}
                   {seat.status === 'BOOKED' && !isSel && (
                     <Path d={`M${x + 9} ${y + 9} l10 10 M${x + 19} ${y + 9} l-10 10`} stroke="#fff" strokeWidth={2} strokeLinecap="round" />
                   )}
@@ -137,10 +144,12 @@ export function SeatMap({ seats, selected, onToggle, height = 460 }: Props) {
 
 const clamp = (z: number) => Math.min(2.5, Math.max(0.6, z));
 
-function LegendItem({ color, label }: { color: string; label: string }) {
+function LegendItem({ color, label, mark }: { color: string; label: string; mark?: 'clock' | 'x' }) {
   return (
     <View style={styles.legendItem}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
+      <View style={[styles.dot, { backgroundColor: color, alignItems: 'center', justifyContent: 'center' }]}>
+        {mark ? <Icon name={mark} size={9} color="#fff" /> : null}
+      </View>
       <Text style={styles.legendText}>{label}</Text>
     </View>
   );

@@ -68,13 +68,13 @@ export default function About() {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
+  h2: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.6 },
   p: { fontSize: 17, lineHeight: 28, color: colors.textSoft },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 24, gap: 8, borderWidth: 1, borderColor: colors.border, flex: 1, ...shadow.card },
   cardIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  cardTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  cardTitle: { fontSize: 18, fontWeight: '600', color: colors.text },
   cardText: { fontSize: 15, color: colors.muted, lineHeight: 23 },
   member: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border },
-  memberName: { fontWeight: '800', color: colors.text, textAlign: 'center' },
+  memberName: { fontWeight: '600', color: colors.text, textAlign: 'center' },
   memberRole: { fontSize: 12, color: colors.muted },
 });

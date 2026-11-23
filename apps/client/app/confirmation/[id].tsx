@@ -79,12 +79,12 @@ export default function Confirmation() {
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 8, paddingVertical: 24, marginBottom: 12, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 20 },
   check: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' },
-  checkText: { color: colors.success, fontSize: 34, fontWeight: '800' },
-  title: { fontSize: 30, fontWeight: '800', color: colors.text, textAlign: 'center', letterSpacing: -0.5 },
+  checkText: { color: colors.success, fontSize: 34, fontWeight: '700' },
+  title: { fontSize: 30, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.5 },
   sub: { color: colors.muted, textAlign: 'center', maxWidth: 520, lineHeight: 21 },
   when: { color: colors.textSoft, fontWeight: '600', textAlign: 'center' },
   whenRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 },
-  h2: { fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 20 },
+  h2: { fontSize: 20, fontWeight: '700', color: colors.text, marginTop: 20 },
   muted: { color: colors.muted, fontSize: 13, marginTop: 2 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 24, marginBottom: 8 },
 });

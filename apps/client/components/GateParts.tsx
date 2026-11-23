@@ -124,7 +124,7 @@ export function MuteButton({ muted, onPress, light = false }: { muted: boolean; 
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill as object, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, zIndex: 50 },
-  bigWord: { color: '#fff', fontSize: 48, fontWeight: '800', letterSpacing: -1, textAlign: 'center', alignSelf: 'stretch' },
+  bigWord: { color: '#fff', fontSize: 48, fontWeight: '600', letterSpacing: -1, textAlign: 'center', alignSelf: 'stretch' },
   sub: { color: '#fff', fontSize: 22, fontWeight: '600', textAlign: 'center', alignSelf: 'stretch' },
   detail: { color: 'rgba(255,255,255,0.92)', fontSize: 17, textAlign: 'center', alignSelf: 'stretch' },
   hint: { marginTop: 22, color: 'rgba(255,255,255,0.85)', fontSize: 14, textAlign: 'center' },
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   eventTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   eventMeta: { fontSize: 13, color: colors.muted, marginTop: 2 },
   liveChip: { backgroundColor: colors.dangerSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  liveText: { color: colors.danger, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  liveText: { color: colors.danger, fontSize: 11, fontWeight: '600', letterSpacing: 0.6 },
   chip: { maxWidth: 220, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10 },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipTitle: { fontSize: 14, fontWeight: '600', color: colors.text },

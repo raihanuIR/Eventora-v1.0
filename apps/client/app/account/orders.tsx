@@ -40,7 +40,7 @@ function WebOrders() {
 
   return (
     <>
-      <DashHeader title="Orders" subtitle="Everything you have booked." action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
+      <DashHeader title="Orders" subtitle={orders ? `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}` : undefined} action={<Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />} />
       <Segmented<Filter>
         value={filter}
         onChange={setFilter}
@@ -58,7 +58,7 @@ function WebOrders() {
           icon="shopping-bag"
           title={filter === 'ALL' ? 'No orders yet' : 'No matching orders'}
           text={filter === 'ALL' ? 'Your bookings will be listed here.' : 'Try another status filter.'}
-          action={filter === 'ALL' ? <Button title="Find an event" onPress={() => router.push('/events')} /> : <Button title="Show all" variant="secondary" onPress={() => setFilter('ALL')} />}
+          action={filter === 'ALL' ? <Button title="Find events" onPress={() => router.push('/events')} /> : <Button title="Show all" variant="secondary" onPress={() => setFilter('ALL')} />}
         />
       )}
       <View style={{ gap: 12 }}>
@@ -83,9 +83,9 @@ function WebOrders() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, borderWidth: 1, borderColor: colors.border },
-  name: { fontSize: 16, fontWeight: '800', color: colors.text },
+  name: { fontSize: 16, fontWeight: '600', color: colors.text },
   muted: { fontSize: 13, color: colors.muted },
-  total: { fontSize: 16, fontWeight: '800', color: colors.text },
+  total: { fontSize: 16, fontWeight: '700', color: colors.text },
 });
 
 // switcher: each interface (website / mobile app / desktop software) has its own screen

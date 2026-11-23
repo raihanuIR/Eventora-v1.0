@@ -55,7 +55,7 @@ export function PageHero({
       <View style={{ backgroundColor: colors.bg }}>
         <AppBar title="" back={!!crumbs && crumbs.length > 1} />
         <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
-          <Text style={{ fontSize: 30, fontWeight: '800', color: colors.text, letterSpacing: -0.8 }}>{title}</Text>
+          <Text style={{ fontSize: 30, fontWeight: '700', color: colors.text, letterSpacing: -0.8 }}>{title}</Text>
           {subtitle ? <Text style={{ fontSize: 14, color: colors.muted, marginTop: 4 }}>{subtitle}</Text> : null}
           {children}
         </View>
@@ -65,7 +65,7 @@ export function PageHero({
   if (mode === 'desktop') {
     return (
       <View style={{ backgroundColor: desk.pane, borderBottomWidth: 1, borderBottomColor: desk.line, paddingHorizontal: 24, paddingVertical: 16, gap: 2 }}>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.4 }}>{title}</Text>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.4 }}>{title}</Text>
         {subtitle ? <Text style={{ fontSize: 13, color: colors.muted }}>{subtitle}</Text> : null}
         {children}
       </View>
@@ -180,15 +180,15 @@ export function SiteFooter() {
 }
 
 const styles = StyleSheet.create({
-  heroTitle: { color: '#fff', fontSize: 42, fontWeight: '800', letterSpacing: -1 },
+  heroTitle: { color: '#fff', fontSize: 42, fontWeight: '700', letterSpacing: -1 },
   heroSub: { color: 'rgba(255,255,255,0.8)', fontSize: 17, lineHeight: 26, maxWidth: 640 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 22, gap: 12 },
-  sectionTitle: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  sectionTitle: { color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
   sectionSub: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   footer: { backgroundColor: colors.ink, paddingTop: 48, paddingBottom: 24, marginTop: 24 },
   footCols: { flexDirection: 'row', gap: 32 },
   footCol: { flex: 1, gap: 10 },
-  footBrand: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  footBrand: { color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   footText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, lineHeight: 22, maxWidth: 340 },
   footHead: { color: '#fff', fontWeight: '700', fontSize: 14, marginBottom: 2 },
   footLink: { color: 'rgba(255,255,255,0.6)', fontSize: 14 },

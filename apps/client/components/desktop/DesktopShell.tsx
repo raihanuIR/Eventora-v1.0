@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   title: { height: desk.titlebarHeight, backgroundColor: desk.titlebar, flexDirection: 'row', alignItems: 'center', paddingLeft: 14 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 200 },
   logo: { width: 26, height: 26, borderRadius: 7, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandText: { color: '#fff', fontWeight: '800', fontSize: 15, letterSpacing: -0.2 },
+  brandText: { color: '#fff', fontWeight: '700', fontSize: 15, letterSpacing: -0.2 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 560, maxWidth: '100%', height: 36, borderRadius: 10, paddingHorizontal: 14, backgroundColor: desk.chromeInput, borderWidth: 1, borderColor: desk.chromeBorder },
   searchText: { flex: 1, color: desk.sidebarText, fontSize: 14 },
   key: { borderWidth: 1, borderColor: '#3a3a46', borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 },
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   signinText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
   side: { backgroundColor: desk.sidebar, borderRightWidth: 1, borderRightColor: desk.chromeBorder },
-  secTitle: { color: desk.sidebarMuted, fontSize: 11, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase', paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6 },
+  secTitle: { color: desk.sidebarMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase', paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 8, paddingHorizontal: 12, height: 38, borderRadius: radius.sm, position: 'relative' },
   itemText: { color: desk.sidebarText, fontSize: 14, fontWeight: '600' },
   bar: { position: 'absolute', left: -8, top: 8, bottom: 8, width: 3, borderRadius: 2, backgroundColor: colors.primary },

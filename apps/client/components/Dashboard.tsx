@@ -101,13 +101,16 @@ export function DashHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export function StatCard({ icon, label, value, hint, tone = 'primary', onPress }: { icon: IconName; label: string; value: string; hint?: string; tone?: 'primary' | 'success' | 'warning' | 'accent'; onPress?: () => void }) {
-  const t = { primary: [colors.primarySoft, colors.primary], success: [colors.successSoft, colors.success], warning: [colors.warningSoft, colors.warning], accent: ['#ffe4ee', colors.accent] }[tone];
+/**
+ * A number with its label above it. No icon square: icons are for navigation cards. `trend` (for example
+ * "+3 vs last week") shows only when the screen has the data for it.
+ */
+export function StatCard({ label, value, hint, trend, onPress }: { icon?: IconName; label: string; value: string; hint?: string; tone?: 'primary' | 'success' | 'warning' | 'accent'; trend?: { text: string; up?: boolean }; onPress?: () => void }) {
   const body = (
     <>
-      <View style={[styles.statIcon, { backgroundColor: t[0] }]}><Icon name={icon} size={20} color={t[1]} /></View>
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
+      {trend ? <Text style={[styles.statHint, { color: trend.up === false ? colors.danger : colors.success, fontWeight: '600' }]}>{trend.up === false ? '▼' : '▲'} {trend.text}</Text> : null}
       {hint ? <Text style={styles.statHint}>{hint}</Text> : null}
     </>
   );
@@ -141,20 +144,19 @@ export function Panel({ title, action, children, pad = true }: { title?: string;
 
 const styles = StyleSheet.create({
   side: { width: 250, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 2, ...shadow.card, ...({ position: 'sticky', top: 88 } as any) },
-  sideTitle: { fontSize: 18, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  sideTitle: { fontSize: 18, fontWeight: '700', color: colors.text, letterSpacing: -0.3 },
   sideSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 11, borderRadius: radius.md },
-  itemText: { fontWeight: '700', color: colors.textSoft, fontSize: 14 },
+  itemText: { fontWeight: '600', color: colors.textSoft, fontSize: 14 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  pillText: { fontWeight: '700', fontSize: 13, color: colors.textSoft },
+  pillText: { fontWeight: '600', fontSize: 13, color: colors.textSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  h1: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
+  h1: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.6 },
   sub: { fontSize: 15, color: colors.muted },
-  stat: { flexGrow: 1, flexBasis: 200, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 18, gap: 4, ...shadow.card },
-  statIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  statLabel: { fontSize: 13, color: colors.muted, fontWeight: '600' },
+  stat: { flexGrow: 1, flexBasis: 200, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
+  statLabel: { fontSize: 13, color: colors.muted, fontWeight: '500' },
   statValue: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
   statHint: { fontSize: 12, color: colors.muted },
   panelHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  panelTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  panelTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
 });

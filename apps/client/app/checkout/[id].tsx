@@ -123,7 +123,7 @@ function WebCheckout() {
         <View style={[styles.timer, urgent && { backgroundColor: colors.dangerSoft }]}>
           <Icon name={urgent ? 'alert-triangle' : 'clock'} size={20} color={urgent ? colors.danger : colors.warning} />
           <Text style={[styles.timerText, urgent && { color: colors.danger }]}>
-            Seats held for <Text style={{ fontWeight: '800' }}>{formatMmSs(left ?? 0)}</Text>. Complete payment before the timer runs out.
+            Seats held for <Text style={{ fontWeight: '700' }}>{formatMmSs(left ?? 0)}</Text>. Complete payment before the timer runs out.
           </Text>
         </View>
 
@@ -176,8 +176,8 @@ function WebCheckout() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.5, marginBottom: 12 },
-  h2: { fontSize: 18, fontWeight: '800', color: colors.text },
+  title: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.5, marginBottom: 12 },
+  h2: { fontSize: 18, fontWeight: '700', color: colors.text },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   value: { color: colors.text, fontWeight: '700', fontSize: 14 },
   timer: { flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: colors.warningSoft, padding: 14, borderRadius: radius.md },
@@ -186,11 +186,11 @@ const styles = StyleSheet.create({
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   dot: { width: 12, height: 12, borderRadius: 4 },
   divider: { height: 1, backgroundColor: colors.border },
-  totalLabel: { fontWeight: '800', color: colors.text, fontSize: 16 },
+  totalLabel: { fontWeight: '700', color: colors.text, fontSize: 16 },
   totalValue: { fontWeight: '800', color: colors.text, fontSize: 26 },
   method: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: radius.md, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primarySoft },
   sandbox: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, borderRadius: radius.md, padding: 12, gap: 2 },
-  sandboxTitle: { fontWeight: '800', color: colors.textSoft, fontSize: 13 },
+  sandboxTitle: { fontWeight: '600', color: colors.textSoft, fontSize: 13 },
 });
 
 // switcher: the Android app has its own checkout screen

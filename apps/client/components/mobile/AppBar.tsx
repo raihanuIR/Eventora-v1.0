@@ -38,8 +38,8 @@ export function LargeTitle({ title, subtitle, right }: { title: string; subtitle
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', height: 56, paddingHorizontal: 8, backgroundColor: colors.bg },
   btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', color: colors.text },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: colors.text },
   large: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
-  largeText: { fontSize: 30, fontWeight: '800', color: colors.text, letterSpacing: -0.8 },
+  largeText: { fontSize: 30, fontWeight: '600', color: colors.text, letterSpacing: -0.8 },
   sub: { fontSize: 14, color: colors.muted, marginTop: 2 },
 });

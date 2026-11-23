@@ -92,7 +92,7 @@ export default function AdminBookings() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, flexWrap: 'wrap' },
-  name: { fontWeight: '800', color: colors.text },
+  name: { fontWeight: '600', color: colors.text },
   muted: { color: colors.muted, fontSize: 13 },
-  total: { fontWeight: '800', color: colors.text },
+  total: { fontWeight: '700', color: colors.text },
 });

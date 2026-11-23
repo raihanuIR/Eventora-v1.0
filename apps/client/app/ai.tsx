@@ -79,7 +79,7 @@ function RichText({ text, isUser }: { text: string; isUser: boolean }) {
       {parts.map((part, idx) => {
         if (part.startsWith('**') && part.endsWith('**')) {
           return (
-            <Text key={idx} style={{ fontWeight: '800' }}>
+            <Text key={idx} style={{ fontWeight: '700' }}>
               {part.slice(2, -2)}
             </Text>
           );
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   topTitle: {
     fontSize: 15.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
     letterSpacing: -0.2,
   },
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
     letterSpacing: -0.5,
     textAlign: 'center',
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
   },
   promptTitle: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
   },
   promptSub: {
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
   },
   evTitle: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
   },
   evMeta: {
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
   },
   evPrice: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: colors.primary,
     marginTop: 1,
   },

@@ -162,7 +162,7 @@ export default function DesktopVenues({ venueId }: { venueId?: number }) {
 const styles = StyleSheet.create({
   list: { width: 320, backgroundColor: desk.pane, borderRightWidth: 1, borderRightColor: desk.line },
   listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
-  listTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  listTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   count: { fontSize: 12, color: colors.muted, fontWeight: '700', backgroundColor: desk.workspace, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 10, height: 32, borderRadius: radius.sm, backgroundColor: desk.workspace, borderWidth: 1, borderColor: desk.line },
   searchInput: { flex: 1, fontSize: 13, color: colors.text, ...({ outlineStyle: 'none' } as any) },
@@ -177,13 +177,13 @@ const styles = StyleSheet.create({
   empty: { padding: 24, textAlign: 'center', color: colors.muted, fontSize: 13 },
 
   vHead: { flexDirection: 'row', gap: 16, alignItems: 'center', backgroundColor: desk.pane, borderWidth: 1, borderColor: desk.line, borderRadius: radius.lg, padding: 14 },
-  vTitle: { fontSize: 22, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  vTitle: { fontSize: 22, fontWeight: '600', color: colors.text, letterSpacing: -0.4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   meta: { fontSize: 13, color: colors.muted },
   cap: { fontSize: 13, fontWeight: '700', color: colors.primary },
   grid: { flexDirection: 'row', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' },
   card: { flex: 1, minWidth: 280, backgroundColor: desk.pane, borderWidth: 1, borderColor: desk.line, borderRadius: radius.lg, padding: 18, gap: 10 },
-  h2: { fontSize: 15, fontWeight: '800', color: colors.text },
+  h2: { fontSize: 15, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, lineHeight: 22, color: colors.textSoft },
   secRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderTopWidth: 1, borderTopColor: desk.line },
   dot: { width: 10, height: 10, borderRadius: 3 },
@@ -192,6 +192,6 @@ const styles = StyleSheet.create({
   secSeats: { fontSize: 12, fontWeight: '700', color: colors.textSoft, minWidth: 36, textAlign: 'right' },
   evRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 10, borderRadius: radius.sm, borderTopWidth: 1, borderTopColor: desk.line },
   dateBox: { width: 38, alignItems: 'center', backgroundColor: desk.workspace, borderRadius: 8, paddingVertical: 4 },
-  dateDay: { fontSize: 15, fontWeight: '800', color: colors.text, lineHeight: 17 },
-  dateMonth: { fontSize: 9, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 },
+  dateDay: { fontSize: 15, fontWeight: '700', color: colors.text, lineHeight: 17 },
+  dateMonth: { fontSize: 9, fontWeight: '700', color: colors.primary, letterSpacing: 0.5 },
 });

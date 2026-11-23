@@ -46,7 +46,7 @@ function WebRoles() {
 
   return (
     <>
-      <DashHeader title="Roles & invitations" subtitle="Apply for a bigger role, or answer an invitation." />
+      <DashHeader title="Roles & invitations" />
       <ErrorText>{error}</ErrorText>
       <SuccessText>{ok}</SuccessText>
 
@@ -139,13 +139,13 @@ export default function RolesRoute() {
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   small: { color: colors.muted, fontSize: 12 },
-  title: { fontWeight: '800', color: colors.text, fontSize: 15 },
+  title: { fontWeight: '700', color: colors.text, fontSize: 15 },
   quote: { color: colors.textSoft, fontStyle: 'italic', fontSize: 14 },
   roleRow: { gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, backgroundColor: colors.surfaceAlt },
   iconBox: { width: 42, height: 42, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   pending: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: 14 },
-  pendingTitle: { fontWeight: '800', color: colors.warning },
+  pendingTitle: { fontWeight: '600', color: colors.warning },
   pendingText: { color: colors.warning, fontSize: 13 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
 });

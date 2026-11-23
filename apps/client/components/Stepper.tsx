@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 18 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  dotText: { fontSize: 12, fontWeight: '800', color: colors.muted },
+  dotText: { fontSize: 12, fontWeight: '700', color: colors.muted },
   label: { fontSize: 14, fontWeight: '700', color: colors.muted },
   line: { flex: 1, height: 2, backgroundColor: colors.border, minWidth: 12 },
 });

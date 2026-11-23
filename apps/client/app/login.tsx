@@ -69,7 +69,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   switch: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   switchText: { color: colors.muted },
-  switchLink: { color: colors.primary, fontWeight: '800' },
+  switchLink: { color: colors.primary, fontWeight: '600' },
   demo: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 16, gap: 10, marginTop: 4 },
   demoTitle: { fontSize: 12, fontWeight: '700', color: colors.muted },
 });

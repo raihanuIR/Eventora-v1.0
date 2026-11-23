@@ -121,7 +121,7 @@ export default function MobileSeats({ eventId }: { eventId: number }) {
 
 const styles = StyleSheet.create({
   sub: { paddingHorizontal: 20, paddingBottom: 10, gap: 2 },
-  subTitle: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  subTitle: { fontSize: 20, fontWeight: '600', color: colors.text, letterSpacing: -0.4 },
   subText: { fontSize: 13, color: colors.muted },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, ...shadow.lift },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 12 },
@@ -129,10 +129,10 @@ const styles = StyleSheet.create({
   hintText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surfaceAlt, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.pill },
   dot: { width: 10, height: 10, borderRadius: 4 },
-  chipText: { fontWeight: '800', color: colors.text, fontSize: 13 },
+  chipText: { fontWeight: '600', color: colors.text, fontSize: 13 },
   chipPrice: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   cta: { flexDirection: 'row', alignItems: 'center' },
   count: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  total: { fontSize: 24, fontWeight: '800', color: colors.text },
+  total: { fontSize: 24, fontWeight: '700', color: colors.text },
   note: { textAlign: 'center', fontSize: 11, color: colors.muted, marginTop: 8 },
 });

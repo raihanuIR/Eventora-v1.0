@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
+import { copyOrShare, eventUrl } from '../../../lib/share';
 import { formatDate, formatMoney, formatTime, seatLabel } from '../../../lib/format';
 import { CATEGORIES, colors, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../../components/Dashboard';
@@ -24,6 +25,12 @@ export default function ManageEvent() {
   const [imageUrl, setImageUrl] = useState('');
   const [attendeeQ, setAttendeeQ] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
+  const copyLink = async () => {
+    const r = await copyOrShare(eventUrl(Number(id)), e?.title);
+    setLinkNote(r === 'copied' ? 'Link copied' : r === 'shared' ? null : 'Could not copy');
+    setTimeout(() => setLinkNote(null), 2500);
+  };
 
   const load = useCallback(() => {
     api.manageEvent(Number(id)).then((d) => {
@@ -115,7 +122,7 @@ export default function ManageEvent() {
             <Text style={[styles.name, { flex: 1 }]}>{t.seat_type}</Text>
             <Text style={styles.cell}>{formatMoney(t.price)}</Text>
             <Text style={styles.cell}>{t.sold}/{t.total}</Text>
-            <Text style={[styles.cell, { fontWeight: '800', color: colors.text }]}>{formatMoney(t.revenue)}</Text>
+            <Text style={[styles.cell, { fontWeight: '700', color: colors.text }]}>{formatMoney(t.revenue)}</Text>
           </View>
         ))}
       </Panel>
@@ -131,7 +138,15 @@ export default function ManageEvent() {
           </View>
         )}
         {attendees.length === 0 ? (
-          <Text style={styles.empty}>{(e.attendees ?? []).length === 0 ? 'No attendees yet.' : 'No attendees match your search.'}</Text>
+          (e.attendees ?? []).length === 0 ? (
+            <EmptyState
+              icon="users"
+              title="No attendees yet. Share your event to get the first booking."
+              action={<Button title={linkNote ?? 'Copy event link'} icon="link" variant="secondary" onPress={copyLink} />}
+            />
+          ) : (
+            <Text style={styles.empty}>No attendees match your search.</Text>
+          )
         ) : (
           attendees.slice(0, 50).map((a: any) => (
             <View key={a.ticket_id} style={styles.trow}>

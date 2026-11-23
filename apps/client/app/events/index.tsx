@@ -134,7 +134,7 @@ function WebEvents() {
 
 const styles = StyleSheet.create({
   filters: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 18, gap: 20, ...shadow.card },
-  groupTitle: { fontSize: 12, fontWeight: '800', color: colors.muted, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 2 },
+  groupTitle: { fontSize: 12, fontWeight: '600', color: colors.muted, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 2 },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
   optText: { fontSize: 14, color: colors.textSoft, fontWeight: '500' },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },

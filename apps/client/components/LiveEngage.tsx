@@ -166,8 +166,8 @@ function QuestionRow({ q, manage, onUpvote, onAnswered, onHide, onWithdraw }: {
 }
 
 const styles = StyleSheet.create({
-  h2: { fontSize: 18, fontWeight: '800', color: colors.text },
-  h3: { fontSize: 15, fontWeight: '800', color: colors.text },
+  h2: { fontSize: 18, fontWeight: '700', color: colors.text },
+  h3: { fontSize: 15, fontWeight: '700', color: colors.text },
   muted: { color: colors.muted, fontSize: 13 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   option: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface },
@@ -177,6 +177,6 @@ const styles = StyleSheet.create({
   askRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   askInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: colors.text },
   vote: { alignItems: 'center', justifyContent: 'center', width: 44, paddingVertical: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt },
-  voteCount: { fontSize: 13, fontWeight: '800', color: colors.textSoft },
+  voteCount: { fontSize: 13, fontWeight: '600', color: colors.textSoft },
   qText: { fontSize: 14, color: colors.text, lineHeight: 20 },
 });

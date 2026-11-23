@@ -52,7 +52,7 @@ export function SponsorStrip({ sponsors }: { sponsors?: Sponsor[] | null }) {
 }
 
 const styles = StyleSheet.create({
-  tier: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.muted, textTransform: 'uppercase' },
+  tier: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, color: colors.muted, textTransform: 'uppercase' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   box: {
     height: 64,
@@ -65,5 +65,5 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   logo: { width: '100%', height: '100%' },
-  name: { fontSize: 13, fontWeight: '800', color: '#18181b', textAlign: 'center' },
+  name: { fontSize: 13, fontWeight: '600', color: '#18181b', textAlign: 'center' },
 });
