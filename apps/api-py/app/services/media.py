@@ -10,7 +10,9 @@ import httpx
 from ..config import settings
 
 MAX_LOGO_BYTES = 1_500_000
+MAX_IMAGE_BYTES = 2_000_000  # event covers and venue photos
 _FOLDER = "eventora/sponsors"
+FOLDERS = {"logo": "eventora/sponsors", "cover": "eventora/covers", "venue": "eventora/venues"}
 
 
 class MediaError(Exception):
@@ -38,7 +40,7 @@ def sniff_image(data: bytes) -> str | None:
     return None
 
 
-def decode_data_url(value: str) -> bytes:
+def decode_data_url(value: str, max_bytes: int = MAX_LOGO_BYTES) -> bytes:
     raw = value.split(",", 1)[1] if value.startswith("data:") and "," in value else value
     try:
         data = base64.b64decode(raw, validate=True)
@@ -46,26 +48,30 @@ def decode_data_url(value: str) -> bytes:
         raise MediaError("The image could not be read") from exc
     if not data:
         raise MediaError("The image is empty")
-    if len(data) > MAX_LOGO_BYTES:
-        raise MediaError("Logo is too large (max 1.5 MB)")
+    if len(data) > max_bytes:
+        raise MediaError(f"Image is too large (max {max_bytes / 1_000_000:g} MB)")
     if not sniff_image(data):
-        raise MediaError("Logo must be a PNG, JPG or WebP image")
+        raise MediaError("Image must be a PNG, JPG or WebP file")
     return data
 
 
 async def upload_logo(data: bytes) -> str:
+    return await upload_image(data, _FOLDER)
+
+
+async def upload_image(data: bytes, folder: str) -> str:
     creds = _parse(settings.cloudinary_url)
     if not creds:
-        raise MediaError("Logo upload is not configured. Paste an image link instead.")
+        raise MediaError("Image upload is not configured. Paste an image link instead.")
     api_key, api_secret, cloud = creds
     ts = str(int(time.time()))
-    to_sign = f"folder={_FOLDER}&timestamp={ts}{api_secret}"
+    to_sign = f"folder={folder}&timestamp={ts}{api_secret}"
     signature = hashlib.sha1(to_sign.encode()).hexdigest()  # Cloudinary's documented signing scheme
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             r = await client.post(
                 f"https://api.cloudinary.com/v1_1/{cloud}/image/upload",
-                data={"api_key": api_key, "timestamp": ts, "folder": _FOLDER, "signature": signature},
+                data={"api_key": api_key, "timestamp": ts, "folder": folder, "signature": signature},
                 files={"file": ("logo", data)},
             )
     except httpx.HTTPError as exc:

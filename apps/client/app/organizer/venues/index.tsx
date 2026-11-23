@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { colors, radius } from '../../../lib/theme';
+import { ImageUploadField } from '../../../components/ImageUploadField';
 import { Cover } from '../../../components/Cover';
 import { DashHeader } from '../../../components/Dashboard';
 import { Icon } from '../../../components/Icon';
@@ -120,7 +121,7 @@ export default function OrganizerVenues() {
                   <View style={{ flex: 2 }}><Input label="Address" value={address} onChangeText={setAddress} /></View>
                 </View>
                 <Input label="Description" value={description} onChangeText={setDescription} multiline style={{ minHeight: 70, textAlignVertical: 'top' }} />
-                <Input label="Photo URL" value={imageUrl} onChangeText={setImageUrl} placeholder="https://…" autoCapitalize="none" />
+                <ImageUploadField label="Venue photo" value={imageUrl} onChange={setImageUrl} kind="venue" />
                 <MapPinPicker latitude={pin?.lat} longitude={pin?.lng} onChange={(lat, lng) => setPin({ lat, lng })} onClear={() => setPin(null)} height={240} />
                 <Input label="Arrival notes (optional)" value={arrivalNotes} onChangeText={setArrivalNotes} maxLength={500} multiline style={{ minHeight: 60, textAlignVertical: 'top' }} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>

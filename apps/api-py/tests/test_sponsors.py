@@ -42,6 +42,7 @@ def test_decode_rejects_garbage_empty_huge_and_non_images():
         media.decode_data_url(_b64(b"<svg></svg>"))
     with pytest.raises(media.MediaError, match="too large"):
         media.decode_data_url(_b64(PNG + b"\x00" * media.MAX_LOGO_BYTES))
+    assert media.decode_data_url(_b64(PNG + b"\x00" * 1_600_000), max_bytes=media.MAX_IMAGE_BYTES)  # covers may be larger
     assert media.decode_data_url(_b64(PNG)) == PNG
     assert media.decode_data_url(base64.b64encode(PNG).decode()) == PNG  # bare base64 also accepted
 

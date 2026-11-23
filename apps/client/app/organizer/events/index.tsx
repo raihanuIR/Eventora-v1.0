@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../../../lib/api';
+import { statusLabel, statusTone } from '../../../lib/eventStatus';
 import { formatDate, formatTime } from '../../../lib/format';
 import { colors, radius } from '../../../lib/theme';
 import { Cover } from '../../../components/Cover';
@@ -71,16 +72,27 @@ export default function OrganizerEvents() {
         {shown.map((e) => {
           const pct = e.total_seats ? Math.round((e.booked / e.total_seats) * 100) : 0;
           return (
-            <Pressable key={e.event_id} onPress={() => router.push(`/organizer/events/${e.event_id}`)} style={({ hovered }: any) => [styles.row, hovered && { borderColor: colors.primary }]}>
+            <View key={e.event_id} style={{ gap: 8 }}>
+            <Pressable onPress={() => router.push(`/organizer/events/${e.event_id}`)} style={({ hovered }: any) => [styles.row, hovered && { borderColor: colors.primary }]}>
               <Cover category={e.category} imageUrl={e.image_url} height={84} iconSize={26} style={{ width: 84, borderRadius: radius.md }} />
               <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
-                <Text style={styles.name} numberOfLines={1}>{e.title}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <Text style={styles.name} numberOfLines={1}>{e.title}</Text>
+                  {e.live ? <Badge label="Live now" tone="danger" icon="radio" /> : null}
+                </View>
                 <Text style={styles.muted}>{formatDate(String(e.event_date))} · {formatTime(e.start_time)} · {e.venue_name}</Text>
                 <View style={styles.bar}><View style={[styles.fill, { width: `${pct}%` }]} /></View>
                 <Text style={styles.muted}>{e.booked} of {e.total_seats} seats sold ({pct}%)</Text>
               </View>
-              <Badge label={e.status} tone={e.status === 'PUBLISHED' ? 'success' : e.status === 'CANCELLED' ? 'danger' : 'neutral'} />
+              <Badge label={statusLabel(e.status)} tone={statusTone(e.status)} />
             </Pressable>
+            {e.live ? (
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', paddingLeft: 4 }}>
+                <Button title="Scan tickets" icon="maximize" size="sm" variant="secondary" onPress={() => router.push('/staff')} />
+                <Button title="Live Q&A and polls" icon="message-circle" size="sm" variant="secondary" onPress={() => router.push(`/events/${e.event_id}/live`)} />
+              </View>
+            ) : null}
+            </View>
           );
         })}
       </View>

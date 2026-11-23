@@ -5,9 +5,11 @@ import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { copyOrShare, eventUrl } from '../../../lib/share';
 import { formatDate, formatMoney, formatTime, seatLabel } from '../../../lib/format';
-import { CATEGORIES, colors, tierColorFor } from '../../../lib/theme';
+import { CATEGORIES, colors, radius, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel, StatCard, StatRow } from '../../../components/Dashboard';
+import { NoSalesPanel, ShareKit } from '../../../components/SharePanel';
 import { SponsorsPanel } from '../../../components/SponsorsPanel';
+import { statusLabel, statusTone } from '../../../lib/eventStatus';
 import { Badge, Button, Chip, EmptyState, ErrorText, Input, SuccessText } from '../../../components/ui';
 
 export default function ManageEvent() {
@@ -98,22 +100,40 @@ export default function ManageEvent() {
         title={e.title}
         subtitle={`${formatDate(String(e.event_date))} · ${formatTime(e.start_time)} · ${e.venue?.name}`}
         action={<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Badge label={e.status} tone={e.status === 'PUBLISHED' ? 'success' : cancelled ? 'danger' : 'neutral'} />
-          <Button title="Refresh" size="sm" variant="ghost" icon="refresh-cw" onPress={load} />
-          {e.status === 'PUBLISHED' && <Button title="Live Q&A and polls" size="sm" variant="secondary" icon="message-circle" onPress={() => router.push(`/events/${e.event_id}/live`)} />}
+          <Badge label={statusLabel(e.status)} tone={statusTone(e.status)} />
+          {e.live ? <Badge label="Live now" tone="danger" icon="radio" /> : null}
+          <Button title="Refresh" size="sm" variant="quiet" icon="refresh-cw" onPress={load} />
+          {e.status === 'PUBLISHED' && !e.live && <Button title="Live Q&A and polls" size="sm" variant="secondary" icon="message-circle" onPress={() => router.push(`/events/${e.event_id}/live`)} />}
           <Button title="View public page" size="sm" variant="ghost" icon="external-link" onPress={() => router.push(`/events/${e.event_id}`)} />
         </View>}
       />
       <ErrorText>{error}</ErrorText>
       <SuccessText>{saved}</SuccessText>
 
-      <StatRow>
-        <StatCard icon="dollar-sign" label="Revenue" value={formatMoney(revenue)} tone="success" />
-        <StatCard icon="tag" label="Sold" value={`${sold} / ${total}`} hint={`${total ? Math.round((sold / total) * 100) : 0}% of seats`} />
-        <StatCard icon="check-circle" label="Checked in" value={`${checkedIn} / ${sold}`} tone="accent" hint={`${sold ? Math.round((checkedIn / sold) * 100) : 0}% arrived`} />
-        <StatCard icon="clock" label="Held right now" value={String(held)} tone="warning" hint="In checkout" />
-        <StatCard icon="star" label="Rating" value={e.rating_count ? `${Number(e.rating_avg).toFixed(1)} / 5` : '–'} tone="accent" hint={e.rating_count ? `${e.rating_count} review${e.rating_count === 1 ? '' : 's'}` : 'No reviews yet'} />
-      </StatRow>
+      {e.live && !cancelled ? (
+        <View style={styles.liveCard}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Text style={styles.liveTitle}>It is event day</Text>
+            <Text style={styles.empty}>Scan tickets at the gate and run live polls and questions.</Text>
+          </View>
+          <Button title="Scan tickets" icon="maximize" size="lg" variant="secondary" onPress={() => router.push('/staff')} />
+          <Button title="Live Q&A and polls" icon="message-circle" size="lg" variant="secondary" onPress={() => router.push(`/events/${e.event_id}/live`)} />
+        </View>
+      ) : null}
+
+      {sold === 0 ? (
+        !cancelled && <NoSalesPanel event={{ event_id: e.event_id, title: e.title, status: e.status }} />
+      ) : (
+        <StatRow>
+          <StatCard label="Revenue" value={formatMoney(revenue)} />
+          <StatCard label="Sold" value={`${sold} / ${total}`} hint={`${total ? Math.round((sold / total) * 100) : 0}% of seats`} />
+          <StatCard label="Checked in" value={`${checkedIn} / ${sold}`} hint={`${sold ? Math.round((checkedIn / sold) * 100) : 0}% arrived`} />
+          <StatCard label="Held right now" value={String(held)} hint="In checkout" />
+          {e.rating_count ? <StatCard label="Rating" value={`${Number(e.rating_avg).toFixed(1)} / 5`} hint={`${e.rating_count} review${e.rating_count === 1 ? '' : 's'}`} /> : null}
+        </StatRow>
+      )}
+
+      {!cancelled && <ShareKit event={{ event_id: e.event_id, title: e.title, status: e.status, event_date: String(e.event_date), start_time: e.start_time, venue: e.venue }} />}
 
       <Panel title="Sales by ticket type" pad={false}>
         {e.tiers.map((t: any) => (
@@ -228,6 +248,8 @@ export default function ManageEvent() {
 }
 
 const styles = StyleSheet.create({
+  liveCard: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: 16, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
+  liveTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
   trow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border },
   dot: { width: 12, height: 12, borderRadius: 4 },
   name: { fontWeight: '700', color: colors.text, fontSize: 14 },

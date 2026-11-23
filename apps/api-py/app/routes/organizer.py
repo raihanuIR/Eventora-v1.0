@@ -24,6 +24,9 @@ async def venues(user: AuthUser = Depends(_user)):
     is_admin = user.role == "ADMIN"
     return await db.fetch(
         """SELECT v.*,
+                  (SELECT json_agg(x) FROM (
+                       SELECT section, seat_type, COUNT(DISTINCT row_label)::int AS rows, MAX(seat_number)::int AS seats_per_row
+                         FROM seats WHERE venue_id = v.venue_id GROUP BY section, seat_type ORDER BY section) x) AS sections,
                   u.name AS owner_name,
                   u.role AS owner_role,
                   ($1::boolean OR v.created_by = $2) AS can_edit
@@ -193,6 +196,8 @@ async def my_events(user: AuthUser = Depends(_user)):
     args = [] if user.role == "ADMIN" else [user.user_id]
     return await db.fetch(
         f"""SELECT e.*, v.name AS venue_name,
+                   (e.status = 'PUBLISHED' AND ((e.event_date + e.start_time) AT TIME ZONE 'Asia/Dhaka') - interval '2 hours' <= now()
+                    AND now() <= ((e.event_date + e.start_time) AT TIME ZONE 'Asia/Dhaka') + interval '8 hours') AS live,
                    (SELECT COUNT(*) FROM event_seats es WHERE es.event_id=e.event_id AND es.status='BOOKED')::int AS booked,
                    (SELECT COUNT(*) FROM event_seats es WHERE es.event_id=e.event_id)::int AS total_seats
               FROM events e JOIN venues v USING (venue_id) {where} ORDER BY e.event_date DESC""",
@@ -277,7 +282,7 @@ async def cancel_event(event_id: int, user: AuthUser = Depends(_user)):
 async def stats(user: AuthUser = Depends(_user)):
     who = "" if user.role == "ADMIN" else "AND e.organizer_id = $1"
     args = [] if user.role == "ADMIN" else [user.user_id]
-    return await db.fetchrow(
+    totals = await db.fetchrow(
         f"""SELECT COUNT(DISTINCT e.event_id)::int AS events,
                    COUNT(DISTINCT e.event_id) FILTER (WHERE e.status='PUBLISHED' AND e.event_date >= CURRENT_DATE)::int AS upcoming,
                    COUNT(es.event_seat_id) FILTER (WHERE es.status='BOOKED')::int AS tickets_sold,
@@ -287,11 +292,42 @@ async def stats(user: AuthUser = Depends(_user)):
              WHERE e.status <> 'CANCELLED' {who}""",
         *args,
     )
+    # tickets sold per day for the last 14 days (confirmed bookings, by the day they were made)
+    daily = await db.fetch(
+        f"""SELECT d::date AS day,
+                  COALESCE((SELECT COUNT(*) FROM booking_items bi
+                              JOIN bookings b USING (booking_id) JOIN events e ON e.event_id = b.event_id
+                             WHERE b.status = 'CONFIRMED' AND b.created_at::date = d::date {who}), 0)::int AS tickets
+             FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, interval '1 day') d ORDER BY d""",
+        *args,
+    )
+    # first-run checklist: add a venue, create an event, publish it, share it (each ticks itself from real data)
+    checklist = await db.fetchrow(
+        """SELECT (SELECT COUNT(*) FROM venues WHERE created_by = $1)::int AS venues,
+                  COUNT(*)::int AS events,
+                  COUNT(*) FILTER (WHERE status IN ('PUBLISHED','COMPLETED'))::int AS published,
+                  COUNT(*) FILTER (WHERE shared_at IS NOT NULL)::int AS shared
+             FROM events WHERE organizer_id = $1""",
+        user.user_id,
+    )
+    return {**totals, "daily": daily, "checklist": checklist}
+
+
+@router.post("/events/{event_id}/shared")
+async def mark_shared(event_id: int, user: AuthUser = Depends(_user)):
+    """The organizer copied or shared the event link: ticks the "share it" step. Only the first time is remembered."""
+    await _own_event(event_id, user)
+    await db.execute("UPDATE events SET shared_at = COALESCE(shared_at, now()) WHERE event_id=$1", event_id)
+    return {"ok": True}
 
 
 @router.get("/events/{event_id}")
 async def event_manage(event_id: int, user: AuthUser = Depends(_user)):
     e = await _own_event(event_id, user)
+    e["live"] = bool(await db.fetchval(
+        """SELECT $2 = 'PUBLISHED' AND ((event_date + start_time) AT TIME ZONE 'Asia/Dhaka') - interval '2 hours' <= now()
+                  AND now() <= ((event_date + start_time) AT TIME ZONE 'Asia/Dhaka') + interval '8 hours'
+             FROM events WHERE event_id=$1""", event_id, e["status"]))
     e["venue"] = await db.fetchrow("SELECT venue_id,name,city FROM venues WHERE venue_id=$1", e["venue_id"])
     e["tiers"] = await db.fetch(
         """SELECT s.seat_type, MIN(es.price) AS price, COUNT(*)::int AS total,
@@ -500,6 +536,21 @@ async def delete_sponsor(event_id: int, sponsor_id: int, user: AuthUser = Depend
     if not deleted:
         raise HTTPException(404, "Sponsor not found")
     return {"ok": True}
+
+
+class ImageUploadBody(BaseModel):
+    data: str = Field(min_length=20, max_length=3_000_000)  # base64 / data URL of a PNG, JPG or WebP
+    kind: str = Field(default="cover", pattern="^(cover|venue)$")
+
+
+@router.post("/uploads/image")
+async def upload_image(body: ImageUploadBody, user: AuthUser = Depends(_user)):
+    """Uploads an event cover or venue photo (PNG, JPEG or WebP, up to 2 MB) and returns its https URL."""
+    try:
+        data = media.decode_data_url(body.data, max_bytes=media.MAX_IMAGE_BYTES)
+        return {"url": await media.upload_image(data, media.FOLDERS[body.kind])}
+    except media.MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post("/sponsor-logo")

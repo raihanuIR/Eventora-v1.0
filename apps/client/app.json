@@ -4,7 +4,9 @@
     "slug": "eventora",
     "scheme": "eventora",
     "version": "0.2.0",
-    "runtimeVersion": { "policy": "appVersion" },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "updates": {
       "url": "https://u.expo.dev/db150ff1-119f-4fc2-8703-5e56915e5490",
       "checkAutomatically": "NEVER"
@@ -20,7 +22,8 @@
           "cameraPermission": "Allow Eventora to scan ticket QR codes."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-community/datetimepicker"
     ],
     "android": {
       "package": "com.eventora.app",

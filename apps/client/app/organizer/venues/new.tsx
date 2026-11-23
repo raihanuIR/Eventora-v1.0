@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../../../lib/api';
+import { getItem } from '../../../lib/storage';
 import { colors, radius, tierColorFor } from '../../../lib/theme';
 import { DashHeader, Panel } from '../../../components/Dashboard';
 import { Icon } from '../../../components/Icon';
 import { Venue3DPreview } from '../../../components/Venue3DPreview';
+import { ImageUploadField } from '../../../components/ImageUploadField';
 import { MapPinPicker } from '../../../components/MapPinPicker';
 import { Button, Chip, ErrorText, Input } from '../../../components/ui';
 
@@ -38,7 +40,9 @@ export default function NewVenue() {
         latitude: pin?.lat ?? null, longitude: pin?.lng ?? null, arrival_notes: arrivalNotes.trim() || null,
         sections: sections.map((s) => ({ section: s.section.trim(), rows: Number(s.rows), seats_per_row: Number(s.seats_per_row), seat_type: s.seat_type })),
       });
-      router.replace('/organizer/venues');
+      // when an event form was left half-done to add this venue, go back to it
+      const draft = await getItem('event_form_draft').catch(() => null);
+      router.replace(draft ? '/organizer/events/new' : '/organizer/venues');
     } catch (e: any) {
       const fe = e.body?.error?.fieldErrors;
       setError(fe ? Object.entries(fe).map(([k, v]) => `${k}: ${v}`).join('; ') : e.message);
@@ -55,7 +59,7 @@ export default function NewVenue() {
           <View style={{ flex: 2 }}><Input label="Address" value={address} onChangeText={setAddress} /></View>
         </View>
         <Input label="Description (optional)" value={description} onChangeText={setDescription} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
-        <Input label="Photo URL (optional)" icon="image" placeholder="https://..." value={imageUrl} onChangeText={setImageUrl} autoCapitalize="none" />
+        <ImageUploadField label="Venue photo (optional)" value={imageUrl} onChange={setImageUrl} kind="venue" />
       </Panel>
 
       <Panel title="Location on the map (optional)">

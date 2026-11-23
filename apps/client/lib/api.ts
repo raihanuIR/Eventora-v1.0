@@ -1,5 +1,11 @@
 import type { Booking, Engagement, EventDetail, EventSeat, EventSummary, Sponsor, SponsorTier, Ticket, User, Venue, VenueDetail } from '@eventora/shared';
 
+export interface OrganizerStats {
+  events: number; upcoming: number; tickets_sold: number; tickets_total: number; revenue: number;
+  daily: { day: string; tickets: number }[];
+  checklist: { venues: number; events: number; published: number; shared: number };
+}
+
 export interface AdminActivity { at: string; kind: 'BOOKING' | 'EVENT_PUBLISHED' | 'ROLE_REQUEST' | 'SIGNUP'; actor: string; subject?: string | null; n?: number | null }
 
 export interface DownloadAsset { name: string; size: number; url: string; published: string; version: string }
@@ -113,7 +119,9 @@ export const api = {
   updateEvent: (id: number, data: unknown) =>
     request<any>(`/organizer/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   cancelEvent: (id: number) => request<{ ok: boolean }>(`/organizer/events/${id}/cancel`, { method: 'POST' }),
-  organizerStats: () => request<any>('/organizer/stats'),
+  organizerStats: () => request<OrganizerStats>('/organizer/stats'),
+  markEventShared: (eventId: number) => request<{ ok: boolean }>(`/organizer/events/${eventId}/shared`, { method: 'POST' }),
+  uploadImage: (data: string, kind: 'cover' | 'venue' = 'cover') => request<{ url: string }>('/organizer/uploads/image', json({ data, kind })),
   manageEvent: (id: number) => request<any>(`/organizer/events/${id}`),
   sponsors: (eventId: number) => request<{ sponsors: Sponsor[]; upload_enabled: boolean }>(`/organizer/events/${eventId}/sponsors`),
   addSponsor: (eventId: number, data: SponsorInput) => request<Sponsor>(`/organizer/events/${eventId}/sponsors`, json(data)),

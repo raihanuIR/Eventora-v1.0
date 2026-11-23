@@ -23,3 +23,19 @@ export async function copyOrShare(text: string, title = 'Eventora'): Promise<'co
     return 'failed';
   }
 }
+
+/** Opens the system share dialog when there is one (phones, and some browsers); otherwise copies the link. */
+export async function shareLink(url: string, title = 'Eventora'): Promise<'shared' | 'copied' | 'failed'> {
+  try {
+    if (Platform.OS === 'web') {
+      const nav: any = typeof navigator !== 'undefined' ? navigator : null;
+      if (nav?.share) { await nav.share({ title, url }); return 'shared'; }
+      const r = await copyOrShare(url, title);
+      return r === 'copied' ? 'copied' : 'failed';
+    }
+    await Share.share({ title, message: url });
+    return 'shared';
+  } catch (e) {
+    return (e as Error)?.name === 'AbortError' ? 'shared' : 'failed'; // closing the share dialog is not an error
+  }
+}

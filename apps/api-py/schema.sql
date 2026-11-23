@@ -283,3 +283,6 @@ BEGIN
     ALTER TABLE venues ADD CONSTRAINT venues_notes_chk CHECK (arrival_notes IS NULL OR char_length(arrival_notes) <= 500);
   END IF;
 END $$;
+
+-- Organizer home: remember when an event's link was first copied or shared (the "share it" checklist step).
+ALTER TABLE events ADD COLUMN IF NOT EXISTS shared_at TIMESTAMPTZ;

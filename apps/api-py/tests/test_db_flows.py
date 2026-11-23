@@ -546,3 +546,91 @@ async def _venue_geo():
 
 test_venue_geo_flow = _venue_geo
 
+
+async def _uploads(org, png, seen):
+    import base64
+
+    from app.routes import organizer
+
+    ok = await organizer.upload_image(organizer.ImageUploadBody(data=base64.b64encode(png).decode(), kind="cover"), org)
+    assert ok == {"url": "https://res.cloudinary.com/x/cover.png"} and seen["folder"] == "eventora/covers"
+    await organizer.upload_image(organizer.ImageUploadBody(data=base64.b64encode(png).decode(), kind="venue"), org)
+    assert seen["folder"] == "eventora/venues"
+    big = base64.b64encode(png + b"\x00" * 2_100_000).decode()
+    assert await _code(organizer.upload_image(organizer.ImageUploadBody(data=big, kind="cover"), org)) == 400
+    assert await _code(organizer.upload_image(organizer.ImageUploadBody(data=base64.b64encode(b"<svg>" + b"x" * 40).decode()), org)) == 400
+
+
+# ---- organizer home: checklist, 14-day trend, live flag, sharing, image upload, venue thumbnails ----
+@with_app
+async def _organizer_home():
+    import datetime as dt
+
+    from app import db
+    from app.routes import organizer
+    from app.services import media
+
+    org, other = _user(1, "ORGANIZER"), _user(7, "ORGANIZER")
+    await db.execute("UPDATE venues SET created_by = NULL")  # the seeded venue belongs to nobody yet
+
+    # checklist starts empty for a brand-new organizer
+    fresh = await organizer.stats(other)
+    assert fresh["checklist"] == {"venues": 0, "events": 0, "published": 0, "shared": 0}
+    assert len(fresh["daily"]) == 14 and all(d["tickets"] == 0 for d in fresh["daily"])
+
+    # steps tick from real data: own a venue, have events, one published (events 1 is PUBLISHED, 2 DRAFT, others other states)
+    await db.execute("UPDATE venues SET created_by = 1 WHERE venue_id = 1")
+    c = (await organizer.stats(org))["checklist"]
+    assert c["venues"] == 1 and c["events"] == 4 and c["published"] == 2 and c["shared"] == 0  # PUBLISHED + COMPLETED count
+
+    # sharing: only the owner, and only the first time is remembered
+    assert await _code(organizer.mark_shared(1, other)) == 403
+    assert await _code(organizer.mark_shared(999, org)) == 404
+    await organizer.mark_shared(1, org)
+    first = await db.fetchval("SELECT shared_at FROM events WHERE event_id=1")
+    assert first is not None
+    await organizer.mark_shared(1, org)
+    assert await db.fetchval("SELECT shared_at FROM events WHERE event_id=1") == first
+    assert (await organizer.stats(org))["checklist"]["shared"] == 1
+
+    # trend: tickets per day for the last 14 days, today last
+    await _ticket(2, 1, seat=1); await _ticket(3, 1, seat=2)
+    await db.execute("UPDATE bookings SET created_at = now() - interval '3 days' WHERE user_id = 3")
+    await db.execute("UPDATE bookings SET created_at = now() - interval '40 days' WHERE booking_id = (SELECT MIN(booking_id) FROM bookings WHERE user_id = 2)")
+    daily = (await organizer.stats(org))["daily"]
+    assert len(daily) == 14 and daily[-1]["day"] == dt.date.today()
+    assert sum(d["tickets"] for d in daily) == 1 and daily[-4]["tickets"] == 1  # the 40-day-old sale is outside the window
+
+    # live flag: on for a published event around its start time, off for a draft or a far-future event
+    await db.execute("""UPDATE events SET event_date = ((now() AT TIME ZONE 'Asia/Dhaka'))::date,
+                               start_time = ((now() AT TIME ZONE 'Asia/Dhaka') + interval '30 minutes')::time WHERE event_id = 1""")
+    rows = {e["event_id"]: e for e in await organizer.my_events(org)}
+    assert rows[1]["live"] is True and rows[1]["shared_at"] is not None
+    assert rows[2]["live"] is False and rows[3]["live"] is False
+    manage = await organizer.event_manage(1, org)
+    assert manage["live"] is True
+
+    # venue list carries a seat-layout summary for thumbnails
+    venues = {v["venue_id"]: v for v in await organizer.venues(org)}
+    sec = venues[1]["sections"]
+    assert sec and sec[0]["section"] == "A" and sec[0]["rows"] >= 1 and sec[0]["seats_per_row"] >= 1
+
+    # cover upload: size cap 2 MB, real image types only, folder chosen by kind
+    import base64
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
+    seen = {}
+
+    async def fake_upload(data, folder):
+        seen["folder"] = folder
+        return "https://res.cloudinary.com/x/cover.png"
+
+    real_upload = media.upload_image
+    media.upload_image = fake_upload
+    try:
+        await _uploads(org, png, seen)
+    finally:
+        media.upload_image = real_upload  # never leak the fake into other tests
+
+
+test_organizer_home_flow = _organizer_home
+

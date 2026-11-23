@@ -44,6 +44,10 @@ BEGIN
 END $$;
 """
 
+ORG_MIGRATION = """-- Organizer home: remember when an event's link was first copied or shared (the "share it" checklist step).
+ALTER TABLE events ADD COLUMN IF NOT EXISTS shared_at TIMESTAMPTZ;
+"""
+
 AUTH_MIGRATION = """CREATE TABLE IF NOT EXISTS password_reset_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -150,6 +154,7 @@ async def lifespan(_: FastAPI):
     await db.execute(AUTH_MIGRATION)
     await db.execute(ADMIN_MIGRATION)
     await db.execute(VENUE_MIGRATION)
+    await db.execute(ORG_MIGRATION)
     await db.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_version TEXT")
     await db.execute("ALTER TABLE payments ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2) NOT NULL DEFAULT 0")
     await db.execute(
