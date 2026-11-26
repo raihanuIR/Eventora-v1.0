@@ -41,14 +41,14 @@ export function PosterCard({ event, onPress, width }: { event: EventSummary; onP
 }
 
 /** A named row of events. Hidden when empty. Phones scroll sideways with snapping; wide screens show a grid. */
-export function Rail({ title, subtitle, events, columns, compact, onOpen }: { title: string; subtitle?: string; events: EventSummary[]; columns: number; compact?: boolean; onOpen: (e: EventSummary) => void }) {
+export function Rail({ title, subtitle, events, columns, compact, onOpen, dark }: { title: string; subtitle?: string; events: EventSummary[]; columns: number; compact?: boolean; onOpen: (e: EventSummary) => void; dark?: boolean }) {
   if (!events.length) return null;
   const phone = columns <= 1 || compact;
   return (
     <View style={{ gap: 12 }}>
       <View>
-        <Text style={styles.railTitle}>{title}</Text>
-        {subtitle ? <Text style={styles.railSub}>{subtitle}</Text> : null}
+        <Text style={[styles.railTitle, dark && { color: '#fff' }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.railSub, dark && { color: 'rgba(255,255,255,0.6)' }]}>{subtitle}</Text> : null}
       </View>
       {phone ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={252} decelerationRate="fast" contentContainerStyle={{ gap: 12, paddingRight: 16 }}>
@@ -68,7 +68,7 @@ export function Rail({ title, subtitle, events, columns, compact, onOpen }: { ti
 }
 
 /** The home rails: this weekend, the next 30 days, under 500. Each one only shows when it has events. */
-export function HomeRails({ events, columns, compact }: { events: EventSummary[]; columns: number; compact?: boolean }) {
+export function HomeRails({ events, columns, compact, dark }: { events: EventSummary[]; columns: number; compact?: boolean; dark?: boolean }) {
   const router = useRouter();
   const open = (e: EventSummary) => router.push(`/events/${e.event_id}`);
   const weekend = useMemo(() => thisWeekend(events), [events]);
@@ -77,9 +77,9 @@ export function HomeRails({ events, columns, compact }: { events: EventSummary[]
   const monthOnly = month.filter((e) => !weekend.some((w) => w.event_id === e.event_id));
   return (
     <View style={{ gap: 28 }}>
-      <Rail title="This weekend" subtitle="Friday to Sunday" events={weekend} columns={columns} compact={compact} onOpen={open} />
-      <Rail title="Next 30 days" subtitle={`${month.length} ${month.length === 1 ? 'event' : 'events'} coming up`} events={monthOnly.length ? monthOnly : month} columns={columns} compact={compact} onOpen={open} />
-      <Rail title="Under 500" subtitle="Tickets from 500 or less" events={cheap} columns={columns} compact={compact} onOpen={open} />
+      <Rail title="This weekend" subtitle="Friday to Sunday" events={weekend} columns={columns} compact={compact} onOpen={open} dark={dark} />
+      <Rail title="Next 30 days" subtitle={`${month.length} ${month.length === 1 ? 'event' : 'events'} coming up`} events={monthOnly.length ? monthOnly : month} columns={columns} compact={compact} onOpen={open} dark={dark} />
+      <Rail title="Under 500" subtitle="Tickets from 500 or less" events={cheap} columns={columns} compact={compact} onOpen={open} dark={dark} />
     </View>
   );
 }

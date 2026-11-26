@@ -173,8 +173,8 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
-export function Skeleton({ height = 16, width = '100%', style }: { height?: number; width?: number | string; style?: any }) {
-  return <View style={[{ height, width: width as any, backgroundColor: colors.surfaceAlt, borderRadius: 8 }, style]} />;
+export function Skeleton({ height = 16, width = '100%', style, dark }: { height?: number; width?: number | string; style?: any; dark?: boolean }) {
+  return <View style={[{ height, width: width as any, backgroundColor: dark ? 'rgba(255,255,255,0.08)' : colors.surfaceAlt, borderRadius: 8 }, style]} />;
 }
 
 /** Shown wherever a fetch fails: what happened, the reason in small text, and a way to retry. */

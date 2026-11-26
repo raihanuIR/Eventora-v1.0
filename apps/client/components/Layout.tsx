@@ -25,10 +25,10 @@ export function Container({ children, style, max = 1180 }: { children: React.Rea
  * `bottomBar` stays pinned under the scroll area (checkout bars).
  */
 export function Page({
-  children, footer = true, bottomBar, max, overlay,
-}: { children: React.ReactNode; footer?: boolean; bottomBar?: React.ReactNode; max?: number; overlay?: React.ReactNode }) {
+  children, footer = true, bottomBar, max, overlay, bg: bgOverride,
+}: { children: React.ReactNode; footer?: boolean; bottomBar?: React.ReactNode; max?: number; overlay?: React.ReactNode; bg?: string }) {
   const mode = getMode();
-  const bg = mode === 'desktop' ? desk.workspace : colors.bg;
+  const bg = bgOverride ?? (mode === 'desktop' ? desk.workspace : colors.bg);
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
@@ -104,12 +104,12 @@ export function Section({ children, style, tint }: { children: React.ReactNode; 
   );
 }
 
-export function SectionTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+export function SectionTitle({ title, subtitle, right, dark }: { title: string; subtitle?: string; right?: React.ReactNode; dark?: boolean }) {
   return (
     <View style={styles.sectionRow}>
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        {subtitle ? <Text style={styles.sectionSub}>{subtitle}</Text> : null}
+        <Text style={[styles.sectionTitle, dark && { color: '#fff' }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.sectionSub, dark && { color: 'rgba(255,255,255,0.6)' }]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>
