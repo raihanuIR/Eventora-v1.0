@@ -106,6 +106,28 @@ export const BREAKPOINT = { tablet: 700, desktop: 1000 };
 /** Inter on web (loaded in the root layout); system font elsewhere. */
 export const fontFamily = 'Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
+/**
+ * "Glass Signal" — the dark glass + violet→cyan gradient world for the public
+ * marketing surfaces (index/about/how-it-works) and the desktop start hub.
+ * Scoped to those surfaces only; the rest of the app keeps the paper/ink theme above.
+ */
+export const glass = {
+  bg: '#0A0B10',
+  bgRaised: '#10121A',
+  panel: 'rgba(255,255,255,0.06)',
+  panelBorder: 'rgba(255,255,255,0.12)',
+  panelHover: 'rgba(255,255,255,0.09)',
+  text: '#F5F3FF',
+  textSoft: 'rgba(245,243,255,0.72)',
+  muted: 'rgba(245,243,255,0.52)',
+  gradient: ['#7C5CFF', '#22D3EE'] as const,
+  gradientSoft: ['rgba(124,92,255,0.25)', 'rgba(34,211,238,0.25)'] as const,
+  violet: '#7C5CFF',
+  cyan: '#22D3EE',
+  glow: 'rgba(124,92,255,0.45)',
+};
+export const glassRadius = { md: 16, lg: 20, xl: 28 };
+
 /** Tokens for the Windows software UI (Graphite & Coral: matte zinc-black chrome, clean light workspace). */
 export const desk = {
   titlebar: '#0f0f12',

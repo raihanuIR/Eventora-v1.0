@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MotiView } from 'moti';
 import { useRouter } from 'expo-router';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, glass, radius, shadow } from '../lib/theme';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Container, Page, PageHero, Section } from '../components/Layout';
 import { Icon, IconName } from '../components/Icon';
@@ -25,14 +27,23 @@ export default function HowItWorks() {
       <Section>
         <View style={{ gap: 16, maxWidth: 820, alignSelf: 'center', width: '100%' }}>
           {STEPS.map((s, i) => (
-            <View key={s.title} style={[styles.step, isPhone && { flexDirection: 'column', gap: 12 }]}>
-              <View style={styles.num}><Text style={styles.numText}>{i + 1}</Text></View>
+            <MotiView
+              key={s.title}
+              from={{ opacity: 0, translateY: 10 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: 'timing', duration: 400, delay: i * 70 } as any}
+              style={[styles.step, isPhone && { flexDirection: 'column', gap: 12 }]}
+            >
+              <View style={styles.num}>
+                <LinearGradient colors={glass.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                <Text style={styles.numText}>{i + 1}</Text>
+              </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={styles.title}>{s.title}</Text>
                 <Text style={styles.text}>{s.text}</Text>
               </View>
               <View style={styles.icon}><Icon name={s.icon} size={24} color={colors.primary} /></View>
-            </View>
+            </MotiView>
           ))}
         </View>
       </Section>
@@ -51,7 +62,7 @@ export default function HowItWorks() {
 
 const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 22, borderWidth: 1, borderColor: colors.border, ...shadow.card },
-  num: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  num: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   numText: { color: '#fff', fontWeight: '600', fontSize: 18 },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, lineHeight: 23, color: colors.muted },

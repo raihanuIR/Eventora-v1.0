@@ -1,12 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { SITE, TEAM } from '../lib/site';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, glass, glassRadius, radius, shadow } from '../lib/theme';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Grid, Page, PageHero, Section, SectionTitle } from '../components/Layout';
 import { Icon, IconName } from '../components/Icon';
-import { Avatar, Button } from '../components/ui';
+import { Avatar } from '../components/ui';
 
 export default function About() {
   const router = useRouter();
@@ -38,7 +39,14 @@ export default function About() {
           columns={isPhone ? 1 : 3}
           render={(v) => (
             <View style={styles.card}>
-              <View style={styles.cardIcon}><Icon name={v.icon} size={22} color={colors.primary} /></View>
+              {v.icon === 'zap' ? (
+                <View style={[styles.cardIcon, { backgroundColor: undefined, overflow: 'hidden' }]}>
+                  <LinearGradient colors={glass.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                  <Icon name={v.icon} size={22} color="#fff" />
+                </View>
+              ) : (
+                <View style={styles.cardIcon}><Icon name={v.icon} size={22} color={colors.primary} /></View>
+              )}
               <Text style={styles.cardTitle}>{v.title}</Text>
               <Text style={styles.cardText}>{v.text}</Text>
             </View>
@@ -60,7 +68,10 @@ export default function About() {
       <Section tint>
         <View style={{ alignItems: 'center', gap: 12 }}>
           <Text style={[styles.h2, { textAlign: 'center' }]}>Come and see it in action</Text>
-          <Button title="Browse events" size="lg" onPress={() => router.push('/events')} />
+          <Pressable onPress={() => router.push('/events')} style={({ hovered }: any) => [styles.ctaPrimary, hovered && { opacity: 0.92 }]}>
+            <LinearGradient colors={glass.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+            <Text style={styles.ctaPrimaryText}>Browse events</Text>
+          </Pressable>
         </View>
       </Section>
     </Page>
@@ -77,4 +88,6 @@ const styles = StyleSheet.create({
   member: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border },
   memberName: { fontWeight: '600', color: colors.text, textAlign: 'center' },
   memberRole: { fontSize: 12, color: colors.muted },
+  ctaPrimary: { position: 'relative', overflow: 'hidden', paddingHorizontal: 26, paddingVertical: 16, borderRadius: glassRadius.md },
+  ctaPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });

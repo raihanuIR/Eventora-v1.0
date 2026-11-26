@@ -6,6 +6,13 @@ import { colors, radius, tierColorFor } from '../lib/theme';
 import { Icon } from './Icon';
 import { Badge } from './ui';
 
+/** Representative layout for hero/showcase usage — illustrative, not tied to one real venue. */
+export const DEMO_PREVIEW_SECTIONS: PreviewSection[] = [
+  { section: 'Floor', seat_type: 'VIP', seats: 24, rows: 3, seats_per_row: 8 },
+  { section: 'Lower Bowl', seat_type: 'PREMIUM', seats: 60, rows: 5, seats_per_row: 12 },
+  { section: 'Upper Tier', seat_type: 'REGULAR', seats: 96, rows: 6, seats_per_row: 16 },
+];
+
 export interface PreviewSection {
   section: string;
   seat_type: string;
@@ -118,6 +125,7 @@ function WebGLAuditorium({
   activeIdx,
   onSelect,
   onFallback,
+  autoRotate = false,
 }: {
   sections: NormSection[];
   venueName?: string;
@@ -127,6 +135,7 @@ function WebGLAuditorium({
   activeIdx: number | null;
   onSelect: (idx: number | null) => void;
   onFallback: () => void;
+  autoRotate?: boolean;
 }) {
   const wrapRef = useRef<any>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -550,6 +559,7 @@ function WebGLAuditorium({
         if (disposed || !renderer) return;
         const cur = cameraCurrRef.current;
         const tgt = cameraTargetRef.current;
+        if (autoRotate && !dragRef.current) tgt.theta += 0.0012;
         const ease = 0.1;
         cur.theta += (tgt.theta - cur.theta) * ease;
         cur.phi += (tgt.phi - cur.phi) * ease;
@@ -581,7 +591,7 @@ function WebGLAuditorium({
       screenTex?.dispose();
       renderer?.dispose();
     };
-  }, [sections, venueName, activeIdx, height]);
+  }, [sections, venueName, activeIdx, height, autoRotate]);
 
   return (
     <View ref={wrapRef} style={styles.glWrap}>
@@ -693,10 +703,15 @@ export function Venue3DPreview({
   sections: rawSections,
   venueName,
   compact = false,
+  variant = 'panel',
+  height: fixedHeight,
 }: {
   sections: PreviewSection[];
   venueName?: string;
   compact?: boolean;
+  /** 'hero': bare glass canvas for marketing heroes — no light-themed chrome, gentle ambient auto-orbit. */
+  variant?: 'panel' | 'hero';
+  height?: number;
 }) {
   const { height: winH } = useWindowDimensions();
   const sections = useMemo(() => normalizeSections(rawSections), [rawSections]);
@@ -711,7 +726,7 @@ export function Venue3DPreview({
   const active = activeIdx != null ? sections[activeIdx] : null;
   const useWebGL = Platform.OS === 'web' && !webglFailed;
   const presets = useWebGL ? PRESET_META : PRESET_META.filter((p) => p.id === 'orbit' || p.id === 'top');
-  const glHeight = compact ? 380 : expanded ? Math.max(580, Math.round(winH * 0.78)) : Math.max(520, Math.min(640, Math.round(winH * 0.64)));
+  const glHeight = fixedHeight ?? (compact ? 380 : expanded ? Math.max(580, Math.round(winH * 0.78)) : Math.max(520, Math.min(640, Math.round(winH * 0.64))));
 
   const fallbackSvg = (
     <NativeIsometricView
@@ -721,6 +736,30 @@ export function Venue3DPreview({
       onSelect={(i) => setActiveIdx(activeIdx === i ? null : i)}
     />
   );
+
+  if (variant === 'hero') {
+    return (
+      <View style={styles.heroWrap}>
+        {useWebGL ? (
+          <PreviewBoundary fallback={fallbackSvg}>
+            <WebGLAuditorium
+              sections={sections}
+              venueName={venueName}
+              preset={preset}
+              zoomTick={zoomTick}
+              height={glHeight}
+              activeIdx={activeIdx}
+              onSelect={setActiveIdx}
+              onFallback={() => setWebglFailed(true)}
+              autoRotate
+            />
+          </PreviewBoundary>
+        ) : (
+          fallbackSvg
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap}>
@@ -826,6 +865,7 @@ const styles = StyleSheet.create({
   zoomBtn: { paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.surfaceAlt },
 
   glWrap: { position: 'relative', backgroundColor: '#0c0c12', overflow: 'hidden' },
+  heroWrap: { position: 'relative', backgroundColor: '#0c0c12', overflow: 'hidden', borderRadius: 24 },
   hudBadge: { position: 'absolute', left: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(12,12,18,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   hudText: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700' },
 

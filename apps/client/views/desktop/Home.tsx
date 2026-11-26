@@ -6,11 +6,12 @@ import type { Booking, EventSummary, Ticket, Venue } from '@eventora/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { dayMonth, formatDate, formatMoney, formatTime, isPast, seatLabel } from '../../lib/format';
-import { CATEGORIES, categoryLook, colors, desk, radius } from '../../lib/theme';
+import { CATEGORIES, categoryLook, colors, desk, glass, glassRadius, radius } from '../../lib/theme';
 import { FeaturedTicket, HomeRails } from '../../components/Discover';
 import { featuredEvent, homeHeadline, upcoming } from '../../lib/discover';
 import { Cover } from '../../components/Cover';
 import { BrandLogo } from '../../components/Brand';
+import { DEMO_PREVIEW_SECTIONS, Venue3DPreview } from '../../components/Venue3DPreview';
 import { NextTicketBanner, PendingHoldBanner } from '../../components/HomeBanners';
 import { Icon, IconName } from '../../components/Icon';
 import { Badge, Button, Skeleton } from '../../components/ui';
@@ -69,13 +70,13 @@ export default function DesktopHome() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: desk.workspace }} contentContainerStyle={styles.page}>
-      {/* Hero / Welcome Banner */}
-      <LinearGradient colors={['#18181b', '#2b121b', '#4c0519']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <View style={{ flex: 1, gap: 10 }}>
+      {/* Hero / Welcome Banner — Glass Signal, restrained for a workspace: precision over spectacle */}
+      <LinearGradient colors={['#0A0B10', '#17142a', '#0f1a24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={{ flex: 1, gap: 10, minWidth: 280 }}>
           <View style={styles.heroBrandRow}>
             <BrandLogo size="md" light />
             <View style={styles.pill}>
-              <Icon name="zap" size={12} color="#fff" />
+              <Icon name="zap" size={12} color={glass.cyan} />
               <Text style={styles.pillText}>
                 {user ? `Signed in as ${user.role.charAt(0) + user.role.slice(1).toLowerCase()}` : 'Live seat maps · 10-min holds · Printable QR tickets'}
               </Text>
@@ -92,7 +93,11 @@ export default function DesktopHome() {
                 : 'Discover concerts, talks, matches, and shows. Choose your exact seat on an interactive map and lock it while you pay.'}
           </Text>
           <View style={styles.heroActions}>
-            <Button title="Browse events" icon="calendar" variant="light" onPress={() => router.navigate('/events')} />
+            <Pressable onPress={() => router.navigate('/events')} style={({ hovered }: any) => [styles.heroPrimaryBtn, hovered && { opacity: 0.92 }]}>
+              <LinearGradient colors={glass.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+              <Icon name="calendar" size={15} color="#fff" />
+              <Text style={styles.heroPrimaryText}>Browse events</Text>
+            </Pressable>
             {user ? (
               user.role === 'ADMIN' ? (
                 <Button title="Admin overview" icon="bar-chart-2" variant="dark" onPress={() => router.navigate('/admin')} />
@@ -111,6 +116,9 @@ export default function DesktopHome() {
               </>
             )}
           </View>
+        </View>
+        <View style={styles.heroModel}>
+          <Venue3DPreview sections={DEMO_PREVIEW_SECTIONS} variant="hero" height={190} />
         </View>
       </LinearGradient>
 
@@ -218,6 +226,9 @@ const styles = StyleSheet.create({
   heroActions: { flexDirection: 'row', gap: 10, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' },
   heroGhostBtn: { paddingHorizontal: 18, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   heroGhostText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
+  heroPrimaryBtn: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, height: 42, borderRadius: radius.md },
+  heroPrimaryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  heroModel: { width: 320, borderRadius: glassRadius.lg, overflow: 'hidden', borderWidth: 1, borderColor: glass.panelBorder, flexShrink: 0 },
 
   alertsRow: { flexDirection: 'row', gap: 14, flexWrap: 'wrap' },
   alertCard: { flex: 1, minWidth: 320, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: desk.pane, borderRadius: radius.lg, borderWidth: 1, borderColor: desk.line, padding: 14 },
