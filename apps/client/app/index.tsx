@@ -192,7 +192,7 @@ function WebHome() {
 }
 
 const styles = StyleSheet.create({
-  heroEyebrow: { color: glass.cyan, fontWeight: '800', fontSize: 12, letterSpacing: 2.5 },
+  heroEyebrow: { color: glass.cyan, fontWeight: '700', fontSize: 12, letterSpacing: 2.5 },
   headline: { color: '#fff', fontSize: 56, lineHeight: 62, fontFamily: font.display, letterSpacing: -1.5, maxWidth: 640 },
   sub: { color: 'rgba(255,255,255,0.78)', fontSize: 15, maxWidth: 560, lineHeight: 22 },
   heroChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: glass.panelBorder },
