@@ -112,19 +112,22 @@ export const fontFamily = 'Inter, -apple-system, "Segoe UI", Roboto, Helvetica, 
  * Scoped to those surfaces only; the rest of the app keeps the paper/ink theme above.
  */
 export const glass = {
-  bg: '#0A0B10',
-  bgRaised: '#10121A',
+  bg: '#060509',
+  bgRaised: '#0D0B14',
   panel: 'rgba(255,255,255,0.06)',
   panelBorder: 'rgba(255,255,255,0.12)',
   panelHover: 'rgba(255,255,255,0.09)',
   text: '#F5F3FF',
   textSoft: 'rgba(245,243,255,0.72)',
   muted: 'rgba(245,243,255,0.52)',
-  gradient: ['#7C5CFF', '#22D3EE'] as const,
-  gradientSoft: ['rgba(124,92,255,0.25)', 'rgba(34,211,238,0.25)'] as const,
-  violet: '#7C5CFF',
+  // No violet/lavender per the design-taste-frontend skill's house rules: cyan + hot magenta carries the accent instead.
+  gradient: ['#FF2E88', '#22D3EE'] as const,
+  gradientBold: ['#FF2E88', '#FFB020', '#22D3EE'] as const,
+  gradientSoft: ['rgba(255,46,136,0.25)', 'rgba(34,211,238,0.25)'] as const,
+  violet: '#22D3EE',
   cyan: '#22D3EE',
-  glow: 'rgba(124,92,255,0.45)',
+  magenta: '#FF2E88',
+  glow: 'rgba(255,46,136,0.5)',
 };
 export const glassRadius = { md: 16, lg: 20, xl: 28 };
 
