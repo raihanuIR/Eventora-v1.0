@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import type { Booking, EventSummary, Ticket, Venue } from '@eventora/shared';
@@ -72,7 +72,9 @@ export default function DesktopHome() {
     <ScrollView style={{ flex: 1, backgroundColor: desk.workspace }} contentContainerStyle={styles.page}>
       {/* Hero / Welcome Banner — Glass Signal, restrained for a workspace: precision over spectacle */}
       <LinearGradient colors={['#0A0B10', '#17142a', '#0f1a24']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <View style={{ flex: 1, gap: 10, minWidth: 280 }}>
+        <View pointerEvents="none" style={styles.heroGlowA} />
+        <View pointerEvents="none" style={styles.heroGlowB} />
+        <View style={{ flex: 1, gap: 10, minWidth: 280, zIndex: 1 }}>
           <View style={styles.heroBrandRow}>
             <BrandLogo size="md" light />
             <View style={styles.pill}>
@@ -83,7 +85,11 @@ export default function DesktopHome() {
             </View>
           </View>
           <Text style={styles.heroTitle}>
-            {user ? `${greeting()}, ${user.name.split(' ')[0]}.` : 'Welcome to Eventora.'}
+            {user ? (
+              <>{greeting()}, <Text style={styles.heroTitleGradient}>{user.name.split(' ')[0]}</Text>.</>
+            ) : (
+              <>Welcome to <Text style={styles.heroTitleGradient}>Eventora</Text>.</>
+            )}
           </Text>
           <Text style={styles.heroSub}>
             {user?.role === 'ADMIN'
@@ -217,7 +223,13 @@ export default function DesktopHome() {
 
 const styles = StyleSheet.create({
   page: { padding: 24, gap: 22, paddingBottom: 40, maxWidth: 1240, width: '100%', alignSelf: 'center' },
-  hero: { borderRadius: radius.xl, padding: 26, flexDirection: 'row', alignItems: 'center', gap: 24 },
+  hero: { position: 'relative', overflow: 'hidden', borderRadius: radius.xl, padding: 26, flexDirection: 'row', alignItems: 'center', gap: 24 },
+  heroGlowA: { position: 'absolute', top: -100, right: -80, width: 260, height: 260, borderRadius: 999, backgroundColor: glass.magenta, opacity: 0.3, ...(Platform.OS === 'web' ? ({ filter: 'blur(80px)' } as any) : null) },
+  heroGlowB: { position: 'absolute', bottom: -120, left: -60, width: 240, height: 240, borderRadius: 999, backgroundColor: glass.cyan, opacity: 0.2, ...(Platform.OS === 'web' ? ({ filter: 'blur(90px)' } as any) : null) },
+  heroTitleGradient: Platform.select({
+    web: { backgroundImage: `linear-gradient(90deg, ${glass.magenta}, ${glass.cyan})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' } as any,
+    default: { color: glass.cyan },
+  }),
   heroBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 4 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   pillText: { color: '#fff', fontSize: 11, fontWeight: '700' },
