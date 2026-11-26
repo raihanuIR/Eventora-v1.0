@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView } from 'moti';
 import { useRouter } from 'expo-router';
 import { colors, glass, radius, shadow } from '../lib/theme';
 import { useBreakpoint } from '../hooks/useBreakpoint';
-import { Container, Page, PageHero, Section } from '../components/Layout';
+import { Container, Page, Section } from '../components/Layout';
 import { Icon, IconName } from '../components/Icon';
 import { Button } from '../components/ui';
 
@@ -23,7 +23,21 @@ export default function HowItWorks() {
   const { isPhone } = useBreakpoint();
   return (
     <Page>
-      <PageHero title="How it works" subtitle="From browsing to the front door in six simple steps." crumbs={[{ label: 'Home', to: '/' }, { label: 'How it works' }]} />
+      <View style={styles.hero}>
+        <View pointerEvents="none" style={styles.heroGlowA} />
+        <View pointerEvents="none" style={styles.heroGlowB} />
+        <Container style={{ paddingTop: isPhone ? 36 : 56, paddingBottom: isPhone ? 36 : 56 }}>
+          <MotiView from={{ opacity: 0, translateY: 14 }} animate={{ opacity: 1, translateY: 0 }} transition={{ type: 'timing', duration: 450 } as any} style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Pressable onPress={() => router.push('/')}><Text style={styles.crumb}>Home</Text></Pressable>
+              <Icon name="chevron-right" size={13} color="rgba(255,255,255,0.4)" />
+              <Text style={[styles.crumb, { color: '#fff' }]}>How it works</Text>
+            </View>
+            <Text style={[styles.heroTitle, isPhone && { fontSize: 32 }]}>How it <Text style={styles.heroTitleGradient}>works</Text></Text>
+            <Text style={styles.heroSub}>From browsing to the front door in six simple steps.</Text>
+          </MotiView>
+        </Container>
+      </View>
       <Section>
         <View style={{ gap: 16, maxWidth: 820, alignSelf: 'center', width: '100%' }}>
           {STEPS.map((s, i) => (
@@ -61,6 +75,16 @@ export default function HowItWorks() {
 }
 
 const styles = StyleSheet.create({
+  hero: { position: 'relative', overflow: 'hidden', backgroundColor: glass.bg },
+  heroGlowA: { position: 'absolute', top: -140, right: -120, width: 380, height: 380, borderRadius: 999, backgroundColor: glass.magenta, opacity: 0.3, ...(Platform.OS === 'web' ? ({ filter: 'blur(100px)' } as any) : null) },
+  heroGlowB: { position: 'absolute', bottom: -160, left: -100, width: 340, height: 340, borderRadius: 999, backgroundColor: glass.cyan, opacity: 0.22, ...(Platform.OS === 'web' ? ({ filter: 'blur(110px)' } as any) : null) },
+  crumb: { color: 'rgba(255,255,255,0.65)', fontSize: 13, fontWeight: '600' },
+  heroTitle: { color: '#fff', fontSize: 42, fontWeight: '700', letterSpacing: -1, marginTop: 6 },
+  heroTitleGradient: Platform.select({
+    web: { backgroundImage: `linear-gradient(90deg, ${glass.magenta}, ${glass.cyan})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' } as any,
+    default: { color: glass.cyan },
+  }),
+  heroSub: { color: 'rgba(255,255,255,0.78)', fontSize: 16, marginTop: 4 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 20, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 22, borderWidth: 1, borderColor: colors.border, ...shadow.card },
   num: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   numText: { color: '#fff', fontWeight: '600', fontSize: 18 },
