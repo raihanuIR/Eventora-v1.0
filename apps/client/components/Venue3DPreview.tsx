@@ -149,17 +149,20 @@ function WebGLAuditorium({
   });
   const cameraCurrRef = useRef({ ...cameraTargetRef.current });
   const dragRef = useRef<{ x: number; y: number; theta: number; phi: number; moved: boolean } | null>(null);
-  const boundsRef = useRef({ maxZ: 16, maxY: 6, maxW: 16 });
+  const boundsRef = useRef({ maxZ: 16, maxY: 6, maxW: 16, aspect: 1.5 });
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const onFallbackRef = useRef(onFallback);
   onFallbackRef.current = onFallback;
 
   useEffect(() => {
-    const { maxZ, maxY, maxW } = boundsRef.current;
+    const { maxZ, maxY, maxW, aspect } = boundsRef.current;
     const span = Math.max(maxZ + 6, maxW + 4, 15);
+    // A canvas much wider than it is tall reveals more horizontal field of view at the same
+    // distance, leaving the auditorium looking small and off to one side; pull the camera in to compensate.
+    const wideAspectZoom = Math.min(1, 1.5 / aspect);
     if (preset === 'orbit') {
-      cameraTargetRef.current = { theta: 0.44, phi: 0.96, dist: span * 0.88, lookX: 0, lookY: maxY * 0.32, lookZ: maxZ * 0.22 };
+      cameraTargetRef.current = { theta: 0.44, phi: 0.96, dist: span * 0.88 * wideAspectZoom, lookX: 0, lookY: maxY * 0.32, lookZ: maxZ * 0.22 };
     } else if (preset === 'front') {
       cameraTargetRef.current = { theta: 0.0, phi: 1.44, dist: 5.0, lookX: 0, lookY: 2.1, lookZ: -5.2 };
     } else if (preset === 'balcony') {
@@ -471,10 +474,11 @@ function WebGLAuditorium({
         scene.add(wall);
       });
 
-      boundsRef.current = { maxZ: curZ, maxY: curY, maxW: hallWidth };
+      boundsRef.current = { maxZ: curZ, maxY: curY, maxW: hallWidth, aspect: width / height };
       if (preset === 'orbit') {
         const span = Math.max(curZ + 6, hallWidth + 4, 15);
-        cameraTargetRef.current = { theta: 0.44, phi: 0.96, dist: span * 0.88, lookX: 0, lookY: curY * 0.32, lookZ: curZ * 0.22 };
+        const wideAspectZoom = Math.min(1, 1.5 / (width / height));
+        cameraTargetRef.current = { theta: 0.44, phi: 0.96, dist: span * 0.88 * wideAspectZoom, lookX: 0, lookY: curY * 0.32, lookZ: curZ * 0.22 };
       }
 
       // Pointer controls + raycasting
