@@ -55,7 +55,7 @@ function WebHome() {
   };
 
   return (
-    <Page bg={glass.bg}>
+    <Page>
       {/* Hero: the 3D auditorium IS the ground, full-bleed, text floating directly over it. No card, no box. */}
       <View style={styles.heroFull}>
         {isDesktop && (
@@ -138,34 +138,25 @@ function WebHome() {
       )}
 
       {/* Rails: only the ones that have events */}
-      <Section style={{ backgroundColor: glass.bg }}>
+      <Section>
         {events == null ? (
-          <Grid items={Array.from({ length: columns })} columns={columns} render={() => <Skeleton height={340} dark style={{ borderRadius: radius.lg }} />} />
+          <Grid items={Array.from({ length: columns })} columns={columns} render={() => <Skeleton height={340} style={{ borderRadius: radius.lg }} />} />
         ) : (
-          <MotiView from={{ opacity: 0, translateY: 12 }} animate={{ opacity: 1, translateY: 0 }} transition={{ type: 'timing', duration: 450 } as any}>
-            <HomeRails events={all} columns={columns} compact={isPhone} dark />
+          <>
+            <HomeRails events={all} columns={columns} compact={isPhone} />
             {upcoming(all).length === 0 ? (
-              <EmptyState dark icon="calendar" title="No events yet" text="New events show up here as soon as they are published." />
+              <EmptyState icon="calendar" title="No events yet" text="New events show up here as soon as they are published." />
             ) : null}
-            <Pressable onPress={() => router.push('/events')} style={({ hovered }: any) => [styles.darkLink, hovered && { opacity: 0.75 }, { marginTop: 8 }]}>
-              <Text style={styles.darkLinkText}>View all events</Text>
-              <Icon name="arrow-right" size={14} color={glass.cyan} />
-            </Pressable>
-          </MotiView>
+            <View style={{ alignItems: 'flex-start', marginTop: 8 }}><Button title="View all events" variant="secondary" size="sm" iconRight="arrow-right" onPress={() => router.push('/events')} /></View>
+          </>
         )}
       </Section>
 
       {/* How booking works: three numbered steps, no icon tiles */}
-      <Section style={{ backgroundColor: glass.bgRaised }}>
+      <Section tint>
         <SectionTitle
-          dark
           title="How booking works"
-          right={(
-            <Pressable onPress={() => router.push('/how-it-works')} style={({ hovered }: any) => [styles.darkLink, hovered && { opacity: 0.75 }]}>
-              <Text style={styles.darkLinkText}>Read more</Text>
-              <Icon name="arrow-right" size={14} color={glass.cyan} />
-            </Pressable>
-          )}
+          right={<Button title="Read more" variant="quiet" size="sm" iconRight="arrow-right" onPress={() => router.push('/how-it-works')} />}
         />
         <View style={{ position: 'relative' }}>
           {!isPhone && <View pointerEvents="none" style={styles.stepConnector} />}
@@ -194,18 +185,8 @@ function WebHome() {
 
       {/* Venues */}
       {venues.length > 0 && (
-        <Section style={{ backgroundColor: glass.bg }}>
-          <SectionTitle
-            dark
-            title="Popular venues"
-            subtitle="See what is on at each venue."
-            right={(
-              <Pressable onPress={() => router.push('/venues')} style={({ hovered }: any) => [styles.darkLink, hovered && { opacity: 0.75 }]}>
-                <Text style={styles.darkLinkText}>All venues</Text>
-                <Icon name="arrow-right" size={14} color={glass.cyan} />
-              </Pressable>
-            )}
-          />
+        <Section>
+          <SectionTitle title="Popular venues" subtitle="See what is on at each venue." right={<Button title="All venues" variant="quiet" size="sm" iconRight="arrow-right" onPress={() => router.push('/venues')} />} />
           <Grid items={venues.slice(0, columns)} columns={columns} render={(v) => <VenueCard venue={v} onPress={() => router.push(`/venues/${v.venue_id}`)} />} />
         </Section>
       )}
@@ -249,13 +230,11 @@ const styles = StyleSheet.create({
   ctaPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   ctaGhost: { paddingHorizontal: 24, paddingVertical: 16, borderRadius: glassRadius.md, borderWidth: 1, borderColor: glass.panelBorder, backgroundColor: 'rgba(255,255,255,0.04)' },
   ctaGhostText: { color: glass.text, fontWeight: '700', fontSize: 16 },
-  step: { backgroundColor: glass.panel, borderRadius: glassRadius.lg, padding: 24, gap: 6, borderWidth: 1, borderColor: glass.panelBorder, flex: 1 },
+  step: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 24, gap: 6, borderWidth: 1, borderColor: colors.border, flex: 1 },
   stepNum: { fontFamily: font.display, fontSize: 44, color: glass.violet, lineHeight: 48 },
-  stepTitle: { fontSize: 18, fontWeight: '600', color: '#fff' },
-  stepText: { fontSize: 15, color: glass.muted, lineHeight: 23 },
-  stepConnector: { position: 'absolute', top: 30, left: '16.5%', right: '16.5%', height: 2, backgroundColor: glass.violet, opacity: 0.35 },
-  darkLink: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  darkLinkText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  stepTitle: { fontSize: 18, fontWeight: '600', color: colors.text },
+  stepText: { fontSize: 15, color: colors.muted, lineHeight: 23 },
+  stepConnector: { position: 'absolute', top: 30, left: '16.5%', right: '16.5%', height: 2, backgroundColor: glass.cyan, opacity: 0.35 },
   cta: { position: 'relative', overflow: 'hidden', backgroundColor: colors.ink, borderRadius: radius.xl, padding: 36, flexDirection: 'row', alignItems: 'center', gap: 24, flexWrap: 'wrap' },
   ctaTitle: { color: '#fff', fontSize: 32, fontFamily: font.display, letterSpacing: -0.6 },
   ctaText: { color: 'rgba(255,255,255,0.85)', fontSize: 16, lineHeight: 24, maxWidth: 520 },
