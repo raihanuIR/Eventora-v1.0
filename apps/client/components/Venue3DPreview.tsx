@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
   zoomBtn: { paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.surfaceAlt },
 
   glWrap: { position: 'relative', backgroundColor: '#0c0c12', overflow: 'hidden' },
-  heroWrap: { position: 'relative', backgroundColor: '#0c0c12', overflow: 'hidden', borderRadius: 24 },
+  heroWrap: { position: 'relative', backgroundColor: '#0c0c12', overflow: 'hidden', width: '100%', height: '100%' },
   hudBadge: { position: 'absolute', left: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(12,12,18,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   hudText: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700' },
 
