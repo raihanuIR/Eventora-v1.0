@@ -10,6 +10,7 @@ import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { Container, Grid, Page, PageHero } from '../../components/Layout';
 import { EventCard } from '../../components/EventCard';
 import { Icon } from '../../components/Icon';
+import { Band, Heading, PHOTO, PhotoCredits, Shot, SHOT } from '../../components/landing/parts';
 import { Button, EmptyState, ErrorState, Input, Segmented, Skeleton } from '../../components/ui';
 
 type Sort = 'soon' | 'low' | 'high' | 'avail';
@@ -35,6 +36,7 @@ function WebEvents() {
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string; category?: string; date?: string; sort?: string }>();
   const { isDesktop, isPhone, columns } = useBreakpoint();
+  const web = getMode() === 'website'; // the Windows app shares this screen, with its own compact header
   const [q, setQ] = useState(params.q ?? '');
   const [category, setCategory] = useState<string>(params.category ?? 'All');
   const [city, setCity] = useState<string>('All');
@@ -112,7 +114,15 @@ function WebEvents() {
 
   return (
     <Page>
-      <PageHero title="Events" subtitle="Find something to go to. Filter by category, date and price." crumbs={[{ label: 'Home', to: '/' }, { label: 'Events' }]} />
+      <PageHero title="Find your next night out" subtitle="Filter by category, date and price, then pick your exact seat." crumbs={[{ label: 'Home', to: '/' }, { label: 'Events' }]} photo={PHOTO.stage} photoLabel="Performers on a lit stage">
+        {web && <View style={styles.chips}>
+          {['All', ...CATEGORIES.filter((c) => c !== 'Other')].map((c) => (
+            <Pressable key={c} onPress={() => setCategory(c)} accessibilityRole="button" accessibilityState={{ selected: category === c }} style={[styles.chip, category === c && styles.chipOn]}>
+              <Text style={[styles.chipText, category === c && { color: colors.ink }]}>{c}</Text>
+            </Pressable>
+          ))}
+        </View>}
+      </PageHero>
       <Container style={{ paddingTop: 28, paddingBottom: 24 }}>
         <View style={[{ gap: 24 }, isDesktop && { flexDirection: 'row', alignItems: 'flex-start' }]}>
           {isDesktop && <View style={{ width: 270, ...({ position: 'sticky', top: 88 } as any) }}>{Filters}</View>}
@@ -120,9 +130,9 @@ function WebEvents() {
           <View style={{ flex: 1, minWidth: 0, gap: 16 }}>
             <View style={styles.toolbar}>
               <Text style={styles.count}>{events == null ? 'Loading…' : `${shown.length} ${shown.length === 1 ? 'event' : 'events'}`}{category !== 'All' ? ` in ${category}` : ''}</Text>
-              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', maxWidth: '100%' }}>
                 {!isDesktop && <Button title={showFilters ? 'Hide filters' : 'Filters'} icon="sliders" size="sm" variant="ghost" onPress={() => setShowFilters(!showFilters)} />}
-                <Segmented<Sort> value={sort} onChange={setSort} options={[{ value: 'soon', label: 'Soonest' }, { value: 'low', label: 'Price: low to high' }, { value: 'high', label: 'Price: high to low' }, { value: 'avail', label: 'Most seats' }]} />
+                <View style={{ flexShrink: 1, minWidth: 0 }}><Segmented<Sort> value={sort} onChange={setSort} options={[{ value: 'soon', label: 'Soonest' }, { value: 'low', label: 'Price: low to high' }, { value: 'high', label: 'Price: high to low' }, { value: 'avail', label: 'Most seats' }]} /></View>
               </View>
             </View>
 
@@ -139,6 +149,12 @@ function WebEvents() {
           </View>
         </View>
       </Container>
+      {web && <Band color={colors.primaryDark}>
+        <Heading light title="Your seat stays yours while you pay" text="Continue to checkout and the seats are locked to you for 10 minutes. Unpaid seats are released automatically."
+          right={<Button title="How it works" variant="light" iconRight="arrow-right" onPress={() => router.push('/how-it-works')} />} />
+        <Shot shot={SHOT.ticket} label="A ticket with its date, seat and QR code" style={{ width: '100%', maxWidth: 860, alignSelf: 'center' }} />
+        <PhotoCredits light />
+      </Band>}
     </Page>
   );
 }
@@ -153,6 +169,10 @@ const styles = StyleSheet.create({
   check: { width: 18, height: 18, borderRadius: 5, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   count: { fontSize: 15, fontWeight: '700', color: colors.text },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, maxWidth: 640 },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  chipText: { color: '#fff', fontSize: 14, fontWeight: '600' },
 });
 
 // switcher: mobile has its own Explore screen; web and desktop share the rich event grid & filter sidebar

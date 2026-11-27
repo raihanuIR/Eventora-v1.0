@@ -1,10 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { SITE } from '../lib/site';
-import { colors, desk } from '../lib/theme';
+import { colors, desk, font } from '../lib/theme';
 import { getMode } from '../lib/mode';
 import { Icon } from './Icon';
 import { BrandLogo } from './Brand';
@@ -45,8 +45,8 @@ export function Page({
 
 /** Dark banner at the top of inner pages. */
 export function PageHero({
-  title, subtitle, crumbs, children,
-}: { title: string; subtitle?: string; crumbs?: { label: string; to?: string }[]; children?: React.ReactNode }) {
+  title, subtitle, crumbs, children, photo, photoLabel,
+}: { title: string; subtitle?: string; crumbs?: { label: string; to?: string }[]; children?: React.ReactNode; photo?: ImageSourcePropType; photoLabel?: string }) {
   const router = useRouter();
   const { isPhone } = useBreakpoint();
   const mode = getMode();
@@ -73,8 +73,15 @@ export function PageHero({
     );
   }
   return (
-    <LinearGradient colors={['#0f0f12', '#2b121b', '#4c0519']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-      <Container style={{ paddingTop: isPhone ? 28 : 44, paddingBottom: isPhone ? 28 : 44, gap: 10 }}>
+    <View style={{ backgroundColor: colors.ink, overflow: 'hidden' }}>
+      {photo && !isPhone ? (
+        <View style={styles.heroPhoto}>
+          <Image source={photo} resizeMode="cover" accessibilityLabel={photoLabel} style={{ width: '100%', height: '100%' }} />
+          {/* fades the photo into the ink so the title never sits on a busy edge */}
+          <LinearGradient colors={[colors.ink, 'rgba(15,13,20,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.55, y: 0 }} style={StyleSheet.absoluteFill} />
+        </View>
+      ) : null}
+      <Container style={{ paddingTop: isPhone ? 36 : 56, paddingBottom: isPhone ? 36 : 64, minHeight: isPhone ? undefined : 340, justifyContent: 'flex-end', gap: 16 }}>
         {crumbs && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {crumbs.map((c, i) => (
@@ -87,11 +94,11 @@ export function PageHero({
             ))}
           </View>
         )}
-        <Text style={[styles.heroTitle, isPhone && { fontSize: 30 }]}>{title}</Text>
+        <Text accessibilityRole="header" style={[styles.heroTitle, isPhone && styles.heroTitlePhone]}>{title}</Text>
         {subtitle ? <Text style={styles.heroSub}>{subtitle}</Text> : null}
         {children}
       </Container>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -181,8 +188,10 @@ export function SiteFooter() {
 }
 
 const styles = StyleSheet.create({
-  heroTitle: { color: '#fff', fontSize: 42, fontWeight: '700', letterSpacing: -1 },
-  heroSub: { color: 'rgba(255,255,255,0.8)', fontSize: 17, lineHeight: 26, maxWidth: 640 },
+  heroTitle: { color: '#fff', fontSize: 64, lineHeight: 68, fontFamily: font.display, letterSpacing: -2, maxWidth: 640 },
+  heroTitlePhone: { fontSize: 38, lineHeight: 42, letterSpacing: -1 },
+  heroSub: { color: 'rgba(255,255,255,0.8)', fontSize: 18, lineHeight: 28, maxWidth: 500 },
+  heroPhoto: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '52%' },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 22, gap: 12 },
   sectionTitle: { color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
   sectionSub: { color: colors.muted, fontSize: 15, lineHeight: 22 },

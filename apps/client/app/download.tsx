@@ -9,6 +9,7 @@ import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Container, Page, PageHero, Section } from '../components/Layout';
 import { Icon, IconName } from '../components/Icon';
 import { Badge, Button } from '../components/ui';
+import { Band, Heading, PHOTO, PhotoCredits, Shot, SHOT } from '../components/landing/parts';
 
 type Asset = DownloadAsset;
 type Found = { windows: Asset | null; android: Asset | null };
@@ -138,6 +139,8 @@ export default function Download() {
         title="Get the Eventora app"
         subtitle="Download the Windows desktop app or the Android app. Both always link to the newest version."
         crumbs={[{ label: 'Home', to: '/' }, { label: 'Download' }]}
+        photo={PHOTO.stage}
+        photoLabel="Performers on a lit stage"
       />
       <Section>
         <Container max={980}>
@@ -150,6 +153,14 @@ export default function Download() {
           </Text>
         </Container>
       </Section>
+      <Band color={colors.ink}>
+        <Heading light title="The same seats on every screen" text="Book on the web or your phone; your tickets follow your account." />
+        <View style={{ flexDirection: isPhone ? 'column' : 'row', alignItems: 'center', gap: 24 }}>
+          {!isPhone && <Shot shot={SHOT.seats} label="Eventora seat map on a computer" style={{ flex: 3.4 }} />}
+          <Shot shot={SHOT.phone} label="The seat map in the phone layout" style={isPhone ? { width: '100%', maxWidth: 320 } : { flex: 1 }} />
+        </View>
+        <PhotoCredits light />
+      </Band>
     </Page>
   );
 }

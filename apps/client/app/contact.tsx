@@ -2,9 +2,10 @@ import React from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SITE } from '../lib/site';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, font } from '../lib/theme';
 import { useBreakpoint } from '../hooks/useBreakpoint';
-import { Container, Grid, Page, PageHero } from '../components/Layout';
+import { Page, PageHero } from '../components/Layout';
+import { Band, Heading, PHOTO, PhotoCredits } from '../components/landing/parts';
 import { Icon, IconName } from '../components/Icon';
 import { Button } from '../components/ui';
 
@@ -18,32 +19,30 @@ export default function Contact() {
   ];
   return (
     <Page>
-      <PageHero title="Contact us" subtitle="Questions about a booking or hosting an event? We would love to help." crumbs={[{ label: 'Home', to: '/' }, { label: 'Contact' }]} />
-      <Container style={{ paddingTop: 32, paddingBottom: 24, gap: 24 }}>
-        <Grid items={items} columns={isPhone ? 1 : 3} render={(c) => (
-          <View style={styles.card}>
-            <View style={styles.icon}><Icon name={c.icon} size={22} color={colors.primary} /></View>
-            <Text style={styles.title}>{c.title}</Text>
-            <Text style={styles.text}>{c.text}</Text>
-            {c.action && <Button title={c.action.label} variant="secondary" size="sm" onPress={c.action.onPress} />}
-          </View>
-        )} />
-        <View style={styles.help}>
-          <Text style={styles.helpTitle}>Looking for a quick answer?</Text>
-          <Text style={styles.helpText}>Most questions about seats, payments and tickets are covered in our FAQ.</Text>
-          <Button title="Read the FAQ" variant="dark" onPress={() => router.push('/faq')} />
+      <PageHero title="Talk to us" subtitle="Questions about a booking or hosting an event? We would love to help." crumbs={[{ label: 'Home', to: '/' }, { label: 'Contact' }]} photo={PHOTO.stage} photoLabel="Performers on a lit stage" />
+      <Band>
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+          {items.map((c) => (
+            <View key={c.title} style={[styles.row, isPhone && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+              <Icon name={c.icon} size={28} color={colors.primary} />
+              <Text style={[styles.title, !isPhone && { width: 240 }]}>{c.title}</Text>
+              <Text style={[styles.text, !isPhone && { flex: 1 }]}>{c.text}</Text>
+              {c.action ? <Button title={c.action.label} variant="secondary" onPress={c.action.onPress} /> : null}
+            </View>
+          ))}
         </View>
-      </Container>
+      </Band>
+      <Band color={colors.primaryDark}>
+        <Heading light title="Looking for a quick answer?" text="Most questions about seats, payments and tickets are covered in our FAQ."
+          right={<Button title="Read the FAQ" size="lg" variant="light" onPress={() => router.push('/faq')} />} />
+        <PhotoCredits light />
+      </Band>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 24, gap: 8, borderWidth: 1, borderColor: colors.border, alignItems: 'flex-start', ...shadow.card },
-  icon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  text: { fontSize: 15, color: colors.textSoft, lineHeight: 22, marginBottom: 6 },
-  help: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 28, gap: 8, alignItems: 'flex-start' },
-  helpTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
-  helpText: { color: colors.textSoft, marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingVertical: 28, borderBottomWidth: 1, borderBottomColor: colors.border },
+  title: { fontFamily: font.display, fontSize: 28, color: colors.text },
+  text: { fontSize: 18, lineHeight: 28, color: colors.textSoft },
 });

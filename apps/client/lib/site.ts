@@ -11,11 +11,11 @@ export const SITE = {
 };
 
 export const TEAM = [
-  { name: 'Tanvin Rahamun', role: 'Team member' },
-  { name: 'Sarjil Ahmed', role: 'Team member' },
-  { name: 'Sadia Afrin Mou', role: 'Team member' },
   { name: 'Raihanul Islam', role: 'Team member' },
   { name: 'Oli Mahmud', role: 'Team member' },
+  { name: 'Sarjil Ahmed', role: 'Team member' },
+  { name: 'Sadia Afrin Mou', role: 'Team member' },
+  { name: 'Tanvin Rahamun', role: 'Team member' },
 ];
 
 export const FAQ: { q: string; a: string }[] = [

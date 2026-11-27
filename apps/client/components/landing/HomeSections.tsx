@@ -1,6 +1,6 @@
 /** Everything on the website home page below the hero. Events and venues are live data; screenshots are of the real app. */
-import React, { useState } from 'react';
-import { Image, ImageSourcePropType, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { EventSummary, Venue } from '@eventora/shared';
 import { upcoming } from '../../lib/discover';
@@ -8,56 +8,10 @@ import { dayMonth, formatDate, formatMoney, formatTime } from '../../lib/format'
 import { FAQ, TEAM } from '../../lib/site';
 import { colors, font, radius } from '../../lib/theme';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
-import { Container } from '../Layout';
+import { Accordion, Band, Heading, Photo, PHOTO, PhotoCredits, Shot, SHOT } from './parts';
 import { Cover } from '../Cover';
 import { Icon, IconName } from '../Icon';
 import { Button, EmptyState, ErrorState, Skeleton } from '../ui';
-
-const SHOT = {
-  seats: { src: require('../../assets/landing/app-seats.jpg'), ratio: 1160 / 642 },
-  ticket: { src: require('../../assets/landing/app-ticket.jpg'), ratio: 858 / 312 },
-  organizer: { src: require('../../assets/landing/app-organizer.jpg'), ratio: 884 / 780 },
-  phone: { src: require('../../assets/landing/app-phone.jpg'), ratio: 390 / 820 },
-};
-const PHOTO = {
-  stage: require('../../assets/landing/stage-performance.jpg'),
-  auditorium: require('../../assets/landing/auditorium.jpg'),
-};
-
-// Licence terms of the two photographs require this attribution.
-const CREDITS = [
-  { label: 'Martín Vasco, CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Mixtion_%E2%80%93_singer_with_juggling_club_and_dancer_on_the_floor.jpg' },
-  { label: 'Gronkhammer / TM Photography, CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Corbett_Auditorium_w_Audience_2_(credit_TM_Photography).jpg' },
-];
-
-function Photo({ source, style, label }: { source: ImageSourcePropType; style?: any; label: string }) {
-  return (
-    <View style={[{ overflow: 'hidden', backgroundColor: colors.inkSoft }, style]}>
-      <Image source={source} resizeMode="cover" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} />
-    </View>
-  );
-}
-
-function Shot({ shot, label, style }: { shot: { src: ImageSourcePropType; ratio: number }; label: string; style?: any }) {
-  return (
-    <View style={[styles.shot, { aspectRatio: shot.ratio }, style]}>
-      <Image source={shot.src} resizeMode="cover" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} />
-    </View>
-  );
-}
-
-function Heading({ title, text, light, right }: { title: string; text?: string; light?: boolean; right?: React.ReactNode }) {
-  const { isPhone } = useBreakpoint();
-  return (
-    <View style={styles.headingRow}>
-      <View style={{ gap: 12, flexShrink: 1 }}>
-        <Text accessibilityRole="header" style={[styles.h2, isPhone && styles.h2Phone, light && { color: '#fff' }]}>{title}</Text>
-        {text ? <Text style={[styles.lead, light && { color: 'rgba(255,255,255,0.86)' }]}>{text}</Text> : null}
-      </View>
-      {right}
-    </View>
-  );
-}
 
 /* ---------- On sale ---------- */
 
@@ -281,7 +235,6 @@ const HOME_FAQ = FAQ.slice(0, 6);
 function Questions() {
   const router = useRouter();
   const { isDesktop } = useBreakpoint();
-  const [open, setOpen] = useState(0);
   return (
     <Band>
       <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: isDesktop ? 64 : 0 }}>
@@ -289,17 +242,7 @@ function Questions() {
           <Heading title="Before you book" />
           <View style={{ alignItems: 'flex-start', marginBottom: 24 }}><Button title="All questions" variant="secondary" iconRight="arrow-right" onPress={() => router.push('/faq')} /></View>
         </View>
-        <View style={[styles.lines, isDesktop && { flex: 1 }]}>
-          {HOME_FAQ.map((f, i) => (
-            <View key={f.q} style={styles.faq}>
-              <Pressable onPress={() => setOpen(open === i ? -1 : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} aria-expanded={open === i} style={styles.faqQ}>
-                <Text style={styles.faqQText}>{f.q}</Text>
-                <Icon name={open === i ? 'minus' : 'plus'} size={20} color={colors.primary} />
-              </Pressable>
-              {open === i ? <Text style={styles.faqA}>{f.a}</Text> : null}
-            </View>
-          ))}
-        </View>
+        <View style={isDesktop ? { flex: 1 } : undefined}><Accordion items={HOME_FAQ} /></View>
       </View>
     </Band>
   );
@@ -314,24 +257,8 @@ function Team() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 40, rowGap: 12 }}>
         {TEAM.map((m) => <Text key={m.name} style={styles.teamName}>{m.name}</Text>)}
       </View>
-      <View style={styles.credits}>
-        <Text style={styles.creditText}>Photographs via Wikimedia Commons, resized:</Text>
-        {CREDITS.map((c) => (
-          <Pressable key={c.url} accessibilityRole="link" onPress={() => Linking.openURL(c.url)}><Text style={[styles.creditText, { textDecorationLine: 'underline' }]}>{c.label}</Text></Pressable>
-        ))}
-      </View>
+      <PhotoCredits />
     </Band>
-  );
-}
-
-/* ---------- page ---------- */
-
-function Band({ children, color }: { children: React.ReactNode; color?: string }) {
-  const { isPhone } = useBreakpoint();
-  return (
-    <View style={[{ paddingVertical: isPhone ? 56 : 96 }, color ? { backgroundColor: color } : null]}>
-      <Container>{children}</Container>
-    </View>
   );
 }
 
@@ -350,14 +277,9 @@ export function HomeSections({ events, venues, error, onRetry }: { events: Event
 }
 
 const styles = StyleSheet.create({
-  headingRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 40 },
-  h2: { fontFamily: font.display, fontSize: 52, lineHeight: 56, letterSpacing: -1.5, color: colors.text },
-  h2Phone: { fontSize: 34, lineHeight: 38, letterSpacing: -0.8 },
-  lead: { fontSize: 18, lineHeight: 28, color: colors.textSoft, maxWidth: 560 },
   meta: { fontSize: 14, lineHeight: 20, color: colors.muted },
   lift: { transform: [{ translateY: -2 }] },
 
-  shot: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 32, shadowOffset: { width: 0, height: 18 }, elevation: 8 },
 
   lead1: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   lead1Body: { padding: 28, gap: 10, flex: 1 },
@@ -395,12 +317,6 @@ const styles = StyleSheet.create({
   appTitle: { fontFamily: font.display, fontSize: 24, color: colors.text, marginTop: 8 },
   appText: { fontSize: 15, lineHeight: 23, color: colors.textSoft },
 
-  faq: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  faqQ: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 68, paddingVertical: 16 },
-  faqQText: { flex: 1, fontSize: 18, fontWeight: '600', color: colors.text },
-  faqA: { fontSize: 16, lineHeight: 26, color: colors.textSoft, paddingBottom: 22, maxWidth: 640 },
 
   teamName: { fontFamily: font.display, fontSize: 24, color: colors.text },
-  credits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, marginTop: 48 },
-  creditText: { fontSize: 12, color: colors.muted },
 });
