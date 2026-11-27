@@ -8,7 +8,7 @@ import { useAuth } from '../../lib/auth';
 import { dayMonth, formatMoney, isPast } from '../../lib/format';
 import { CATEGORIES, categoryLook, colors, font, radius, shadow } from '../../lib/theme';
 import { HomeRails } from '../../components/Discover';
-import { Avatar, Badge, Button, Skeleton } from '../../components/ui';
+import { Avatar, Badge, Button, ErrorState, Skeleton } from '../../components/ui';
 import { BrandMark } from '../../components/Brand';
 import { Cover } from '../../components/Cover';
 import { NextTicketBanner, PendingHoldBanner } from '../../components/HomeBanners';
@@ -25,14 +25,21 @@ export default function MobileHome() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const [events, setEvents] = useState<EventSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [pending, setPending] = useState<Booking | null>(null);
   const [nextTicket, setNextTicket] = useState<Ticket | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const [e, v] = await Promise.all([api.events().catch(() => []), api.venues().catch(() => [])]);
-    setEvents(e); setVenues(v);
+    setError(null);
+    const [e, v] = await Promise.all([
+      api.events().catch((err: Error) => { setError(err.message); return null; }),
+      api.venues().catch(() => []),
+    ]);
+    // Keep whatever is already on screen if a refresh fails.
+    if (e) setEvents(e);
+    setVenues(v);
     if (user && user.role !== 'ADMIN') {
       const [b, t] = await Promise.all([api.myBookings().catch(() => []), api.myTickets().catch(() => [])]);
       setPending(b.find((x) => x.status === 'PENDING' && new Date(x.expires_at) > new Date()) ?? null);
@@ -93,7 +100,9 @@ export default function MobileHome() {
 
       {/* featured carousel */}
       <SectionHeader title="Featured" action="See all" onAction={() => router.navigate('/events')} />
-      {events == null ? (
+      {error && events == null ? (
+        <ErrorState reason={error} onRetry={load} />
+      ) : events == null ? (
         <View style={{ paddingHorizontal: 20 }}><Skeleton height={220} style={{ borderRadius: radius.xl }} /></View>
       ) : (
         <FlatList
@@ -127,7 +136,7 @@ export default function MobileHome() {
       )}
 
       {/* rails: this weekend, next 30 days, under 500 (each hidden when empty) */}
-      {events == null ? (
+      {error && events == null ? null : events == null ? (
         <View style={{ paddingHorizontal: 16, gap: 12, marginTop: 20 }}><Skeleton height={112} /><Skeleton height={112} /></View>
       ) : (
         <View style={{ paddingLeft: 20, marginTop: 24 }}>

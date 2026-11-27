@@ -16,21 +16,25 @@ import { DEMO_PREVIEW_SECTIONS, Venue3DPreview } from '../components/Venue3DPrev
 import { VenueCard } from '../components/VenueCard';
 import { NextTicketBanner, PendingHoldBanner } from '../components/HomeBanners';
 import { Icon } from '../components/Icon';
-import { Button, EmptyState, Skeleton } from '../components/ui';
+import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui';
 
 function WebHome() {
   const router = useRouter();
   const { user } = useAuth();
   const { columns, isPhone, isDesktop } = useBreakpoint();
   const [events, setEvents] = useState<EventSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [pending, setPending] = useState<Booking | null>(null);
   const [nextTicket, setNextTicket] = useState<Ticket | null>(null);
 
-  useEffect(() => {
-    api.events().then(setEvents).catch(() => setEvents([]));
+  const load = () => {
+    setError(null);
+    setEvents(null);
+    api.events().then(setEvents).catch((e) => setError(e.message));
     api.venues().then(setVenues).catch(() => {});
-  }, []);
+  };
+  useEffect(load, []);
 
   useEffect(() => {
     if (!user || user.role === 'ADMIN') { setPending(null); setNextTicket(null); return; }
@@ -91,8 +95,8 @@ function WebHome() {
               <Text style={styles.heroEyebrow}>LIVE SEAT LOCKING{liveCount > 0 ? ` · ${liveCount} EVENT${liveCount === 1 ? '' : 'S'} RIGHT NOW` : ''}</Text>
             </View>
             <Text style={[styles.headline, isPhone && { fontSize: 42, lineHeight: 46 }]}>
-              {events == null ? ' ' : (() => {
-                const words = headline.split(' ');
+              {events == null && !error ? ' ' : (() => {
+                const words = (error ? 'Find your next event' : headline).split(' ');
                 const last = words.pop();
                 return <>{words.length ? `${words.join(' ')} ` : ''}<Text style={styles.headlineGradient}>{last}</Text></>;
               })()}
@@ -139,7 +143,9 @@ function WebHome() {
 
       {/* Rails: only the ones that have events */}
       <Section>
-        {events == null ? (
+        {error ? (
+          <ErrorState reason={error} onRetry={load} />
+        ) : events == null ? (
           <Grid items={Array.from({ length: columns })} columns={columns} render={() => <Skeleton height={340} style={{ borderRadius: radius.lg }} />} />
         ) : (
           <>

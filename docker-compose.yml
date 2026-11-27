@@ -11,8 +11,12 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eventora"]
-      interval: 3s
-      retries: 20
+      # Quick checks only while starting; afterwards every 30 s, since each check costs memory on a small VM.
+      start_period: 60s
+      start_interval: 3s
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   redis:
     image: redis:7
@@ -22,6 +26,8 @@ services:
   # Python API. The web container proxies /api to it, and port 4000 is
   # published so the Android emulator / phone app can reach it directly.
   api:
+    # The deploy workflow sets API_IMAGE / WEB_IMAGE to images built in GitHub Actions; locally they are built here.
+    image: ${API_IMAGE:-eventora-api:local}
     build:
       context: .
       dockerfile: docker/api.Dockerfile
@@ -49,6 +55,7 @@ services:
 
   # Website: http://localhost:8080
   web:
+    image: ${WEB_IMAGE:-eventora-web:local}
     build:
       context: .
       dockerfile: docker/web.Dockerfile

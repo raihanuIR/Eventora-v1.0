@@ -14,7 +14,7 @@ import { BrandLogo } from '../../components/Brand';
 import { DEMO_PREVIEW_SECTIONS, Venue3DPreview } from '../../components/Venue3DPreview';
 import { NextTicketBanner, PendingHoldBanner } from '../../components/HomeBanners';
 import { Icon, IconName } from '../../components/Icon';
-import { Badge, Button, Skeleton } from '../../components/ui';
+import { Badge, Button, ErrorState, Skeleton } from '../../components/ui';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -26,14 +26,18 @@ export default function DesktopHome() {
   const router = useRouter();
   const { user } = useAuth();
   const [events, setEvents] = useState<EventSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [pending, setPending] = useState<Booking | null>(null);
   const [nextTicket, setNextTicket] = useState<Ticket | null>(null);
 
-  useEffect(() => {
-    api.events().then(setEvents).catch(() => setEvents([]));
+  const load = () => {
+    setError(null);
+    setEvents(null);
+    api.events().then(setEvents).catch((e) => setError(e.message));
     api.venues().then(setVenues).catch(() => {});
-  }, []);
+  };
+  useEffect(load, []);
 
   useEffect(() => {
     if (!user || user.role === 'ADMIN') { setPending(null); setNextTicket(null); return; }
@@ -177,7 +181,9 @@ export default function DesktopHome() {
           <Text style={styles.secTitle}>{events == null ? 'Coming up' : homeHeadline(events)}</Text>
           <Button title="Open Events Workspace" size="sm" variant="secondary" iconRight="arrow-right" onPress={() => router.navigate('/events')} />
         </View>
-        {events == null ? (
+        {error ? (
+          <ErrorState reason={error} onRetry={load} />
+        ) : events == null ? (
           <View style={styles.eventGrid}>
             <Skeleton height={210} style={{ flex: 1, minWidth: 260, borderRadius: radius.lg }} />
             <Skeleton height={210} style={{ flex: 1, minWidth: 260, borderRadius: radius.lg }} />

@@ -22,7 +22,7 @@
 
 | Platform | Download / Access | Auto-Updates |
 | :--- | :--- | :--- |
-| **Web App** | [**Open Live Website**](https://eventora-bd.eastasia.cloudapp.azure.com) | Instant (auto-deployed to Azure on every `main` push) |
+| **Web App** | [**Open Live Website**](https://eventora-bd.eastasia.cloudapp.azure.com) | Auto-deployed to Azure on every `main` push (images are built in GitHub Actions) |
 | **Windows Desktop (`.exe`)** | [**Download Latest Windows Installer**](https://github.com/raihanuIR/Eventora-Releases/releases/latest) | Built-in (`electron-updater` — updates inside the app) |
 | **Android Mobile (`.apk`)** | [**Download Latest Android APK**](https://github.com/raihanuIR/Eventora-Releases/releases/latest) | Built-in (`expo-updates` — OTA updates inside the app) |
 

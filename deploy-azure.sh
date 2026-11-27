@@ -33,7 +33,7 @@ fi
 
 # Use plain `docker` when this user may (docker group, or root); otherwise fall back to sudo. This lets a key-based
 # deploy run without a sudo password.
-if docker info >/dev/null 2>&1; then DOCKER="docker"; else DOCKER="sudo docker"; fi
+if docker info >/dev/null 2>&1; then DOCKER="docker"; else DOCKER="sudo --preserve-env=DOCKER_CONFIG,API_IMAGE,WEB_IMAGE docker"; fi
 
 echo "==> [2/5] Preparing environment (.env)..."
 if [ ! -f .env ]; then
@@ -48,11 +48,20 @@ EOF
   echo "Created .env with generated JWT_SECRET and ADMIN_EMAIL=eastwest1822@gmail.com"
 fi
 
-echo "==> [3/5] Pulling latest code & building containers..."
+echo "==> [3/5] Pulling latest code & updating containers..."
 if [ -d .git ]; then
   git pull --ff-only origin main || true
 fi
-$DOCKER compose up --build -d
+if [ -n "${API_IMAGE:-}" ] && [ -n "${WEB_IMAGE:-}" ]; then
+  # Images were built in GitHub Actions: only download and run them (building here exhausts a 1 GB VM).
+  export API_IMAGE WEB_IMAGE
+  $DOCKER compose pull api web
+  $DOCKER compose up -d --no-build
+  # Drop images that are no longer used and are over a week old, so the disk does not fill up.
+  $DOCKER image prune -af --filter "until=168h" >/dev/null || true
+else
+  $DOCKER compose up --build -d
+fi
 
 echo "==> [4/5] Ensuring database schema is initialized (existing data is preserved)..."
 for _ in $(seq 1 20); do
