@@ -147,25 +147,25 @@ export function SiteFooter() {
     <View style={styles.footer}>
       <Container>
         <View style={[styles.footCols, isPhone && { flexDirection: 'column', gap: 28 }]}>
-          <View style={{ flex: 1.6, gap: 10 }}>
+          <View style={[{ flex: 1.6, gap: 10 }, isPhone && styles.footStack]}>
             <BrandLogo size="md" light />
             <Text style={styles.footText}>Book live events with real-time seat selection. Your seat is held while you pay, so nobody can take the one you chose.</Text>
           </View>
-          <View style={styles.footCol}>
+          <View style={[styles.footCol, isPhone && styles.footStack]}>
             <Text style={styles.footHead}>Explore</Text>
             <FooterLink label="All events" to="/events" />
             <FooterLink label="Venues" to="/venues" />
             <FooterLink label="Concerts" to="/events?category=Concert" />
             <FooterLink label="Sports" to="/events?category=Sports" />
           </View>
-          <View style={styles.footCol}>
+          <View style={[styles.footCol, isPhone && styles.footStack]}>
             <Text style={styles.footHead}>Help</Text>
             <FooterLink label="How it works" to="/how-it-works" />
             <FooterLink label="FAQ" to="/faq" />
             <FooterLink label="Download the app" to="/download" />
             <FooterLink label="Contact us" to="/contact" />
           </View>
-          <View style={styles.footCol}>
+          <View style={[styles.footCol, isPhone && styles.footStack]}>
             <Text style={styles.footHead}>Company</Text>
             <FooterLink label="About" to="/about" />
             <FooterLink label="Log in" to="/login" />
@@ -189,6 +189,7 @@ const styles = StyleSheet.create({
   footer: { backgroundColor: colors.ink, paddingTop: 48, paddingBottom: 24, marginTop: 24 },
   footCols: { flexDirection: 'row', gap: 32 },
   footCol: { flex: 1, gap: 10 },
+  footStack: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   footBrand: { color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   footText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, lineHeight: 22, maxWidth: 340 },
   footHead: { color: '#fff', fontWeight: '700', fontSize: 14, marginBottom: 2 },

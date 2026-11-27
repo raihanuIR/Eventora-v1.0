@@ -7,21 +7,20 @@ import type { Booking, EventSummary, Ticket, Venue } from '@eventora/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { isPast } from '../lib/format';
-import { colors, font, glass, glassRadius, radius } from '../lib/theme';
+import { font, glass, glassRadius } from '../lib/theme';
 import { homeHeadline, liveCategories, upcoming, type Suggestion } from '../lib/discover';
 import { useBreakpoint } from '../hooks/useBreakpoint';
-import { Container, Grid, Page, Section, SectionTitle } from '../components/Layout';
-import { HomeRails, SearchBox } from '../components/Discover';
+import { Container, Page } from '../components/Layout';
+import { SearchBox } from '../components/Discover';
+import { HomeSections } from '../components/landing/HomeSections';
 import { DEMO_PREVIEW_SECTIONS, Venue3DPreview } from '../components/Venue3DPreview';
-import { VenueCard } from '../components/VenueCard';
 import { NextTicketBanner, PendingHoldBanner } from '../components/HomeBanners';
 import { Icon } from '../components/Icon';
-import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui';
 
 function WebHome() {
   const router = useRouter();
   const { user } = useAuth();
-  const { columns, isPhone, isDesktop } = useBreakpoint();
+  const { isPhone, isDesktop } = useBreakpoint();
   const [events, setEvents] = useState<EventSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -141,76 +140,7 @@ function WebHome() {
         </Container>
       )}
 
-      {/* Rails: only the ones that have events */}
-      <Section>
-        {error ? (
-          <ErrorState reason={error} onRetry={load} />
-        ) : events == null ? (
-          <Grid items={Array.from({ length: columns })} columns={columns} render={() => <Skeleton height={340} style={{ borderRadius: radius.lg }} />} />
-        ) : (
-          <>
-            <HomeRails events={all} columns={columns} compact={isPhone} />
-            {upcoming(all).length === 0 ? (
-              <EmptyState icon="calendar" title="No events yet" text="New events show up here as soon as they are published." />
-            ) : null}
-            <View style={{ alignItems: 'flex-start', marginTop: 8 }}><Button title="View all events" variant="secondary" size="sm" iconRight="arrow-right" onPress={() => router.push('/events')} /></View>
-          </>
-        )}
-      </Section>
-
-      {/* How booking works: three numbered steps, no icon tiles */}
-      <Section tint>
-        <SectionTitle
-          title="How booking works"
-          right={<Button title="Read more" variant="quiet" size="sm" iconRight="arrow-right" onPress={() => router.push('/how-it-works')} />}
-        />
-        <View style={{ position: 'relative' }}>
-          {!isPhone && <View pointerEvents="none" style={styles.stepConnector} />}
-          <Grid
-            items={[
-              { n: '1', title: 'Choose your exact seat', text: 'A live map shows what is free right now.' },
-              { n: '2', title: 'We hold it while you pay', text: 'Ten minutes, so nobody can take your seat.' },
-              { n: '3', title: 'Walk in with your phone', text: 'Show your QR at the door. One scan per ticket.' },
-            ]}
-            columns={isPhone ? 1 : 3}
-            render={(f, i) => (
-              <MotiView
-                from={{ opacity: 0, translateY: 10 }}
-                animate={{ opacity: 1, translateY: 0 }}
-                transition={{ type: 'timing', duration: 400, delay: i * 80 } as any}
-                style={styles.step}
-              >
-                <Text style={styles.stepNum}>{f.n}</Text>
-                <Text style={styles.stepTitle}>{f.title}</Text>
-                <Text style={styles.stepText}>{f.text}</Text>
-              </MotiView>
-            )}
-          />
-        </View>
-      </Section>
-
-      {/* Venues */}
-      {venues.length > 0 && (
-        <Section>
-          <SectionTitle title="Popular venues" subtitle="See what is on at each venue." right={<Button title="All venues" variant="quiet" size="sm" iconRight="arrow-right" onPress={() => router.push('/venues')} />} />
-          <Grid items={venues.slice(0, columns)} columns={columns} render={(v) => <VenueCard venue={v} onPress={() => router.push(`/venues/${v.venue_id}`)} />} />
-        </Section>
-      )}
-
-      {/* Organizer call to action */}
-      <Section>
-        <View style={styles.cta}>
-          <LinearGradient colors={['#0d0712', glass.magenta, glass.cyan]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} locations={[0, 0.55, 1]} style={[StyleSheet.absoluteFill, { opacity: 0.9 }]} />
-          <View style={{ flex: 1, gap: 8 }}>
-            <Text style={[styles.ctaTitle, isPhone && { fontSize: 26 }]}>Hosting an event?</Text>
-            <Text style={styles.ctaText}>Draw your venue, set a price for each seat type and watch sales as they happen.</Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            <Button title="Create an account" variant="light" size="lg" onPress={() => router.push('/register')} />
-            <Button title="Contact us" variant="secondary" size="lg" onPress={() => router.push('/contact')} />
-          </View>
-        </View>
-      </Section>
+      <HomeSections events={events} venues={venues} error={error} onRetry={load} />
     </Page>
   );
 }
@@ -236,14 +166,6 @@ const styles = StyleSheet.create({
   ctaPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   ctaGhost: { paddingHorizontal: 24, paddingVertical: 16, borderRadius: glassRadius.md, borderWidth: 1, borderColor: glass.panelBorder, backgroundColor: 'rgba(255,255,255,0.04)' },
   ctaGhostText: { color: glass.text, fontWeight: '700', fontSize: 16 },
-  step: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 24, gap: 6, borderWidth: 1, borderColor: colors.border, flex: 1 },
-  stepNum: { fontFamily: font.display, fontSize: 44, color: glass.violet, lineHeight: 48 },
-  stepTitle: { fontSize: 18, fontWeight: '600', color: colors.text },
-  stepText: { fontSize: 15, color: colors.muted, lineHeight: 23 },
-  stepConnector: { position: 'absolute', top: 30, left: '16.5%', right: '16.5%', height: 2, backgroundColor: glass.cyan, opacity: 0.35 },
-  cta: { position: 'relative', overflow: 'hidden', backgroundColor: colors.ink, borderRadius: radius.xl, padding: 36, flexDirection: 'row', alignItems: 'center', gap: 24, flexWrap: 'wrap' },
-  ctaTitle: { color: '#fff', fontSize: 32, fontFamily: font.display, letterSpacing: -0.6 },
-  ctaText: { color: 'rgba(255,255,255,0.85)', fontSize: 16, lineHeight: 24, maxWidth: 520 },
 });
 
 // switcher: each interface (website / mobile app / desktop software) has its own screen
