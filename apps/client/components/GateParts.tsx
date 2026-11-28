@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors as lightColors, darkTheme, font, radius } from '../lib/theme';
+import { formatDate, formatTime } from '../lib/format';
 
 const colors = { ...lightColors, ...darkTheme };
 import type { ScanKind } from '../lib/scanFeedback';
@@ -51,32 +52,82 @@ export function OfflineBar({ pending }: { pending: number }) {
   );
 }
 
-/** Today's events for this gate. One event shows as a card, several as tappable chips. */
+const when = (e: GateEvent) => `${e.open ? 'Today' : formatDate(e.event_date)} · ${formatTime(e.start_time)} · ${e.venue_name}`;
+
+/** The event this gate is working, always visible; press it to choose from today's and upcoming events. */
 export function EventPicker({ events, selected, onSelect }: { events: GateEvent[]; selected: number | null; onSelect: (id: number) => void }) {
-  if (events.length === 1) {
-    const e = events[0];
-    return (
-      <View style={styles.eventCard}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.eventTitle} numberOfLines={1}>{e.title}</Text>
-          <Text style={styles.eventMeta}>{e.start_time.slice(0, 5)} · {e.venue_name}</Text>
-        </View>
-        {e.live ? <View style={styles.liveChip}><Text style={styles.liveText}>LIVE</Text></View> : null}
-      </View>
-    );
-  }
+  const [choosing, setChoosing] = useState(false);
+  const current = events.find((e) => e.event_id === selected) ?? null;
+  const groups = [
+    { title: 'Today', list: events.filter((e) => e.open) },
+    { title: 'Upcoming', list: events.filter((e) => !e.open) },
+  ].filter((g) => g.list.length);
+  const choose = (id: number) => { onSelect(id); setChoosing(false); };
+
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {events.map((e) => {
-        const on = e.event_id === selected;
-        return (
-          <Pressable key={e.event_id} onPress={() => onSelect(e.event_id)} style={[styles.chip, on && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-            <Text style={[styles.chipTitle, on && { color: '#fff' }]} numberOfLines={1}>{e.title}</Text>
-            <Text style={[styles.chipMeta, on && { color: 'rgba(255,255,255,0.8)' }]}>{e.start_time.slice(0, 5)}{e.live ? ' · LIVE' : ''}</Text>
+    <View style={{ gap: 6 }}>
+      <Text style={styles.fieldLabel}>Event</Text>
+      <Pressable
+        onPress={() => setChoosing(true)}
+        style={({ pressed }) => [styles.eventCard, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityLabel={current ? `Event: ${current.title}. Change event` : 'Choose an event'}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eventTitle} numberOfLines={2}>{current?.title ?? 'Choose an event'}</Text>
+          {current ? <Text style={styles.eventMeta} numberOfLines={2}>{when(current)}</Text> : null}
+        </View>
+        {current?.live ? <View style={styles.liveChip}><Text style={styles.liveText}>LIVE</Text></View> : null}
+        <View style={styles.change}>
+          <Text style={styles.changeText}>Change</Text>
+          <Icon name="chevron-down" size={16} color={colors.text} />
+        </View>
+      </Pressable>
+
+      <Modal visible={choosing} transparent animationType="fade" onRequestClose={() => setChoosing(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setChoosing(false)} accessibilityLabel="Close event list">
+          <Pressable style={styles.sheet} onPress={() => undefined}>
+            <View style={styles.sheetHead}>
+              <Text accessibilityRole="header" style={styles.sheetTitle}>Choose an event</Text>
+              <Pressable onPress={() => setChoosing(false)} hitSlop={10} style={styles.mute} accessibilityRole="button" accessibilityLabel="Close">
+                <Icon name="x" size={20} color={colors.textSoft} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
+              {groups.map((g) => (
+                <View key={g.title} style={{ gap: 8 }}>
+                  <Text style={styles.group}>{g.title}</Text>
+                  {g.list.map((e) => {
+                    const on = e.event_id === selected;
+                    return (
+                      <Pressable key={e.event_id} onPress={() => choose(e.event_id)} style={[styles.option, on && styles.optionOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.eventTitle} numberOfLines={2}>{e.title}</Text>
+                          <Text style={styles.eventMeta} numberOfLines={2}>{when(e)}</Text>
+                        </View>
+                        {e.live ? <View style={styles.liveChip}><Text style={styles.liveText}>LIVE</Text></View> : null}
+                        {on ? <Icon name="check" size={20} color={colors.success} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
+            </ScrollView>
           </Pressable>
-        );
-      })}
-    </ScrollView>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+/** Shown in place of scanning when the selected event is on another day. */
+export function ClosedNotice({ event }: { event: GateEvent }) {
+  return (
+    <View style={styles.closed} accessibilityRole="alert">
+      <Icon name="lock" size={28} color={colors.muted} />
+      <Text style={styles.closedTitle}>Check-in opens {formatDate(event.event_date)}</Text>
+      <Text style={styles.closedText}>You can look at the seat map and counts now. To scan tickets, choose an event that is on today.</Text>
+    </View>
   );
 }
 
@@ -137,10 +188,19 @@ const styles = StyleSheet.create({
   eventMeta: { fontSize: 13, color: colors.muted, marginTop: 2 },
   liveChip: { backgroundColor: colors.dangerSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   liveText: { color: colors.danger, fontSize: 11, fontWeight: '600', letterSpacing: 0.6 },
-  chip: { maxWidth: 220, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10 },
-  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  chipTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
-  chipMeta: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  fieldLabel: { fontSize: 13, fontWeight: '600', color: colors.muted },
+  change: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt },
+  changeText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 16 },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '85%', backgroundColor: colors.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 12 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  sheetTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
+  group: { fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 6 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10 },
+  optionOn: { borderColor: colors.success, borderWidth: 2 },
+  closed: { alignItems: 'center', gap: 8, padding: 22, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  closedTitle: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  closedText: { fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: 'center', maxWidth: 420 },
   count: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
   countLabel: { fontSize: 13, fontWeight: '500', color: colors.muted },
   countNums: { fontSize: 16, color: colors.muted },

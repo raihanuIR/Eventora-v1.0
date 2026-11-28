@@ -341,6 +341,12 @@ async def _gate():
     assert await gate.today(staff2) == []  # not assigned to this organizer
     assert "Tonight" in [e["title"] for e in await gate.today(admin)]
 
+    # the event list: today's first (open), then upcoming ones (not open); past, draft and cancelled stay out
+    listed = await gate.events(staff)
+    assert [(e["title"], e["open"]) for e in listed] == [("Tonight", True), ("Live", False)]
+    assert await gate.events(staff2) == []
+    assert [e["title"] for e in await gate.events(admin)] == ["Tonight", "Live"]
+
     st = await gate.stats(today_ev, staff)
     assert st == {"sold": 3, "checked_in": 1}
     assert await _code(gate.stats(today_ev, staff2)) == 403 and await _code(gate.stats(99999, staff)) == 404

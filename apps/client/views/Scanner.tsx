@@ -11,7 +11,7 @@ import { CheckInMap } from '../components/CheckInMap';
 import { getMode } from '../lib/mode';
 import { Icon } from '../components/Icon';
 import { AppBar } from '../components/mobile/AppBar';
-import { EventPicker, KIND, LiveCount, MuteButton, OfflineBar, RecentScans, ScanOverlay, clock } from '../components/GateParts';
+import { ClosedNotice, EventPicker, KIND, LiveCount, MuteButton, OfflineBar, RecentScans, ScanOverlay, clock } from '../components/GateParts';
 import { Button, EmptyState, Skeleton } from '../components/ui';
 
 /* ---------------------------------------------------------------- Android app */
@@ -70,18 +70,19 @@ function MobileScannerBody() {
       {gate.offline ? <OfflineBar pending={gate.pending} /> : null}
       <ScrollView contentContainerStyle={styles.homePad} keyboardShouldPersistTaps="handled">
         <View style={styles.homeHead}>
-          <Text style={styles.homeTitle}>Today</Text>
+          <Text style={styles.homeTitle}>Check-in</Text>
           <MuteButton muted={gate.muted} onPress={gate.toggleMute} />
         </View>
 
         {gate.events === null ? (
           <View style={{ gap: 12 }}><Skeleton height={64} /><Skeleton height={84} /><Skeleton height={72} /></View>
         ) : gate.events.length === 0 ? (
-          <EmptyState dark icon="calendar" title="No event today" text={gate.error ?? 'No event is assigned to you today. It will appear here when there is one.'} action={<Button title="Check again" variant="secondary" onPress={() => void gate.refresh()} />} />
+          <EmptyState dark icon="calendar" title={NONE.title} text={gate.error ?? (gate.offline ? NONE.offline : NONE.text)} action={<Button title="Check again" variant="secondary" onPress={() => void gate.reload()} />} />
         ) : (
           <>
-            <EventPicker events={gate.events} selected={gate.eventId} onSelect={gate.setEventId} />
+            <EventPicker events={gate.events} selected={gate.eventId} onSelect={gate.selectEvent} />
             <LiveCount stats={gate.stats} />
+            {gate.current && !gate.current.open ? <ClosedNotice event={gate.current} /> : (<>
             <Pressable onPress={startScan} style={({ pressed }) => [styles.bigScan, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel="Scan tickets">
               <Icon name="camera" size={28} color="#fff" />
               <Text style={styles.bigScanText}>Scan tickets</Text>
@@ -91,6 +92,7 @@ function MobileScannerBody() {
               <TextInput value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} placeholder="Enter code instead" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={checkManual} />
               <Button title="Check" variant="secondary" onPress={checkManual} disabled={!code.trim()} loading={gate.busy} />
             </View>
+            </>)}
 
             <CheckInMap eventId={gate.eventId} onChange={gate.refresh} />
 
@@ -112,9 +114,11 @@ function DesktopScannerBody() {
   const input = useRef<any>(null);
   const latest = gate.outcomes[0] ?? null;
   const look = latest ? KIND[latest.kind] : null;
+  const open = gate.current?.open ?? false;
+  const closed = gate.current && !gate.current.open ? gate.current : null;
 
   const submit = async () => { const c = code; setCode(''); await gate.validate(c); input.current?.focus(); };
-  useEffect(() => { input.current?.focus(); }, [gate.eventId]);
+  useEffect(() => { if (open) input.current?.focus(); }, [gate.eventId, open]);
 
   const body = (
     <View style={{ flexGrow: 1, backgroundColor: darkTheme.bg }}>
@@ -123,20 +127,23 @@ function DesktopScannerBody() {
         <View style={styles.deskMain}>
           <View style={styles.deskHead}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.deskTitle}>{gate.events?.find((x) => x.event_id === gate.eventId)?.title ?? 'Entry gate'}</Text>
+              <Text style={styles.deskTitle}>Entry gate</Text>
               <Text style={styles.deskSub}>Scan with the camera, a barcode reader, or type the code.</Text>
             </View>
             <MuteButton muted={gate.muted} onPress={gate.toggleMute} />
           </View>
 
           {gate.events === null ? <Skeleton height={64} /> : gate.events.length === 0 ? (
-            <EmptyState dark icon="calendar" title="No event today" text={gate.error ?? 'No event is assigned to you today. It will appear here when there is one.'} />
+            <EmptyState dark icon="calendar" title={NONE.title} text={gate.error ?? (gate.offline ? NONE.offline : NONE.text)} action={<Button title="Check again" variant="secondary" onPress={() => void gate.reload()} />} />
           ) : (
             <View style={{ gap: 12 }}>
-              <EventPicker events={gate.events} selected={gate.eventId} onSelect={gate.setEventId} />
+              <EventPicker events={gate.events} selected={gate.eventId} onSelect={gate.selectEvent} />
               <LiveCount stats={gate.stats} />
             </View>
           )}
+
+          {closed ? <ClosedNotice event={closed} /> : null}
+          {open ? (<>
 
           <View style={styles.deskInputRow}>
             <Icon name="hash" size={20} color={colors.muted} />
@@ -164,6 +171,7 @@ function DesktopScannerBody() {
               </>
             )}
           </View>
+          </>) : null}
         </View>
 
         <View style={styles.deskSide}>
@@ -179,6 +187,12 @@ function DesktopScannerBody() {
   // the website page already scrolls; the Windows app needs its own
   return getMode() === 'desktop' ? <ScrollView style={{ flex: 1, backgroundColor: darkTheme.bg }} contentContainerStyle={{ flexGrow: 1 }}>{body}</ScrollView> : body;
 }
+
+const NONE = {
+  title: 'No events to check in',
+  text: 'Events from organizers who added you as staff appear here once they are published.',
+  offline: "Can't load your events. Check your connection.",
+};
 
 export function MobileScanner() {
   return <Guard roles={['STAFF', 'ADMIN']}><MobileScannerBody /></Guard>;

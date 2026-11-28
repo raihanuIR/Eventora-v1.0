@@ -107,7 +107,7 @@ export const api = {
       json({ qr_code, event_id }),
     ),
   // entry gate (staff)
-  gateToday: () => request<GateEvent[]>('/gate/today'),
+  gateEvents: () => request<GateEvent[]>('/gate/events'),
   gateStats: (eventId: number) => request<{ sold: number; checked_in: number }>(`/gate/events/${eventId}/stats`),
   gateScans: (eventId: number) => request<GateScan[]>(`/gate/events/${eventId}/scans`),
   gateSeats: (eventId: number) => request<GateSeatMap>(`/gate/events/${eventId}/seats`),

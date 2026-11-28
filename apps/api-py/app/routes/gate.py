@@ -34,9 +34,14 @@ async def _assert_gate_access(event_id: int, user: AuthUser) -> dict:
     return e
 
 
-@router.get("/today")
-async def today(user: AuthUser = Depends(_staff)):
-    """The events this person can scan for that are on today (Dhaka time) or running right now, live one first."""
+# on today (Dhaka time) or running right now: these are the events a gate can check people into
+_OPEN = (f"(e.event_date = (now() AT TIME ZONE '{TZ}')::date "
+         f"OR ({_START} - interval '2 hours' <= now() AND now() <= {_START} + interval '8 hours'))")
+UPCOMING_LIMIT = 100
+
+
+async def _gate_events(user: AuthUser, when: str, order: str) -> list[dict]:
+    """Published events this person may work the gate for that match `when`."""
     params: list = []
     scope = ""
     if user.role != "ADMIN":
@@ -46,15 +51,27 @@ async def today(user: AuthUser = Depends(_staff)):
     return await db.fetch(
         f"""SELECT e.event_id, e.title, e.event_date, e.start_time, v.name AS venue_name,
                    ({_START} - interval '2 hours' <= now() AND now() <= {_START} + interval '8 hours') AS live,
+                   {_OPEN} AS open,
                    {_COUNTS}
               FROM events e JOIN venues v USING (venue_id)
-             WHERE e.status = 'PUBLISHED'
-               AND (e.event_date = (now() AT TIME ZONE '{TZ}')::date
-                    OR ({_START} - interval '2 hours' <= now() AND now() <= {_START} + interval '8 hours'))
-               {scope}
-             ORDER BY live DESC, e.start_time ASC, e.event_id ASC""",
+             WHERE e.status = 'PUBLISHED' AND {when} {scope}
+             ORDER BY {order}""",
         *params,
     )
+
+
+@router.get("/today")
+async def today(user: AuthUser = Depends(_staff)):
+    """The events this person can scan for that are on today or running right now, live one first."""
+    return await _gate_events(user, _OPEN, "live DESC, e.start_time ASC, e.event_id ASC")
+
+
+@router.get("/events")
+async def events(user: AuthUser = Depends(_staff)):
+    """Today's events (open for check-in) followed by the upcoming ones, for the gate's event list."""
+    upcoming = f"(e.event_date > (now() AT TIME ZONE '{TZ}')::date OR {_OPEN})"
+    rows = await _gate_events(user, upcoming, "open DESC, live DESC, e.event_date ASC, e.start_time ASC, e.event_id ASC")
+    return rows[:UPCOMING_LIMIT]
 
 
 @router.get("/events/{event_id}/stats")
