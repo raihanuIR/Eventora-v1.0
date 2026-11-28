@@ -143,6 +143,8 @@ function StatusBar({ onShortcuts }: { onShortcuts: () => void }) {
   const { user } = useAuth();
   const { online, ms } = useApiStatus();
   const time = useClock();
+  // Only the installed app knows its version; the ?ui=desktop browser preview shows none.
+  const version: string | undefined = typeof window !== 'undefined' ? (window as any).eventoraDesktop?.version : undefined;
   return (
     <View style={styles.status}>
       <View style={styles.sItem}>
@@ -155,7 +157,7 @@ function StatusBar({ onShortcuts }: { onShortcuts: () => void }) {
         <Text style={styles.sText}>Shortcuts (Ctrl+/)</Text>
       </Pressable>
       <Text style={styles.sText}>{user ? `${user.email} · ${user.role.toLowerCase()}` : 'Not signed in'}</Text>
-      <Text style={styles.sText}>Eventora Desktop · v0.1.0</Text>
+      <Text style={styles.sText}>Eventora Desktop{version ? ` · v${version}` : ''}</Text>
       <Text style={styles.sText}>{time}</Text>
     </View>
   );

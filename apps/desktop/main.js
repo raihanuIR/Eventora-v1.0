@@ -73,6 +73,7 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      additionalArguments: [`--eventora-version=${app.getVersion()}`], // read by preload.js
     },
   });
 

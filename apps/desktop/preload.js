@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('eventoraDesktop', {
   isDesktop: true,
   platform: process.platform,
+  version: process.argv.find((a) => a.startsWith('--eventora-version='))?.split('=')[1],
   onNavigate: (cb) => {
     const handler = (_e, path) => cb(path);
     ipcRenderer.on('navigate', handler);
