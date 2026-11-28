@@ -7,6 +7,8 @@ import { colors as lightColors, darkTheme, font, radius } from '../lib/theme';
 const colors = { ...lightColors, ...darkTheme };
 import { useGate, type ScanOutcome } from '../hooks/useGate';
 import { Guard } from '../components/Guard';
+import { CheckInMap } from '../components/CheckInMap';
+import { getMode } from '../lib/mode';
 import { Icon } from '../components/Icon';
 import { AppBar } from '../components/mobile/AppBar';
 import { EventPicker, KIND, LiveCount, MuteButton, OfflineBar, RecentScans, ScanOverlay, clock } from '../components/GateParts';
@@ -90,6 +92,8 @@ function MobileScannerBody() {
               <Button title="Check" variant="secondary" onPress={checkManual} disabled={!code.trim()} loading={gate.busy} />
             </View>
 
+            <CheckInMap eventId={gate.eventId} onChange={gate.refresh} />
+
             <Text style={styles.sectionLabel}>Recent scans</Text>
             <View style={styles.listCard}><RecentScans scans={gate.recent} /></View>
           </>
@@ -112,8 +116,8 @@ function DesktopScannerBody() {
   const submit = async () => { const c = code; setCode(''); await gate.validate(c); input.current?.focus(); };
   useEffect(() => { input.current?.focus(); }, [gate.eventId]);
 
-  return (
-    <View style={{ flex: 1 }}>
+  const body = (
+    <View style={{ flexGrow: 1, backgroundColor: darkTheme.bg }}>
       {gate.offline ? <OfflineBar pending={gate.pending} /> : null}
       <View style={styles.deskWrap}>
         <View style={styles.deskMain}>
@@ -167,8 +171,13 @@ function DesktopScannerBody() {
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator><RecentScans scans={gate.recent} /></ScrollView>
         </View>
       </View>
+      {gate.eventId != null ? (
+        <View style={styles.deskMap}><CheckInMap eventId={gate.eventId} onChange={gate.refresh} /></View>
+      ) : null}
     </View>
   );
+  // the website page already scrolls; the Windows app needs its own
+  return getMode() === 'desktop' ? <ScrollView style={{ flex: 1, backgroundColor: darkTheme.bg }} contentContainerStyle={{ flexGrow: 1 }}>{body}</ScrollView> : body;
 }
 
 export function MobileScanner() {
@@ -200,7 +209,8 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
   listCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 4 },
 
-  deskWrap: { flex: 1, flexDirection: 'row', backgroundColor: darkTheme.bg, padding: 24, gap: 20, minHeight: 640 },
+  deskWrap: { flexDirection: 'row', padding: 24, gap: 20, minHeight: 640 },
+  deskMap: { paddingHorizontal: 24, paddingBottom: 24 },
   deskMain: { flex: 1, gap: 16 },
   deskHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   deskTitle: { fontSize: 24, fontWeight: '700', color: colors.text },

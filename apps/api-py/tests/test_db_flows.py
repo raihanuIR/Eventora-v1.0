@@ -353,6 +353,17 @@ async def _gate():
     scans = await gate.recent_scans(today_ev, staff)
     assert len(scans) <= gate.RECENT_LIMIT and scans == sorted(scans, key=lambda x: x["used_at"], reverse=True)
 
+    # the check-in map: one entry per seat, in the same numbers as the counter
+    seat_map = await gate.seat_check_ins(today_ev, staff)
+    states = {s["seat_number"]: s["state"] for s in seat_map["seats"]}
+    st = await gate.stats(today_ev, staff)
+    assert len(states) == 8 and states[1] == "EXPECTED" and states[2] == "IN"
+    assert list(states.values()).count("IN") == st["checked_in"]
+    assert list(states.values()).count("IN") + list(states.values()).count("EXPECTED") == st["sold"]
+    await db.execute("UPDATE tickets SET status='CANCELLED' WHERE qr_code=$1", qr(2, today_ev, 1))
+    assert (await gate.seat_check_ins(today_ev, staff))["seats"][0]["state"] == "EMPTY"
+    assert await _code(gate.seat_check_ins(today_ev, staff2)) == 403
+
     # an event that ended long ago is not offered
     await db.execute("UPDATE events SET start_time = '03:00', event_date = ((now() AT TIME ZONE 'Asia/Dhaka') - interval '2 days')::date WHERE event_id=$1", today_ev)
     assert await gate.today(staff) == []

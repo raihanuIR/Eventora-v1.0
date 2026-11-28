@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from .. import db
 from ..auth import AuthUser, require_auth
+from ..sockets import emit_gate_update
 
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
 
@@ -156,6 +157,7 @@ async def validate(body: ValidateBody, user: AuthUser = Depends(require_auth("ST
     )
     if not t:  # lost a race with another scanner: same answer as a repeat scan
         return _reject(409, "ALREADY_USED", "Ticket was already used", holder=info["attendee_name"] or info["customer_name"])
+    await emit_gate_update(info["event_id"])
     seat = f"{info['section']} · Row {info['row_label']} · Seat {info['seat_number']}"
     return {
         "valid": True,

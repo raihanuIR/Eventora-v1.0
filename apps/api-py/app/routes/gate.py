@@ -83,3 +83,30 @@ async def recent_scans(event_id: int, user: AuthUser = Depends(_staff)):
              LIMIT {RECENT_LIMIT}""",
         event_id,
     )
+
+
+@router.get("/events/{event_id}/seats")
+async def seat_check_ins(event_id: int, user: AuthUser = Depends(_staff)):
+    """Every seat of the event with its door state: IN (checked in), EXPECTED (sold, not here yet) or EMPTY (not sold)."""
+    await _assert_gate_access(event_id, user)
+    info = await db.fetchrow(
+        "SELECT e.category, v.seat_curve::float AS seat_curve FROM events e JOIN venues v USING (venue_id) WHERE e.event_id = $1",
+        event_id,
+    )
+    seats = await db.fetch(
+        """SELECT es.event_seat_id, s.section, s.row_label, s.seat_number, s.seat_type, s.gap_after, es.price,
+                  CASE sold.status WHEN 'USED' THEN 'IN' WHEN 'VALID' THEN 'EXPECTED' ELSE 'EMPTY' END AS state,
+                  sold.used_at
+             FROM event_seats es
+             JOIN seats s USING (seat_id)
+             LEFT JOIN (SELECT bi.event_seat_id, t.status, t.used_at
+                          FROM tickets t
+                          JOIN booking_items bi USING (booking_item_id)
+                          JOIN bookings b USING (booking_id)
+                         WHERE b.event_id = $1 AND b.status = 'CONFIRMED' AND t.status IN ('VALID','USED')) sold
+                    ON sold.event_seat_id = es.event_seat_id
+            WHERE es.event_id = $1
+            ORDER BY s.section, s.row_label, s.seat_number""",
+        event_id,
+    )
+    return {"category": info["category"], "seat_curve": info["seat_curve"], "seats": seats}

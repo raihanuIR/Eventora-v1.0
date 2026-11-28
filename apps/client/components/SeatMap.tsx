@@ -11,7 +11,7 @@ const LABEL_W = 34;
 const SECTION_GAP = 34;
 const PAD = 8;
 const AISLE = 18;
-const STAGE_H = 56;
+export const STAGE_H = 56;
 const CURVE_PX = 18;
 
 interface Props {
@@ -29,6 +29,56 @@ interface Props {
   seatSize?: number;
 }
 
+type Placeable = Pick<EventSeat, 'section' | 'row_label' | 'seat_number' | 'seat_type' | 'price' | 'gap_after'>;
+
+/** Where every seat, row letter and section title goes. Shared with the gate's check-in map. */
+export function layoutSeats<T extends Placeable>(seats: T[], bow: number, SEAT: number, title: (section: string, list: T[]) => string) {
+  const STEP = SEAT + GAP;
+  const items: { seat: T; x: number; y: number }[] = [];
+  const labels: { text: string; x: number; y: number; bold?: boolean; end?: boolean }[] = [];
+  const dots: { x: number; y: number; color: string }[] = [];
+  const bySection = new Map<string, Map<string, T[]>>();
+  for (const s of seats) {
+    if (!bySection.has(s.section)) bySection.set(s.section, new Map());
+    const rows = bySection.get(s.section)!;
+    if (!rows.has(s.row_label)) rows.set(s.row_label, []);
+    rows.get(s.row_label)!.push(s);
+  }
+  let y = STAGE_H + PAD + 12;
+  let maxW = 0;
+  const rowEnds: { text: string; y: number; list: T[] }[] = [];
+  // priciest sections first, so the best seats sit nearest the stage
+  const price = (rows: Map<string, T[]>) => Number([...rows.values()][0]?.[0]?.price ?? 0);
+  const ordered = [...bySection.entries()].sort((a, b) => price(b[1]) - price(a[1]));
+  for (const [section, rows] of ordered) {
+    const first = [...rows.values()][0]?.[0];
+    if (first) dots.push({ x: PAD + 5, y: y + 8, color: tierColorFor(first.seat_type) });
+    labels.push({ text: title(section, [...rows.values()].flat()), x: PAD + 16, y: y + 12, bold: true });
+    y += 24;
+    for (const [row, list] of rows) {
+      list.sort((a, b) => a.seat_number - b.seat_number);
+      const gaps = new Set<number>(list.flatMap((s) => s.gap_after ?? []));
+      const rowW = list.length * STEP + gaps.size * AISLE;
+      const mid = (list.length - 1) / 2 || 1;
+      let x = PAD + LABEL_W;
+      list.forEach((seat, i) => {
+        const t = (i - (list.length - 1) / 2) / mid;
+        items.push({ seat, x, y: y + bow * CURVE_PX * t * t });
+        x += STEP + (gaps.has(seat.seat_number) ? AISLE : 0);
+      });
+      labels.push({ text: row, x: PAD + 8, y: y + SEAT * 0.66 });
+      rowEnds.push({ text: row, y: y + SEAT * 0.66, list });
+      maxW = Math.max(maxW, x);
+      y += STEP;
+    }
+    y += SECTION_GAP - 22 + bow * CURVE_PX;
+  }
+  const width = Math.max(maxW + LABEL_W + PAD, 240);
+  // row letters on the right as well, so the far end of a long row is easy to read
+  rowEnds.forEach((r) => labels.push({ text: r.text, x: maxW + 8, y: r.y }));
+  return { items, labels, dots, width, height: y + PAD };
+}
+
 /** Wording for the stage by event category. */
 export const stageLabelFor = (category?: string | null) => (category === 'Sports' ? 'PITCH' : category === 'Tech' ? 'SCREEN' : 'STAGE');
 
@@ -39,7 +89,6 @@ export const stageLabelFor = (category?: string | null) => (category === 'Sports
  */
 export function SeatMap({ seats, selected, onToggle, height = 640, fill = false, curve, stageLabel = 'STAGE', seatSize = 28 }: Props) {
   const SEAT = seatSize;
-  const STEP = SEAT + GAP;
   const [zoom, setZoom] = useState(1);
   const [hover, setHover] = useState<EventSeat | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
@@ -48,51 +97,10 @@ export function SeatMap({ seats, selected, onToggle, height = 640, fill = false,
   const fitted = useRef(false);
   const bow = Math.max(0, Math.min(1, Number(curve ?? 0)));
 
-  const layout = useMemo(() => {
-    const items: { seat: EventSeat; x: number; y: number }[] = [];
-    const labels: { text: string; x: number; y: number; bold?: boolean; end?: boolean }[] = [];
-    const dots: { x: number; y: number; color: string }[] = [];
-    const bySection = new Map<string, Map<string, EventSeat[]>>();
-    for (const s of seats) {
-      if (!bySection.has(s.section)) bySection.set(s.section, new Map());
-      const rows = bySection.get(s.section)!;
-      if (!rows.has(s.row_label)) rows.set(s.row_label, []);
-      rows.get(s.row_label)!.push(s);
-    }
-    let y = STAGE_H + PAD + 12;
-    let maxW = 0;
-    const rowEnds: { text: string; y: number; list: EventSeat[] }[] = [];
-    // priciest sections first, so the best seats sit nearest the stage
-    const price = (rows: Map<string, EventSeat[]>) => Number([...rows.values()][0]?.[0]?.price ?? 0);
-    const ordered = [...bySection.entries()].sort((a, b) => price(b[1]) - price(a[1]));
-    for (const [section, rows] of ordered) {
-      const first = [...rows.values()][0]?.[0];
-      if (first) dots.push({ x: PAD + 5, y: y + 8, color: tierColorFor(first.seat_type) });
-      labels.push({ text: `${section}  ·  ${first?.seat_type ?? ''}${first ? `  ·  ${formatMoney(first.price)}` : ''}`, x: PAD + 16, y: y + 12, bold: true });
-      y += 24;
-      for (const [row, list] of rows) {
-        list.sort((a, b) => a.seat_number - b.seat_number);
-        const gaps = new Set<number>(list.flatMap((s) => s.gap_after ?? []));
-        const rowW = list.length * STEP + gaps.size * AISLE;
-        const mid = (list.length - 1) / 2 || 1;
-        let x = PAD + LABEL_W;
-        list.forEach((seat, i) => {
-          const t = (i - (list.length - 1) / 2) / mid;
-          items.push({ seat, x, y: y + bow * CURVE_PX * t * t });
-          x += STEP + (gaps.has(seat.seat_number) ? AISLE : 0);
-        });
-        labels.push({ text: row, x: PAD + 8, y: y + SEAT * 0.66 });
-        rowEnds.push({ text: row, y: y + SEAT * 0.66, list });
-        maxW = Math.max(maxW, x);
-        y += STEP;
-      }
-      y += SECTION_GAP - 22 + bow * CURVE_PX;
-    }
-    const width = Math.max(maxW + LABEL_W + PAD, 240);
-    // row letters on the right as well, so the far end of a long row is easy to read
-    rowEnds.forEach((r) => labels.push({ text: r.text, x: maxW + 8, y: r.y }));
-    return { items, labels, dots, width, height: y + PAD };
-  }, [seats, bow, SEAT, STEP]);
+  const layout = useMemo(
+    () => layoutSeats(seats, bow, SEAT, (section, [first]) => `${section}  ·  ${first.seat_type}  ·  ${formatMoney(first.price)}`),
+    [seats, bow, SEAT],
+  );
 
   const tiers = useMemo(() => {
     const m = new Map<string, { price: number; total: number; free: number }>();

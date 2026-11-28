@@ -1,6 +1,7 @@
 import socketio
 
-from .constants import SOCKET_ENGAGE_UPDATE, SOCKET_JOIN_EVENT, SOCKET_LEAVE_EVENT, SOCKET_SEAT_UPDATE
+from .constants import (SOCKET_ENGAGE_UPDATE, SOCKET_GATE_UPDATE, SOCKET_JOIN_EVENT, SOCKET_LEAVE_EVENT,
+                        SOCKET_SEAT_UPDATE)
 
 # NFR4: real-time seat map. Same event names as the Node API, so the client is unchanged.
 from .config import settings
@@ -32,4 +33,13 @@ async def emit_engage_update(event_id: int) -> None:
     try:
         await sio.emit(SOCKET_ENGAGE_UPDATE, {"event_id": event_id}, room=f"event:{event_id}")
     except Exception:  # noqa: BLE001  # a socket hiccup must never fail the write that already succeeded
+        pass
+
+
+async def emit_gate_update(event_id: int) -> None:
+    """Tells gate screens that someone was checked in. Payload-free like the engage update: who sits where is only
+    served by the staff API."""
+    try:
+        await sio.emit(SOCKET_GATE_UPDATE, {"event_id": event_id}, room=f"event:{event_id}")
+    except Exception:  # noqa: BLE001  # a socket hiccup must never fail a check-in that already succeeded
         pass

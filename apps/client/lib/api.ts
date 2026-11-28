@@ -14,6 +14,7 @@ export interface DownloadInfo { windows: DownloadAsset | null; android: Download
 export interface SponsorInput { name: string; tier: SponsorTier; logo_url?: string; link_url?: string; sort_order?: number }
 import { API_URL } from './config';
 import type { GateEvent, GateScan } from '../hooks/useGate';
+import type { GateSeatMap } from '../hooks/useGateMap';
 
 let authToken: string | null = null;
 export const setAuthToken = (t: string | null) => { authToken = t; };
@@ -109,6 +110,7 @@ export const api = {
   gateToday: () => request<GateEvent[]>('/gate/today'),
   gateStats: (eventId: number) => request<{ sold: number; checked_in: number }>(`/gate/events/${eventId}/stats`),
   gateScans: (eventId: number) => request<GateScan[]>(`/gate/events/${eventId}/scans`),
+  gateSeats: (eventId: number) => request<GateSeatMap>(`/gate/events/${eventId}/seats`),
   // organizer (FR13)
   organizerVenues: () => request<any[]>('/organizer/venues'),
   createVenue: (data: unknown) => request<any>('/organizer/venues', json(data)),

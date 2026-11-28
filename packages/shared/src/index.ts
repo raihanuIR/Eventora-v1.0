@@ -160,6 +160,7 @@ export const SOCKET_EVENTS = {
   LEAVE_EVENT: 'event:leave',
   SEAT_UPDATE: 'seat:update',
   ENGAGE_UPDATE: 'engage:update',
+  GATE_UPDATE: 'gate:update',
 } as const;
 
 export interface SeatUpdatePayload {
