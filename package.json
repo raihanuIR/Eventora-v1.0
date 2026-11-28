@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "workspaces": ["apps/client", "apps/desktop", "packages/*"],
+  "overrides": { "react-native-worklets": "0.13.0" },
   "scripts": {
     "dev:client": "npm run start -w @eventora/client",
     "dev:android": "node scripts/android-dev.js",
