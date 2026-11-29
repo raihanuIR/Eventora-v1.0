@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
@@ -37,7 +37,32 @@ function NavLink({ label, to, active }: { label: string; to: string; active: boo
   );
 }
 
-type MenuItem = { icon: IconName; label: string; to: string; show: boolean };
+type MenuItem = { icon: IconName; label: string; to: string };
+
+/** The signed-in links for a role: shared by the account menu and the phone menu. */
+function accountItems(role: string): MenuItem[] {
+  const all: (MenuItem & { show: boolean })[] = [
+    { icon: 'tag', label: 'My tickets', to: '/account/tickets', show: role !== 'ADMIN' },
+    { icon: 'shopping-bag', label: 'Orders', to: '/account/orders', show: role !== 'ADMIN' },
+    { icon: 'user', label: 'Profile & security', to: '/account/profile', show: true },
+    { icon: 'briefcase', label: 'Organizer dashboard', to: '/organizer', show: role === 'ORGANIZER' },
+    { icon: 'bar-chart-2', label: 'Admin dashboard', to: '/admin', show: role === 'ADMIN' },
+    { icon: 'camera', label: 'Scan tickets', to: '/staff', show: role === 'STAFF' || role === 'ADMIN' },
+    { icon: 'monitor', label: 'Box office', to: '/staff/box-office', show: role === 'STAFF' || role === 'ORGANIZER' || role === 'ADMIN' },
+  ];
+  return all.filter((i) => i.show);
+}
+
+const SITE_PAGES: MenuItem[] = [
+  { icon: 'calendar', label: 'Events', to: '/events' },
+  { icon: 'map-pin', label: 'Venues', to: '/venues' },
+  { icon: 'zap', label: 'Eventora AI', to: '/ai' },
+  { icon: 'download', label: 'Download the app', to: '/download' },
+  { icon: 'book-open', label: 'How it works', to: '/how-it-works' },
+  { icon: 'help-circle', label: 'FAQ', to: '/faq' },
+  { icon: 'info', label: 'About', to: '/about' },
+  { icon: 'mail', label: 'Contact us', to: '/contact' },
+];
 
 function AccountMenu() {
   const router = useRouter();
@@ -46,15 +71,7 @@ function AccountMenu() {
   const [open, setOpen] = useState(false);
   if (!user) return null;
 
-  const items: MenuItem[] = [
-    { icon: 'tag', label: 'My tickets', to: '/account/tickets', show: user.role !== 'ADMIN' },
-    { icon: 'shopping-bag', label: 'Orders', to: '/account/orders', show: user.role !== 'ADMIN' },
-    { icon: 'user', label: 'Profile & security', to: '/account/profile', show: true },
-    { icon: 'briefcase', label: 'Organizer dashboard', to: '/organizer', show: user.role === 'ORGANIZER' },
-    { icon: 'bar-chart-2', label: 'Admin dashboard', to: '/admin', show: user.role === 'ADMIN' },
-    { icon: 'camera', label: 'Scan tickets', to: '/staff', show: user.role === 'STAFF' || user.role === 'ADMIN' },
-    { icon: 'monitor', label: 'Box office', to: '/staff/box-office', show: user.role === 'STAFF' || user.role === 'ORGANIZER' || user.role === 'ADMIN' },
-  ];
+  const items = accountItems(user.role);
   const go = (to: string) => { setOpen(false); router.push(to as any); };
   const right = Math.max(16, (width - 1180) / 2 + 16);
 
@@ -75,7 +92,7 @@ function AccountMenu() {
               <Text style={styles.menuEmail} numberOfLines={1}>{user.email}</Text>
             </View>
           </View>
-          {items.filter((i) => i.show).map((i) => (
+          {items.map((i) => (
             <Pressable key={i.to} onPress={() => go(i.to)} style={({ hovered }: any) => [styles.menuItem, hovered && { backgroundColor: colors.surfaceAlt }]}>
               <Icon name={i.icon} size={17} color={colors.textSoft} />
               <Text style={styles.menuText}>{i.label}</Text>
@@ -92,7 +109,72 @@ function AccountMenu() {
   );
 }
 
-/** Sticky top bar. On phones it shows the logo and a login button; the bottom bar handles navigation. */
+/** Phone-width website: every page the top bar has no room for, plus the links for the signed-in role. */
+function PhoneMenu() {
+  const router = useRouter();
+  const path = usePathname();
+  const { user, signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const go = (to: string) => { setOpen(false); router.push(to as any); };
+
+  const row = (i: MenuItem) => {
+    const active = path === i.to;
+    return (
+      <Pressable key={i.to} onPress={() => go(i.to)} accessibilityRole="link" style={[styles.sheetItem, active && { backgroundColor: colors.primarySoft }]}>
+        <Icon name={i.icon} size={19} color={active ? colors.primary : colors.textSoft} />
+        <Text style={[styles.sheetText, active && { color: colors.primary }]}>{i.label}</Text>
+      </Pressable>
+    );
+  };
+
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Open menu">
+        <Icon name="menu" size={24} color={colors.text} />
+      </Pressable>
+      <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={styles.sheet}>
+          <View style={styles.sheetHead}>
+            <Logo onPress={() => go('/')} />
+            <Pressable onPress={() => setOpen(false)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close menu">
+              <Icon name="x" size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.sheetBody}>
+            {user ? (
+              <>
+                <View style={styles.sheetUser}>
+                  <Avatar name={user.name} size={40} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuName} numberOfLines={1}>{user.name}</Text>
+                    <Text style={styles.menuEmail} numberOfLines={1}>{user.email}</Text>
+                  </View>
+                </View>
+                {accountItems(user.role).map(row)}
+                <View style={styles.menuDivider} />
+              </>
+            ) : null}
+            {SITE_PAGES.map(row)}
+            <View style={styles.menuDivider} />
+            {user ? (
+              <Pressable onPress={async () => { setOpen(false); await signOut(); router.replace('/'); }} accessibilityRole="button" style={styles.sheetItem}>
+                <Icon name="log-out" size={19} color={colors.danger} />
+                <Text style={[styles.sheetText, { color: colors.danger }]}>Log out</Text>
+              </Pressable>
+            ) : (
+              <View style={{ gap: 10, padding: 12 }}>
+                <Button title="Log in" variant="secondary" onPress={() => go('/login')} />
+                <Button title="Sign up" onPress={() => go('/register')} />
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+/** Sticky top bar. On phones it shows the logo, a login button and a menu; the bottom bar covers the main tabs. */
 export function Header() {
   const router = useRouter();
   const path = usePathname();
@@ -117,6 +199,7 @@ export function Header() {
               <Button title={isPhone ? 'Log in' : 'Sign up'} size="sm" onPress={() => router.push(isPhone ? '/login' : '/register')} />
             </>
           )}
+          {isPhone && <PhoneMenu />}
         </View>
       </View>
     </View>
@@ -174,6 +257,13 @@ const styles = StyleSheet.create({
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
   menuText: { color: colors.text, fontWeight: '600', fontSize: 14 },
   menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  sheet: { flex: 1, backgroundColor: colors.surface },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, paddingLeft: 16, paddingRight: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  sheetBody: { padding: 8, paddingBottom: 32 },
+  sheetUser: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  sheetItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12, minHeight: 48, borderRadius: radius.md },
+  sheetText: { color: colors.text, fontWeight: '600', fontSize: 16 },
   bottom: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: 6, paddingTop: 8 },
   tab: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2 },
   tabText: { fontSize: 11, fontWeight: '700', color: colors.muted },
