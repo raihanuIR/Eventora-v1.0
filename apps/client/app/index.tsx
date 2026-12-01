@@ -101,7 +101,8 @@ function WebHome() {
               })()}
             </Text>
             <Text style={styles.sub}>Claim your exact seat while it is held just for you — or run the room yourself with the same live seat map, built for organizers.</Text>
-            <View style={{ maxWidth: 600 }}>
+            {/* zIndex here, not only inside SearchBox: on web each View is its own layer, so the chips and buttons below would cover the suggestions */}
+            <View style={{ maxWidth: 600, zIndex: 30 }}>
               <SearchBox events={all} venues={venues} onSubmit={search} onPick={pick} onDark />
             </View>
             {cats.length > 0 && (
